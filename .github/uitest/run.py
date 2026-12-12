@@ -277,6 +277,8 @@ def add_widget(wants):
         if target:
             break
         swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.4), 400)
+        # Let the fling settle, or the tap lands on a row that has moved on since the dump
+        time.sleep(1.5)
     if target is None:
         back()
         return None
@@ -558,14 +560,15 @@ def main():
     heads = widget_headers(nodes)
     check("widgets: a second widget is added under the first", len(heads) == 2, f"{second_widget} {len(heads)}")
     if len(heads) == 2:
+        order = widget_titles(nodes)
         long_press(heads[1])
         nodes, _raw = dump()
         check("widgets: the second one can move up", find(nodes, text="Subir"))
         tap_text(nodes, "Subir")
         time.sleep(2)
         nodes = shot("widgets_swapped")
-        check("widgets: Subir swaps their order", widget_titles(nodes) == [second_widget, first_widget],
-              str(widget_titles(nodes)))
+        check("widgets: Subir swaps their order", widget_titles(nodes) == order[::-1],
+              f"{order} -> {widget_titles(nodes)}")
 
     # ------------------------------------------------------------ more favourites than room
     open_drawer()
