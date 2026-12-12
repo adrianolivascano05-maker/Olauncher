@@ -104,7 +104,7 @@ def tap(n_or_xy):
     time.sleep(1.2)
 
 
-def long_press(n_or_xy, ms=900):
+def long_press(n_or_xy, ms=1000):
     x, y = center(n_or_xy) if isinstance(n_or_xy, dict) else n_or_xy
     sh(f"input swipe {x} {y} {x} {y} {ms}")
     time.sleep(1.5)
@@ -280,7 +280,12 @@ def main():
     sh(f"am start -n {PKG}/app.olauncher.MainActivity")
     time.sleep(5)
     answer_dialogs("first")
+    nodes, _raw = dump()
+    if find(nodes, contains="default home app"):
+        shot("default_launcher_question")
+        tap_text(nodes, "Cancel", "Cancelar")
     nodes = shot("opened_from_another_launcher")
+    check("not default: no permission is asked for while trying it out", not find(nodes, contains="calendar"))
     note = find(nodes, rid="setDefaultLauncher")
     hint = find(nodes, contains="Desliza a la izquierda")
     check("not default: the note to make it the default launcher is shown", note)
