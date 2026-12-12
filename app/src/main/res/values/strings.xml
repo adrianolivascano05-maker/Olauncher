@@ -237,4 +237,6 @@
     <string name="calendar_permission_denied">Without calendar access the ring shows only the time</string>
     <string name="event_now">Now · %1$s</string>
     <string name="event_at">%1$s · %2$s</string>
+    <string name="widget_failed_reason">Could not add the widget (%1$s)</string>
+    <string name="widget_bind_denied">Allow Olauncher to create widgets to add one</string>
 </resources>

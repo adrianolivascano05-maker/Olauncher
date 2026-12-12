@@ -203,4 +203,6 @@
     <string name="calendar_permission_denied">Sin acceso al calendario, el anillo solo muestra la hora</string>
     <string name="event_now">Ahora · %1$s</string>
     <string name="event_at">%1$s · %2$s</string>
+    <string name="widget_failed_reason">No se pudo añadir el widget (%1$s)</string>
+    <string name="widget_bind_denied">Para añadir widgets tienes que permitir que Olauncher los cree</string>
 </resources><!-- Spanish -->

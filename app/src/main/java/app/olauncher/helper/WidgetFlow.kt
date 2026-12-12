@@ -152,7 +152,7 @@ object WidgetFlow {
             host.allocateAppWidgetId()
         } catch (e: Exception) {
             e.printStackTrace()
-            activity.showToast(activity.getString(R.string.widget_failed))
+            fail(activity, "id · ${e.javaClass.simpleName}")
             return
         }
         pendingId = id
@@ -178,7 +178,7 @@ object WidgetFlow {
         } catch (e: Exception) {
             e.printStackTrace()
             discard(activity)
-            activity.showToast(activity.getString(R.string.widget_failed))
+            fail(activity, "bind · ${e.javaClass.simpleName}")
         }
     }
 
@@ -203,14 +203,23 @@ object WidgetFlow {
         when (requestCode) {
             REQUEST_BIND -> {
                 val id = data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingId) ?: pendingId
-                val info = HomeWidgetHost.providerInfo(activity, id) ?: pendingInfo
-                if (resultCode == Activity.RESULT_OK && info != null) configureOrFinish(activity, id, info)
-                else discard(activity)
+                // Some phones answer "cancelled" although the widget got bound: trust the binding
+                val bound = HomeWidgetHost.providerInfo(activity, id)
+                val info = bound ?: pendingInfo
+                if ((resultCode == Activity.RESULT_OK || bound != null) && info != null) configureOrFinish(activity, id, info)
+                else {
+                    discard(activity)
+                    activity.showToast(activity.getString(R.string.widget_bind_denied), android.widget.Toast.LENGTH_LONG)
+                }
             }
 
             REQUEST_CONFIGURE -> {
                 val id = data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingId) ?: pendingId
-                if (resultCode == Activity.RESULT_OK) finish(activity, id) else discard(activity)
+                if (resultCode == Activity.RESULT_OK) finish(activity, id)
+                else {
+                    discard(activity)
+                    fail(activity, "config · $resultCode")
+                }
             }
 
             else -> return false
@@ -226,6 +235,11 @@ object WidgetFlow {
         pendingInfo = null
         refreshHome(activity)
         activity.showToast(activity.getString(R.string.widget_added))
+    }
+
+    /** The reason goes in the message, so a failure on the phone says which step broke. */
+    private fun fail(activity: Activity, reason: String) {
+        activity.showToast(activity.getString(R.string.widget_failed_reason, reason), android.widget.Toast.LENGTH_LONG)
     }
 
     private fun discard(activity: Activity) {
