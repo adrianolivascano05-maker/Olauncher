@@ -35,6 +35,7 @@ object WidgetFlow {
 
     const val REQUEST_BIND = 1201
     const val REQUEST_CONFIGURE = 1202
+    const val REQUEST_PICK = 1203
 
     /** Apps whose widgets go to the top of the list. */
     private val PREFERRED = listOf("com.google.android.calendar", "com.google.android.deskclock", "com.google.android.apps.weather")
@@ -176,9 +177,22 @@ object WidgetFlow {
             @Suppress("DEPRECATION")
             activity.startActivityForResult(intent, REQUEST_BIND)
         } catch (e: Exception) {
+            // This phone has no bind screen a launcher may open: let its own widget picker do the binding
+            e.printStackTrace()
+            pickWithSystem(activity, id, e)
+        }
+    }
+
+    private fun pickWithSystem(activity: Activity, id: Int, cause: Exception) {
+        val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_PICK)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+        try {
+            @Suppress("DEPRECATION")
+            activity.startActivityForResult(intent, REQUEST_PICK)
+        } catch (e: Exception) {
             e.printStackTrace()
             discard(activity)
-            fail(activity, "bind · ${e.javaClass.simpleName}")
+            fail(activity, "bind · ${cause.javaClass.simpleName} · ${e.javaClass.simpleName}")
         }
     }
 
@@ -211,6 +225,12 @@ object WidgetFlow {
                     discard(activity)
                     activity.showToast(activity.getString(R.string.widget_bind_denied), android.widget.Toast.LENGTH_LONG)
                 }
+            }
+
+            REQUEST_PICK -> {
+                val id = data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingId) ?: pendingId
+                val info = HomeWidgetHost.providerInfo(activity, id)
+                if (info != null) configureOrFinish(activity, id, info) else discard(activity)
             }
 
             REQUEST_CONFIGURE -> {

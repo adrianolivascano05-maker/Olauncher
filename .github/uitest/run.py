@@ -139,7 +139,12 @@ def main():
     EMPTY = (int(W * 0.9), int(H * 0.62))
 
     sh(f"cmd locale set-app-locales {PKG} --locales es-ES")
-    print(sh(f"cmd package set-home-activity {PKG}/app.olauncher.MainActivity"))
+    for attempt in range(8):
+        out = sh(f"cmd package set-home-activity {PKG}/app.olauncher.MainActivity")
+        print("set-home:", out.strip(), flush=True)
+        if "Success" in out:
+            break
+        time.sleep(5)
     sh("logcat -c")
     home()
     answer_dialogs("first")
