@@ -1,6 +1,7 @@
 package app.olauncher.helper
 
 import android.app.Activity
+import android.app.ActivityOptions
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
@@ -204,7 +205,14 @@ object WidgetFlow {
             return
         }
         try {
-            HomeWidgetHost.get(activity).startAppWidgetConfigureActivityForResult(activity, id, 0, REQUEST_CONFIGURE, null)
+            // Android 14 and later block the set-up screen as a "background start" unless we say it is
+            // wanted; blocked, it came back as cancelled and the widget was never added
+            val options = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+                ActivityOptions.makeBasic()
+                    .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+                    .toBundle()
+            else null
+            HomeWidgetHost.get(activity).startAppWidgetConfigureActivityForResult(activity, id, 0, REQUEST_CONFIGURE, options)
         } catch (e: Exception) {
             // No reachable set-up screen: show the widget as it comes
             e.printStackTrace()

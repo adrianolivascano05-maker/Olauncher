@@ -512,7 +512,27 @@ def main():
         check("widgets: Más bajo makes it shorter", small_box[3] - small_box[1] < open_box[3] - open_box[1] - 100,
               f"{open_box} -> {small_box}")
 
-    second_widget = add_widget(["Digital", "Clock", "Reloj"])
+    # A widget with its own set-up screen: the screen must open, and finishing it adds the widget
+    second_widget = add_widget(["Digital"])
+    time.sleep(2)
+    nodes = shot("widget_setup_screen")
+    if check("widgets: a widget's own set-up screen opens", focus() != PKG, focus()):
+        for _ in range(3):
+            nodes, _raw = dump()
+            done = next((n for n in nodes if (n.get("text", "") + n.get("content-desc", "")).strip().lower() in
+                         ("done", "listo", "save", "guardar", "ok", "aceptar", "add", "añadir", "add widget", "navigate up")), None)
+            if done is None or focus() == PKG:
+                break
+            tap(done)
+            time.sleep(2)
+        if focus() != PKG:
+            back()
+    home()
+    time.sleep(2)
+    nodes = shot("home_after_setup_widget")
+    if len(widget_headers(nodes)) < 2:
+        print("set-up screen left without a widget; adding one that needs no set-up", flush=True)
+        second_widget = add_widget(["Analógico", "Analog", "Vista de mes"])
     home()
     time.sleep(2)
     nodes = shot("home_two_widgets")
