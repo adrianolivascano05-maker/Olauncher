@@ -614,7 +614,9 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         PersonalizeDialog.show(
             requireContext(),
             onPickPhoto = {
-                pickWallpaper.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                WallpaperChooser.show(requireContext()) {
+                    pickWallpaper.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
             },
             onChanged = { viewModel.refreshHome(false) },
             onAddWidget = { WidgetFlow.showPicker(requireActivity()) },

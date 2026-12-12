@@ -205,4 +205,17 @@
     <string name="event_at">%1$s · %2$s</string>
     <string name="widget_failed_reason">No se pudo añadir el widget (%1$s)</string>
     <string name="widget_bind_denied">Para añadir widgets tienes que permitir que Olauncher los cree</string>
+    <string name="wallpaper_choose_title">Elige tu fondo</string>
+    <string name="wallpaper_choose_hint">Toca uno para ponerlo. No cambia nada hasta que tú elijas.</string>
+    <string name="wallpaper_from_gallery">Elegir una foto de mi galería  ›</string>
+    <string name="wallpaper_design">Fondo %1$s</string>
+    <string name="wallpaper_midnight">Medianoche</string>
+    <string name="wallpaper_aurora">Aurora</string>
+    <string name="wallpaper_ember">Brasa</string>
+    <string name="wallpaper_graphite">Grafito</string>
+    <string name="wallpaper_orbit">Órbita</string>
+    <string name="wallpaper_dune">Duna</string>
+    <string name="wallpaper_mist">Niebla</string>
+    <string name="wallpaper_cosmos">Cosmos</string>
+    <string name="choose">Elegir</string>
 </resources><!-- Spanish -->

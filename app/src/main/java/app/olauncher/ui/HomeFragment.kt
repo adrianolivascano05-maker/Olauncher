@@ -297,10 +297,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun initObservers() {
-        if (prefs.firstSettingsOpen) {
-            binding.firstRunTips.visibility = View.VISIBLE
-            binding.setDefaultLauncher.visibility = View.GONE
-        } else binding.firstRunTips.visibility = View.GONE
+        // The empty favourites list explains itself; no floating tips over the home screen
+        binding.firstRunTips.visibility = View.GONE
 
         viewModel.refreshHome.observe(viewLifecycleOwner) {
             populateHomeScreen(it)
@@ -826,21 +824,24 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         HomeAppMenu.showActions(
             context, getString(R.string.home_menu_title), listOf(
                 MenuAction(getString(R.string.add_widget)) { WidgetFlow.showPicker(requireActivity()) },
-                MenuAction(getString(R.string.wallpaper)) {
-                    pickWallpaper.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                },
+                MenuAction(getString(R.string.wallpaper)) { chooseWallpaper() },
                 MenuAction(getString(R.string.personalize_home)) { openPersonalize() },
                 MenuAction(getString(R.string.home_menu_settings)) { openSettings() },
             )
         )
     }
 
+    /** Eight dark designs or a photo of the user's own; the app never picks one by itself. */
+    private fun chooseWallpaper() {
+        WallpaperChooser.show(requireContext()) {
+            pickWallpaper.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+    }
+
     private fun openPersonalize() {
         PersonalizeDialog.show(
             requireContext(),
-            onPickPhoto = {
-                pickWallpaper.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            },
+            onPickPhoto = { chooseWallpaper() },
             onChanged = {
                 viewModel.refreshHome(false)
                 applyWallpaperDim()

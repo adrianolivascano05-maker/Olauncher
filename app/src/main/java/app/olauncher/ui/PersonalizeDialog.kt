@@ -43,7 +43,7 @@ object PersonalizeDialog {
         })
 
         list.addView(section(context, R.string.wallpaper))
-        list.addView(row(context, R.string.wallpaper, { context.getString(R.string.choose_photo) }) {
+        list.addView(row(context, R.string.wallpaper, { context.getString(R.string.choose) }) {
             dialog.dismiss()
             onPickPhoto()
         })
