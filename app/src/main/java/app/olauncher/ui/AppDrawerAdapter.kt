@@ -35,6 +35,8 @@ class AppDrawerAdapter(
     private val appRenameListener: (AppModel, String) -> Unit,
     private val privateSpaceToggleListener: () -> Unit = {},
     private val privateSpaceSettingsListener: () -> Unit = {},
+    private val isFavorite: (AppModel) -> Boolean = { false },
+    private val appFavoriteListener: (AppModel) -> Unit = {},
 ) : ListAdapter<AppModel, RecyclerView.ViewHolder>(DIFF_CALLBACK), Filterable {
 
     companion object {
@@ -118,7 +120,9 @@ class AppDrawerAdapter(
                     appDeleteListener,
                     appInfoListener,
                     appHideListener,
-                    appRenameListener
+                    appRenameListener,
+                    isFavorite,
+                    appFavoriteListener,
                 )
             }
         } catch (e: Exception) {
@@ -229,6 +233,8 @@ class AppDrawerAdapter(
             appInfoListener: (AppModel) -> Unit,
             appHideListener: (AppModel, Int) -> Unit,
             appRenameListener: (AppModel, String) -> Unit,
+            isFavorite: (AppModel) -> Boolean,
+            appFavoriteListener: (AppModel) -> Unit,
         ) = with(binding) {
             appHideLayout.visibility = View.GONE
             renameLayout.visibility = View.GONE
@@ -268,6 +274,11 @@ class AppDrawerAdapter(
                     appHideLayout.visibility = View.VISIBLE
                     // Only allow renaming non hidden apps
                     appRename.isVisible = flag != Constants.FLAG_HIDDEN_APPS
+                    // Favourites are the apps on the home screen
+                    appFavorite.isVisible = flag == Constants.FLAG_LAUNCH_APP
+                    appFavorite.text = root.context.getString(
+                        if (isFavorite(appModel)) R.string.favorite_remove else R.string.favorite_add
+                    )
                 }
                 true
             }
@@ -340,6 +351,12 @@ class AppDrawerAdapter(
                 appTitle.visibility = View.VISIBLE
             }
             appHide.setOnClickListener { appHideListener(appModel, bindingAdapterPosition) }
+            appFavorite.setOnClickListener {
+                it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                appFavoriteListener(appModel)
+                appHideLayout.visibility = View.GONE
+                appTitle.visibility = View.VISIBLE
+            }
         }
 
         private fun getAppName(context: Context, appPackage: String, user: UserHandle): String {

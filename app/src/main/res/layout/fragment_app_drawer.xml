@@ -7,9 +7,19 @@
     android:background="@color/drawerGlass"
     android:orientation="vertical">
 
-    <Space
+    <TextView
+        android:id="@+id/drawerTitle"
+        style="@style/TextSmall"
         android:layout_width="match_parent"
-        android:layout_height="56dp" />
+        android:layout_height="56dp"
+        android:alpha="0.7"
+        android:gravity="bottom"
+        android:letterSpacing="0.12"
+        android:paddingHorizontal="24dp"
+        android:paddingBottom="8dp"
+        android:textAllCaps="true"
+        android:textSize="12sp"
+        android:text="@string/all_apps" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerView"

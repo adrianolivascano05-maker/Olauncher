@@ -22,7 +22,9 @@
     <string name="email">Correo electrónico</string>
 
     <string name="donate">Donar</string>
-    <string name="swipe_up_for_apps">1. Desliza hacia arriba para ver todas las aplicaciones\n2. Mantén pulsado en cualquier lugar para abrir la configuración</string>
+    <string name="swipe_up_for_apps">1. Desliza a la izquierda para ver todas tus apps
+2. Mantén pulsada una y toca ★ para ponerla aquí
+3. Mantén pulsado un hueco vacío para widgets y ajustes</string>
     <string name="apps_on_home_screen">Aplicaciones en la pantalla de inicio</string>
     <string name="daily_wallpaper_update">Nuevo fondo de pantalla diario</string>
     <string name="left">Izquierda</string>
@@ -124,7 +126,7 @@
     <string name="learn_more">Más información</string>
     <string name="did_you_know">¿Lo sabías?</string>
     <string name="screen_time">Tiempo de pantalla</string>
-    <string name="calendar_widget">Widget de calendario</string>
+    <string name="calendar_widget">Widgets</string>
     <string name="widget_removed">Widget quitado</string>
     <string name="widget_picker_unavailable">No se pudo abrir el selector de widgets</string>
     <string name="leave_a_review">Dejar una reseña</string>
@@ -177,4 +179,28 @@
     <string name="gesture_camera">Cámara</string>
     <string name="gesture_calendar">Calendario</string>
     <string name="gesture_app">App elegida en ajustes</string>
+    <string name="favorites_empty_hint">Desliza a la izquierda para ver todas tus apps.\nMantén pulsada una y toca ★ para traerla aquí.</string>
+    <string name="favorite_add">Favorita</string>
+    <string name="favorite_remove">Quitar fav.</string>
+    <string name="added_to_home">%1$s ya está en tu pantalla principal</string>
+    <string name="removed_from_home">%1$s ya no está en la pantalla principal</string>
+    <string name="remove_from_home">Quitar de la pantalla principal</string>
+    <string name="move_up">Subir</string>
+    <string name="move_down">Bajar</string>
+    <string name="add_widget">Añadir widget</string>
+    <string name="widget_added">Widget añadido</string>
+    <string name="widget_failed">No se pudo añadir el widget</string>
+    <string name="no_widgets_found">No hay widgets instalados</string>
+    <string name="widget_taller">Más alto</string>
+    <string name="widget_shorter">Más bajo</string>
+    <string name="remove_widget">Quitar widget</string>
+    <string name="widgets">Widgets</string>
+    <string name="home_menu_title">Pantalla principal</string>
+    <string name="home_menu_settings">Ajustes</string>
+    <string name="ring_events">Eventos del calendario en el anillo</string>
+    <string name="all_apps">Todas las apps</string>
+    <string name="apps_count">%1$d apps</string>
+    <string name="calendar_permission_denied">Sin acceso al calendario, el anillo solo muestra la hora</string>
+    <string name="event_now">Ahora · %1$s</string>
+    <string name="event_at">%1$s · %2$s</string>
 </resources><!-- Spanish -->

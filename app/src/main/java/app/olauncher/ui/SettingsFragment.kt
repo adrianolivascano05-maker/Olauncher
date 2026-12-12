@@ -37,6 +37,9 @@ import app.olauncher.databinding.DialogNotWorkingBinding
 import app.olauncher.databinding.DialogTextSizeBinding
 import app.olauncher.databinding.FragmentSettingsBinding
 import app.olauncher.helper.HomeWidgetHost
+import app.olauncher.helper.hasCalendarPermission
+import app.olauncher.helper.setWallpaperFromPhoto
+import app.olauncher.helper.WidgetFlow
 import app.olauncher.helper.appUsagePermissionGranted
 import app.olauncher.helper.createDialog
 import app.olauncher.helper.getColorFromAttr
@@ -67,40 +70,16 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private val binding get() = _binding!!
     private val showPentastic = System.currentTimeMillis() % 2 == 0L
 
-    /** Widget id allocated for a pick in progress; freed again if the pick is cancelled. */
-    private var pendingWidgetId = HomeWidgetHost.NO_WIDGET
-
-    private val pickWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val widgetId = result.data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId) ?: pendingWidgetId
-        val info = if (result.resultCode == Activity.RESULT_OK) HomeWidgetHost.providerInfo(requireContext(), widgetId) else null
-        if (info == null) {
-            discardPendingWidget(widgetId)
-            return@registerForActivityResult
+    private val askCalendar = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) {
+            prefs.ringEvents = false
+            context?.showToast(R.string.calendar_permission_denied)
         }
-        pendingWidgetId = widgetId
-        val configure = info.configure
-        if (configure == null) {
-            saveCalendarWidget(widgetId)
-            return@registerForActivityResult
-        }
-        try {
-            val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
-                .setComponent(configure)
-                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-            configureWidget.launch(intent)
-        } catch (e: Exception) {
-            // Configuration screen not reachable from here: use the widget as it is
-            saveCalendarWidget(widgetId)
-        }
+        viewModel.refreshHome(false)
     }
 
     private val pickWallpaper = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) setWallpaperFromPhoto(uri)
-    }
-
-    private val configureWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) saveCalendarWidget(pendingWidgetId)
-        else discardPendingWidget(pendingWidgetId)
+        if (uri != null) requireContext().setWallpaperFromPhoto(uri)
     }
     private var dialog: OlDialog? = null
 
@@ -122,6 +101,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         checkAdminPermission()
 
         binding.homeAppsNum.text = prefs.homeAppsNum.toString()
+        // Home apps are now the favourites, as many as you like
+        (binding.homeAppsNum.parent as? View)?.visibility = View.GONE
         populateProMessage()
         populateKeyboardText()
         populateScreenTimeOnOff()
@@ -150,7 +131,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.olauncherHiddenApps -> showHiddenApps()
             R.id.moreFeatures -> viewModel.showDialog.postValue(Constants.Dialog.PRO_MESSAGE)
             R.id.screenTimeOnOff -> viewModel.showDialog.postValue(Constants.Dialog.DIGITAL_WELLBEING)
-            R.id.calendarWidget -> pickCalendarWidget()
+            R.id.calendarWidget -> manageWidgets()
             R.id.personalizeHome, R.id.personalizeHomeLayout -> openPersonalize()
             R.id.appInfo -> openAppInfo(requireContext(), Process.myUserHandle(), BuildConfig.APPLICATION_ID)
             R.id.setLauncher -> viewModel.resetLauncherLiveData.call()
@@ -202,7 +183,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             }
 
             R.id.dailyWallpaper -> removeWallpaper()
-            R.id.calendarWidget -> removeCalendarWidget()
+            R.id.calendarWidget -> manageWidgets()
             R.id.appThemeText -> showAppThemeMenu(view, showSystem = true)
             R.id.swipeLeftApp -> toggleSwipeLeft()
             R.id.swipeRightApp -> toggleSwipeRight()
@@ -599,10 +580,33 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     private fun populateCalendarWidget() {
         val context = context ?: return
-        val info = HomeWidgetHost.providerInfo(context, prefs.homeWidgetId)
-        binding.calendarWidget.text =
-            if (info == null) getString(R.string.off)
-            else info.loadLabel(context.packageManager)
+        val labels = prefs.homeWidgetIds.mapNotNull { HomeWidgetHost.providerInfo(context, it)?.loadLabel(context.packageManager) }
+        binding.calendarWidget.text = when (labels.size) {
+            0 -> getString(R.string.add_widget)
+            1 -> labels.first()
+            else -> labels.size.toString()
+        }
+    }
+
+    /** Widgets on home: add another, or remove one. */
+    private fun manageWidgets() {
+        val context = context ?: return
+        val actions = mutableListOf(MenuAction(getString(R.string.add_widget)) { WidgetFlow.showPicker(requireActivity()) })
+        prefs.homeWidgetIds.forEach { id ->
+            val label = HomeWidgetHost.providerInfo(context, id)?.loadLabel(context.packageManager) ?: return@forEach
+            actions.add(MenuAction(getString(R.string.remove_widget) + " · " + label) {
+                WidgetFlow.remove(context, id)
+                populateCalendarWidget()
+                viewModel.refreshHome(false)
+                context.showToast(R.string.widget_removed)
+            })
+        }
+        HomeAppMenu.showActions(context, getString(R.string.widgets), actions)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        populateCalendarWidget()
     }
 
     /** Opens the system widget picker; the chosen widget (e.g. Calendar's day view) goes on the home screen. */
@@ -613,66 +617,12 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 pickWallpaper.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             },
             onChanged = { viewModel.refreshHome(false) },
+            onAddWidget = { WidgetFlow.showPicker(requireActivity()) },
+            onRingEventsOn = {
+                if (!requireContext().hasCalendarPermission())
+                    askCalendar.launch(android.Manifest.permission.READ_CALENDAR)
+            },
         )
-    }
-
-    /** Sets the picked photo as the home-screen wallpaper, off the main thread (photos are big). */
-    private fun setWallpaperFromPhoto(uri: Uri) {
-        val appContext = requireContext().applicationContext
-        Thread {
-            val done = try {
-                appContext.contentResolver.openInputStream(uri)?.use { stream ->
-                    WallpaperManager.getInstance(appContext)
-                        .setStream(stream, null, true, WallpaperManager.FLAG_SYSTEM)
-                } != null
-            } catch (e: Exception) {
-                e.printStackTrace()
-                false
-            }
-            Handler(Looper.getMainLooper()).post {
-                appContext.showToast(if (done) R.string.wallpaper_set else R.string.wallpaper_failed)
-            }
-        }.start()
-    }
-
-    private fun pickCalendarWidget() {
-        val context = context ?: return
-        val widgetId = HomeWidgetHost.get(context).allocateAppWidgetId()
-        pendingWidgetId = widgetId
-        val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_PICK)
-            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-        try {
-            pickWidget.launch(intent)
-        } catch (e: Exception) {
-            discardPendingWidget(widgetId)
-            context.showToast(getString(R.string.widget_picker_unavailable))
-        }
-    }
-
-    private fun saveCalendarWidget(widgetId: Int) {
-        val context = context ?: return
-        val previous = prefs.homeWidgetId
-        if (previous != HomeWidgetHost.NO_WIDGET && previous != widgetId) HomeWidgetHost.delete(context, previous)
-        prefs.homeWidgetId = widgetId
-        pendingWidgetId = HomeWidgetHost.NO_WIDGET
-        populateCalendarWidget()
-        viewModel.refreshHome(false)
-    }
-
-    private fun discardPendingWidget(widgetId: Int) {
-        context?.let { HomeWidgetHost.delete(it, widgetId) }
-        pendingWidgetId = HomeWidgetHost.NO_WIDGET
-    }
-
-    private fun removeCalendarWidget() {
-        val context = context ?: return
-        val widgetId = prefs.homeWidgetId
-        if (widgetId == HomeWidgetHost.NO_WIDGET) return
-        HomeWidgetHost.delete(context, widgetId)
-        prefs.homeWidgetId = HomeWidgetHost.NO_WIDGET
-        populateCalendarWidget()
-        viewModel.refreshHome(false)
-        context.showToast(getString(R.string.widget_removed))
     }
 
     private fun populateScreenTimeOnOff() {

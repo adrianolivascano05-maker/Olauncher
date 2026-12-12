@@ -17,8 +17,9 @@ import kotlin.math.sin
 /**
  * A thin ring around the clock: a faint full circle, and an arc from midnight (top)
  * clockwise to the current time, ending in a small dot. Half the ring is midday.
- * Call [refresh] every minute or when the screen comes back; [playIntro] draws the
- * arc from zero, for the moment the home screen appears.
+ * Today's calendar events sit on the ring as dots: done ones faded, the next one larger
+ * in the ring's colour. Call [refresh] every minute or when the screen comes back;
+ * [playIntro] draws the arc from zero, for the moment the home screen appears.
  */
 class DayRingView @JvmOverloads constructor(
     context: Context,
@@ -40,6 +41,9 @@ class DayRingView @JvmOverloads constructor(
         strokeCap = Paint.Cap.ROUND
     }
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val eventPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private var inkColor = Color.WHITE
+    private var eventMinutes: List<Int> = emptyList()
 
     private var dayFraction = currentDayFraction()
     private var shown = 1f
@@ -49,10 +53,19 @@ class DayRingView @JvmOverloads constructor(
         setColor(Color.WHITE)
     }
 
-    fun setColor(color: Int) {
+    /** [color] for the arc, [ink] for the track and the coming events. */
+    fun setColor(color: Int, ink: Int = color) {
         arcPaint.color = color
         dotPaint.color = color
-        trackPaint.color = Color.argb(36, Color.red(color), Color.green(color), Color.blue(color))
+        inkColor = ink
+        trackPaint.color = Color.argb(40, Color.red(ink), Color.green(ink), Color.blue(ink))
+        invalidate()
+    }
+
+    /** Start of each of today's events, in minutes after midnight. */
+    fun setEvents(minutes: List<Int>) {
+        if (minutes == eventMinutes) return
+        eventMinutes = minutes
         invalidate()
     }
 
@@ -88,15 +101,16 @@ class DayRingView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val half = min(width, height) / 2f
-        val radius = half - dotRadius - stroke
+        val radius = half - 4.75f * density - stroke / 2
         val cx = width / 2f
         val cy = height / 2f
         oval.set(cx - radius, cy - radius, cx + radius, cy + radius)
 
         canvas.drawCircle(cx, cy, radius, trackPaint)
         val sweep = 360f * dayFraction * shown
+        if (sweep > 0f) canvas.drawArc(oval, -90f, sweep, false, arcPaint)
+        drawEvents(canvas, cx, cy, radius)
         if (sweep <= 0f) return
-        canvas.drawArc(oval, -90f, sweep, false, arcPaint)
 
         val angle = Math.toRadians((sweep - 90f).toDouble())
         canvas.drawCircle(
@@ -105,6 +119,36 @@ class DayRingView @JvmOverloads constructor(
             dotRadius,
             dotPaint
         )
+    }
+
+    private fun drawEvents(canvas: Canvas, cx: Float, cy: Float, radius: Float) {
+        if (eventMinutes.isEmpty()) return
+        val nowMinute = dayFraction * 24f * 60f
+        val next = eventMinutes.firstOrNull { it >= nowMinute }
+        eventMinutes.forEach { minute ->
+            val angle = Math.toRadians((minute / (24f * 60f) * 360f - 90f).toDouble())
+            val x = cx + radius * cos(angle).toFloat()
+            val y = cy + radius * sin(angle).toFloat()
+            when {
+                minute == next -> {
+                    eventPaint.color = arcPaint.color
+                    eventPaint.alpha = (255 * shown).toInt()
+                    canvas.drawCircle(x, y, 4.5f * density, eventPaint)
+                }
+
+                minute < nowMinute -> {
+                    eventPaint.color = inkColor
+                    eventPaint.alpha = (70 * shown).toInt()
+                    canvas.drawCircle(x, y, 2.75f * density, eventPaint)
+                }
+
+                else -> {
+                    eventPaint.color = inkColor
+                    eventPaint.alpha = (200 * shown).toInt()
+                    canvas.drawCircle(x, y, 2.75f * density, eventPaint)
+                }
+            }
+        }
     }
 
     private fun currentDayFraction(): Float {

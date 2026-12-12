@@ -19,10 +19,13 @@ import app.olauncher.helper.dpToPx
 import app.olauncher.helper.getUserHandleFromString
 import app.olauncher.helper.showToast
 
+/** One choice in a [HomeAppMenu] sheet. */
+class MenuAction(val label: String, val keepOpen: Boolean = false, val onClick: () -> Unit)
+
 /**
  * Long-press menu for a home app, on the blurred app dialog: the app's own shortcuts
  * (New chat, Navigate home…) when this launcher is allowed to read them, then
- * Change app and App info.
+ * the caller's actions and App info.
  */
 object HomeAppMenu {
 
@@ -34,7 +37,7 @@ object HomeAppMenu {
         packageName: String,
         userString: String,
         isShortcut: Boolean,
-        onChange: () -> Unit,
+        actions: List<MenuAction>,
     ) {
         val dialog = OlDialog(context)
         val list = LinearLayout(context).apply {
@@ -58,10 +61,12 @@ object HomeAppMenu {
             }
         }
 
-        list.addView(row(context, context.getString(R.string.change_app), primary = false) {
-            dialog.dismiss()
-            onChange()
-        })
+        actions.forEach { action ->
+            list.addView(row(context, action.label, primary = false) {
+                dialog.dismiss()
+                action.onClick()
+            })
+        }
         if (packageName.isNotEmpty()) {
             list.addView(row(context, context.getString(R.string.app_info), primary = false) {
                 dialog.dismiss()
@@ -69,6 +74,28 @@ object HomeAppMenu {
             })
         }
 
+        dialog.setView(list)
+        dialog.showRespectingStatusBar()
+    }
+
+    /** A blurred sheet with a title and plain choices, for the home and widget menus. */
+    fun showActions(context: Context, title: String, actions: List<MenuAction>) {
+        val dialog = OlDialog(context)
+        val list = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24.dpToPx(), 22.dpToPx(), 24.dpToPx(), 18.dpToPx())
+        }
+        list.addView(TextView(context).apply {
+            TextViewCompat.setTextAppearance(this, R.style.TextLarge)
+            text = title
+            setPadding(0, 0, 0, 10.dpToPx())
+        })
+        actions.forEach { action ->
+            list.addView(row(context, action.label, primary = true) {
+                if (!action.keepOpen) dialog.dismiss()
+                action.onClick()
+            })
+        }
         dialog.setView(list)
         dialog.showRespectingStatusBar()
     }

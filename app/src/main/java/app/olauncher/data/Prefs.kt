@@ -28,6 +28,12 @@ class Prefs(context: Context) {
     private val HOME_WIDGET_FOLDED = "HOME_WIDGET_FOLDED"
     private val WALLPAPER_DIM = "WALLPAPER_DIM"
     private val NIGHT_MODE = "NIGHT_MODE"
+    private val FAVORITES = "FAVORITES"
+    private val HOME_WIDGET_IDS = "HOME_WIDGET_IDS"
+    private val WIDGET_HEIGHT_PREFIX = "WIDGET_HEIGHT_"
+    private val WIDGET_FOLDED_PREFIX = "WIDGET_FOLDED_"
+    private val RING_EVENTS = "RING_EVENTS"
+    private val RING_EVENTS_ASKED = "RING_EVENTS_ASKED"
     private val GESTURE_UP = "GESTURE_UP"
     private val GESTURE_DOWN = "GESTURE_DOWN"
     private val GESTURE_LEFT = "GESTURE_LEFT"
@@ -210,8 +216,50 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean(NIGHT_MODE, true)
         set(value) = prefs.edit { putBoolean(NIGHT_MODE, value) }
 
+    /** Favourite apps shown on the home screen, as JSON (see Favorites). Null until first saved. */
+    var favoritesJson: String?
+        get() = prefs.getString(FAVORITES, null)
+        set(value) = prefs.edit { putString(FAVORITES, value) }
+
+    /** AppWidget ids shown on home, top to bottom. Takes over the single [homeWidgetId] once. */
+    var homeWidgetIds: List<Int>
+        get() {
+            val stored = prefs.getString(HOME_WIDGET_IDS, null)
+            if (stored == null) {
+                val single = homeWidgetId
+                return if (single == -1) emptyList() else listOf(single)
+            }
+            return stored.split(',').mapNotNull { it.trim().toIntOrNull() }
+        }
+        set(value) = prefs.edit {
+            putString(HOME_WIDGET_IDS, value.joinToString(","))
+            putInt(HOME_WIDGET_ID, value.firstOrNull() ?: -1)
+        }
+
+    /** Height of one widget card's content in dp, 0 for the default. */
+    fun getWidgetHeight(widgetId: Int): Int = prefs.getInt(WIDGET_HEIGHT_PREFIX + widgetId, 0)
+    fun setWidgetHeight(widgetId: Int, heightDp: Int) = prefs.edit { putInt(WIDGET_HEIGHT_PREFIX + widgetId, heightDp) }
+
+    fun isWidgetFolded(widgetId: Int): Boolean = prefs.getBoolean(WIDGET_FOLDED_PREFIX + widgetId, false)
+    fun setWidgetFolded(widgetId: Int, folded: Boolean) = prefs.edit { putBoolean(WIDGET_FOLDED_PREFIX + widgetId, folded) }
+
+    fun forgetWidget(widgetId: Int) = prefs.edit {
+        remove(WIDGET_HEIGHT_PREFIX + widgetId)
+        remove(WIDGET_FOLDED_PREFIX + widgetId)
+    }
+
+    /** Today's calendar events as dots on the day ring and the next one under the date. */
+    var ringEvents: Boolean
+        get() = prefs.getBoolean(RING_EVENTS, true)
+        set(value) = prefs.edit { putBoolean(RING_EVENTS, value) }
+
+    /** The calendar permission is asked for once from home; after that only from Personalize. */
+    var ringEventsAsked: Boolean
+        get() = prefs.getBoolean(RING_EVENTS_ASKED, false)
+        set(value) = prefs.edit { putBoolean(RING_EVENTS_ASKED, value) }
+
     var gestureUp: Int
-        get() = prefs.getInt(GESTURE_UP, Constants.Gesture.DRAWER)
+        get() = prefs.getInt(GESTURE_UP, Constants.Gesture.GOOGLE)
         set(value) = prefs.edit { putInt(GESTURE_UP, value) }
 
     var gestureDown: Int
@@ -219,11 +267,11 @@ class Prefs(context: Context) {
         set(value) = prefs.edit { putInt(GESTURE_DOWN, value) }
 
     var gestureLeft: Int
-        get() = prefs.getInt(GESTURE_LEFT, Constants.Gesture.APP)
+        get() = prefs.getInt(GESTURE_LEFT, Constants.Gesture.DRAWER)
         set(value) = prefs.edit { putInt(GESTURE_LEFT, value) }
 
     var gestureRight: Int
-        get() = prefs.getInt(GESTURE_RIGHT, Constants.Gesture.GOOGLE)
+        get() = prefs.getInt(GESTURE_RIGHT, Constants.Gesture.CALENDAR)
         set(value) = prefs.edit { putInt(GESTURE_RIGHT, value) }
 
     var gestureDoubleTap: Int

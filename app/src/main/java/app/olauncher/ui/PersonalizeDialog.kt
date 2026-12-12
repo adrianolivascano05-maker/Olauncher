@@ -24,7 +24,13 @@ object PersonalizeDialog {
 
     private val DIM_STEPS = listOf(0, 20, 40, 60)
 
-    fun show(context: Context, onPickPhoto: () -> Unit, onChanged: () -> Unit) {
+    fun show(
+        context: Context,
+        onPickPhoto: () -> Unit,
+        onChanged: () -> Unit,
+        onAddWidget: (() -> Unit)? = null,
+        onRingEventsOn: () -> Unit = {},
+    ) {
         val prefs = Prefs(context)
         val dialog = OlDialog(context)
         val list = LinearLayout(context).apply {
@@ -50,6 +56,17 @@ object PersonalizeDialog {
             prefs.nightMode = !prefs.nightMode
             onChanged()
         })
+        list.addView(row(context, R.string.ring_events, { onOff(context, prefs.ringEvents) }) {
+            prefs.ringEvents = !prefs.ringEvents
+            if (prefs.ringEvents) onRingEventsOn()
+            onChanged()
+        })
+        if (onAddWidget != null) {
+            list.addView(row(context, R.string.widgets, { context.getString(R.string.add_widget) }) {
+                dialog.dismiss()
+                onAddWidget()
+            })
+        }
 
         list.addView(section(context, R.string.gesture_tap_to_change))
         list.addView(gestureRow(context, R.string.gesture_up, { prefs.gestureUp }, { prefs.gestureUp = it }, sideways = false, onChanged = onChanged))

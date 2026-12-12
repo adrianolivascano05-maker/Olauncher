@@ -13,6 +13,20 @@
         android:layout_marginTop="24dp"
         android:layout_weight="0.1" />
 
+    <TextView
+        android:id="@+id/drawerTitle"
+        style="@style/TextSmall"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:alpha="0.7"
+        android:gravity="bottom"
+        android:letterSpacing="0.12"
+        android:paddingHorizontal="64dp"
+        android:paddingBottom="8dp"
+        android:textAllCaps="true"
+        android:textSize="12sp"
+        android:text="@string/all_apps" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

@@ -1,59 +1,73 @@
 package app.olauncher.ui
 
+import android.Manifest
 import android.app.AlarmManager
 import android.app.admin.DevicePolicyManager
+import android.appwidget.AppWidgetHostView
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.res.ColorStateList
-import android.graphics.Color
-import android.transition.AutoTransition
-import android.transition.TransitionManager
-import android.view.HapticFeedbackConstants
-import android.view.animation.DecelerateInterpolator
 import android.content.pm.LauncherApps
+import android.content.res.ColorStateList
 import android.content.res.Configuration
+import android.graphics.Color
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.transition.AutoTransition
+import android.transition.TransitionManager
+import android.util.TypedValue
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
+import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
-import androidx.core.view.setPadding
+import androidx.core.widget.TextViewCompat
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
+import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
 import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
+import app.olauncher.data.Favorite
+import app.olauncher.data.Favorites
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.FragmentHomeBinding
+import app.olauncher.helper.DayEvent
+import app.olauncher.helper.HomeWidgetHost
+import app.olauncher.helper.WidgetFlow
 import app.olauncher.helper.appUsagePermissionGranted
 import app.olauncher.helper.dpToPx
 import app.olauncher.helper.expandNotificationDrawer
-import app.olauncher.helper.getChangedAppTheme
 import app.olauncher.helper.getUserHandleFromString
+import app.olauncher.helper.hasCalendarPermission
 import app.olauncher.helper.isPackageInstalled
+import app.olauncher.helper.isSystemAnimationsDisabled
 import app.olauncher.helper.openAlarmApp
 import app.olauncher.helper.openCalendar
 import app.olauncher.helper.openCameraApp
 import app.olauncher.helper.openDialerApp
-import app.olauncher.helper.setPlainWallpaperByTheme
+import app.olauncher.helper.setWallpaperFromPhoto
 import app.olauncher.helper.showToast
-import app.olauncher.helper.HomeWidgetHost
-import app.olauncher.helper.isSystemAnimationsDisabled
+import app.olauncher.helper.todayEvents
 import app.olauncher.listener.OnSwipeTouchListener
 import app.olauncher.listener.ViewSwipeTouchListener
 import java.text.SimpleDateFormat
@@ -69,22 +83,41 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
-    private var shownWidgetId = HomeWidgetHost.NO_WIDGET
     private var defaultTextColors: ColorStateList? = null
     private var nightShown = false
+
+    /** Favourite app labels on screen; each one's tag is its index in the favourites list. */
+    private val homeAppViews = mutableListOf<TextView>()
+    private var favorites: List<Favorite> = emptyList()
+
+    private var shownWidgetIds: List<Int> = emptyList()
+    private var events: List<DayEvent> = emptyList()
+    private var eventsLoadedAt = 0L
 
     private val minuteTicker = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (_binding == null) return
             binding.dayRing.refresh()
             if (isNightNow() != nightShown) populateHomeScreen(true)
+            else showNextEvent()
+            if (System.currentTimeMillis() - eventsLoadedAt > EVENTS_REFRESH_MS) loadEvents()
         }
     }
 
-    private val homeApps get() = listOf(
-        binding.homeApp1, binding.homeApp2, binding.homeApp3, binding.homeApp4,
-        binding.homeApp5, binding.homeApp6, binding.homeApp7, binding.homeApp8,
-    )
+    private val pickWallpaper = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) context?.setWallpaperFromPhoto(uri)
+    }
+
+    private val askCalendar = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val context = context ?: return@registerForActivityResult
+        if (granted) {
+            prefs.ringEvents = true
+            loadEvents()
+        } else {
+            prefs.ringEvents = false
+            context.showToast(R.string.calendar_permission_denied)
+        }
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentHomeBinding.inflate(inflater, container, false)
@@ -100,7 +133,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
         deviceManager = context?.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
 
-        defaultTextColors = binding.homeApp1.textColors
+        defaultTextColors = binding.date.textColors
         initObservers()
         setHomeAlignment(prefs.homeAlignment)
         initSwipeTouchListener()
@@ -110,8 +143,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     override fun onResume() {
         super.onResume()
         populateHomeScreen(false)
-        populateWidget()
+        populateWidgets()
         applyWallpaperDim()
+        loadEvents()
         playHomeIntro()
         ContextCompat.registerReceiver(
             requireContext(), minuteTicker, IntentFilter(Intent.ACTION_TIME_TICK), ContextCompat.RECEIVER_NOT_EXPORTED
@@ -119,6 +153,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         viewModel.isOlauncherDefault()
         if (prefs.showStatusBar) showStatusBar()
         else hideStatusBar()
+        askCalendarOnce()
     }
 
     override fun onPause() {
@@ -136,7 +171,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.dayRing.playIntro(animate)
         if (!animate) return
         val rise = 14.dpToPx().toFloat()
-        homeApps.filter { it.isVisible }.forEachIndexed { index, view ->
+        homeAppViews.forEachIndexed { index, view ->
             view.animate().cancel()
             view.alpha = 0f
             view.translationY = rise
@@ -163,12 +198,13 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun applyNightColors(night: Boolean) {
         val colors = if (night) ColorStateList.valueOf(NIGHT_COLOR) else defaultTextColors ?: return
-        homeApps.forEach { it.setTextColor(colors) }
+        homeAppViews.forEach { it.setTextColor(colors) }
         binding.clock.setTextColor(colors)
         binding.date.setTextColor(colors)
         binding.homeInfo.setTextColor(colors)
         binding.tvScreenTime.setTextColor(colors)
-        binding.dayRing.setColor(colors.defaultColor)
+        binding.homeNext.setTextColor(if (night) NIGHT_COLOR else ACCENT)
+        binding.dayRing.setColor(if (night) NIGHT_COLOR else ACCENT, colors.defaultColor)
         binding.homeCamera.imageTintList = colors
     }
 
@@ -185,26 +221,17 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     override fun onClick(view: View) {
         when (view.id) {
             R.id.lock -> {}
-            // Home button for recents feature disabled
-            // R.id.recents -> {}
             R.id.clock -> openClockApp()
-            R.id.date -> openCalendarApp()
-            R.id.homeWidgetHeader -> toggleWidgetFold()
+            R.id.date, R.id.homeNext -> openCalendarApp()
             R.id.homeCamera -> {
                 pressFeedback(view)
                 openCameraApp(requireContext())
             }
+
             R.id.setDefaultLauncher -> viewModel.resetLauncherLiveData.call()
             R.id.tvScreenTime -> openScreenTimeDigitalWellbeing()
 
-            else -> {
-                try { // Launch app
-                    val appLocation = view.tag.toString().toInt()
-                    homeAppClicked(appLocation)
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
-            }
+            else -> (view.tag as? Int)?.let { launchFavorite(it) }
         }
     }
 
@@ -234,14 +261,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     override fun onLongClick(view: View): Boolean {
         when (view.id) {
-            R.id.homeApp1 -> showHomeAppMenu(view, 1, Constants.FLAG_SET_HOME_APP_1)
-            R.id.homeApp2 -> showHomeAppMenu(view, 2, Constants.FLAG_SET_HOME_APP_2)
-            R.id.homeApp3 -> showHomeAppMenu(view, 3, Constants.FLAG_SET_HOME_APP_3)
-            R.id.homeApp4 -> showHomeAppMenu(view, 4, Constants.FLAG_SET_HOME_APP_4)
-            R.id.homeApp5 -> showHomeAppMenu(view, 5, Constants.FLAG_SET_HOME_APP_5)
-            R.id.homeApp6 -> showHomeAppMenu(view, 6, Constants.FLAG_SET_HOME_APP_6)
-            R.id.homeApp7 -> showHomeAppMenu(view, 7, Constants.FLAG_SET_HOME_APP_7)
-            R.id.homeApp8 -> showHomeAppMenu(view, 8, Constants.FLAG_SET_HOME_APP_8)
             R.id.clock -> {
                 showAppList(Constants.FLAG_SET_CLOCK_APP)
                 prefs.clockAppPackage = ""
@@ -271,6 +290,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                     findNavController().navigate(R.id.action_mainFragment_to_settingsFragment)
                 }
             }
+
+            else -> (view.tag as? Int)?.let { showFavoriteMenu(view, it) }
         }
         return true
     }
@@ -283,7 +304,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
         viewModel.refreshHome.observe(viewLifecycleOwner) {
             populateHomeScreen(it)
-            populateWidget()
+            populateWidgets()
         }
         viewModel.isOlauncherDefault.observe(viewLifecycleOwner, Observer {
             if (it != true) {
@@ -305,147 +326,199 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         viewModel.screenTimeValue.observe(viewLifecycleOwner) {
             it?.let { binding.tvScreenTime.text = it }
         }
-        // Home button for recents feature disabled
-        // viewModel.showRecentApps.observe(viewLifecycleOwner) {
-        //     binding.recents.performClick()
-        // }
     }
 
     private fun initSwipeTouchListener() {
         val context = requireContext()
-        binding.mainLayout.setOnTouchListener(getSwipeGestureListener(context))
-        binding.homeApp1.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp1))
-        binding.homeApp2.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp2))
-        binding.homeApp3.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp3))
-        binding.homeApp4.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp4))
-        binding.homeApp5.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp5))
-        binding.homeApp6.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp6))
-        binding.homeApp7.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp7))
-        binding.homeApp8.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp8))
+        binding.mainLayout.setOnTouchListener(getSwipeGestureListener(context, vertical = true))
+        // While the favourites scroll, up and down belong to the list
+        binding.homeAppsScroll.gestureListener = getSwipeGestureListener(context, vertical = false)
     }
 
     private fun initClickListeners() {
         binding.lock.setOnClickListener(this)
-        // Home button for recents feature disabled
-        // binding.recents.setOnClickListener(this)
         binding.clock.setOnClickListener(this)
         binding.date.setOnClickListener(this)
+        binding.homeNext.setOnClickListener(this)
         binding.clock.setOnLongClickListener(this)
         binding.date.setOnLongClickListener(this)
         binding.setDefaultLauncher.setOnClickListener(this)
         binding.setDefaultLauncher.setOnLongClickListener(this)
         binding.tvScreenTime.setOnClickListener(this)
         binding.tvScreenTime.setOnLongClickListener(this)
-        binding.homeWidgetHeader.setOnClickListener(this)
         binding.homeCamera.setOnClickListener(this)
-
-        // These fire only on d-pad/keyboard events; touch is consumed by ViewSwipeTouchListener
-        binding.homeApp1.setOnClickListener(this)
-        binding.homeApp2.setOnClickListener(this)
-        binding.homeApp3.setOnClickListener(this)
-        binding.homeApp4.setOnClickListener(this)
-        binding.homeApp5.setOnClickListener(this)
-        binding.homeApp6.setOnClickListener(this)
-        binding.homeApp7.setOnClickListener(this)
-        binding.homeApp8.setOnClickListener(this)
-        binding.homeApp1.setOnLongClickListener(this)
-        binding.homeApp2.setOnLongClickListener(this)
-        binding.homeApp3.setOnLongClickListener(this)
-        binding.homeApp4.setOnLongClickListener(this)
-        binding.homeApp5.setOnLongClickListener(this)
-        binding.homeApp6.setOnLongClickListener(this)
-        binding.homeApp7.setOnLongClickListener(this)
-        binding.homeApp8.setOnLongClickListener(this)
     }
 
     private fun setHomeAlignment(horizontalGravity: Int = prefs.homeAlignment) {
-        // With a widget above them the apps sit at the bottom so the two never overlap
-        val verticalGravity =
-            if (prefs.homeBottomAlignment || binding.homeWidgetCard.isVisible) Gravity.BOTTOM
-            else Gravity.CENTER_VERTICAL
-        binding.homeAppsLayout.gravity = horizontalGravity or verticalGravity
-        binding.dateTimeLayout.gravity = horizontalGravity
-        binding.homeApp1.gravity = horizontalGravity
-        binding.homeApp2.gravity = horizontalGravity
-        binding.homeApp3.gravity = horizontalGravity
-        binding.homeApp4.gravity = horizontalGravity
-        binding.homeApp5.gravity = horizontalGravity
-        binding.homeApp6.gravity = horizontalGravity
-        binding.homeApp7.gravity = horizontalGravity
-        binding.homeApp8.gravity = horizontalGravity
+        // Favourites sit at the bottom, under the thumb, as in the design
+        binding.homeAppsLayout.gravity = horizontalGravity or Gravity.BOTTOM
+        binding.dateTimeLayout.gravity = horizontalGravity or Gravity.CENTER_VERTICAL
+        homeAppViews.forEach { it.gravity = horizontalGravity }
     }
 
-    private fun populateWidget() {
+    // ---------------------------------------------------------------- Widgets
+
+    private fun populateWidgets() {
         val context = context ?: return
-        val widgetId = prefs.homeWidgetId
-        if (widgetId == HomeWidgetHost.NO_WIDGET || isNightNow()) {
-            clearWidget()
+        val ids = prefs.homeWidgetIds
+        val container = binding.homeWidgets
+        if (ids.isEmpty() || isNightNow()) {
+            container.removeAllViews()
+            container.isVisible = false
+            shownWidgetIds = emptyList()
             return
         }
-        if (widgetId == shownWidgetId && binding.homeWidgetContainer.childCount > 0) {
-            showWidgetFold(prefs.homeWidgetFolded, animate = false)
+        container.isVisible = true
+        if (ids == shownWidgetIds && container.childCount == ids.size) {
+            for (i in 0 until container.childCount) {
+                val card = container.getChildAt(i) as? LinearLayout ?: continue
+                showWidgetFold(card, card.tag as Int, animate = false)
+            }
             return
         }
 
-        val hostView = HomeWidgetHost.createView(context, widgetId)
-        if (hostView == null) {
-            // The widget's app was uninstalled or the id was never bound: forget it
-            HomeWidgetHost.delete(context, widgetId)
-            prefs.homeWidgetId = HomeWidgetHost.NO_WIDGET
-            clearWidget()
-            return
+        container.removeAllViews()
+        val shown = mutableListOf<Int>()
+        ids.forEach { id ->
+            val hostView = HomeWidgetHost.createView(context, id)
+            if (hostView == null) {
+                // The widget's app was uninstalled or the id was never bound: forget it
+                WidgetFlow.remove(context, id)
+                return@forEach
+            }
+            container.addView(buildWidgetCard(id, hostView, shown.size))
+            shown.add(id)
         }
+        shownWidgetIds = shown
+        container.isVisible = shown.isNotEmpty()
+    }
 
-        binding.homeWidgetContainer.removeAllViews()
-        binding.homeWidgetContainer.addView(
-            hostView,
-            FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
-        )
-        binding.homeWidgetCard.isVisible = true
-        shownWidgetId = widgetId
-        val label = HomeWidgetHost.providerInfo(context, widgetId)
-            ?.loadLabel(context.packageManager)
+    /** Glass card: a header that folds it (long press for its menu), then the widget. */
+    private fun buildWidgetCard(id: Int, hostView: AppWidgetHostView, index: Int): LinearLayout {
+        val context = requireContext()
+        val card = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_glass_card)
+            tag = id
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                marginStart = 14.dpToPx()
+                marginEnd = 14.dpToPx()
+                topMargin = if (index == 0) 16.dpToPx() else 10.dpToPx()
+            }
+        }
+        val label = HomeWidgetHost.providerInfo(context, id)?.loadLabel(context.packageManager)
             ?: getString(R.string.calendar_widget)
-        binding.homeWidgetHeader.tag = label
-        showWidgetFold(prefs.homeWidgetFolded, animate = false)
+        val header = TextView(context).apply {
+            TextViewCompat.setTextAppearance(this, R.style.TextSmall)
+            setTextColor(Color.parseColor("#E8EAED"))
+            textSize = 13f
+            minHeight = 44.dpToPx()
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(16.dpToPx(), 0, 16.dpToPx(), 0)
+            this.tag = label
+            contentDescription = getString(R.string.home_widget_fold)
+            val outValue = TypedValue()
+            context.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
+            setBackgroundResource(outValue.resourceId)
+            setOnClickListener { toggleWidgetFold(card, id) }
+            setOnLongClickListener {
+                it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                showWidgetMenu(id, label)
+                true
+            }
+        }
+        val holder = FrameLayout(context).apply {
+            setPadding(4.dpToPx(), 0, 4.dpToPx(), 6.dpToPx())
+            addView(hostView, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        }
+        card.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        card.addView(holder, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, widgetHeightDp(id, index).dpToPx()))
+        showWidgetFold(card, id, animate = false)
+        tellWidgetSize(hostView, widgetHeightDp(id, index))
+        return card
+    }
 
-        // Tell the provider the size it is drawn at, so widgets like Calendar pick the right layout
+    private fun widgetHeightDp(id: Int, index: Int): Int {
+        val saved = prefs.getWidgetHeight(id)
+        if (saved > 0) return saved
+        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val res = if (landscape) R.dimen.home_widget_height_land else R.dimen.home_widget_height
+        val first = (resources.getDimension(res) / resources.displayMetrics.density).toInt()
+        return if (index == 0) first else if (landscape) 150 else 200
+    }
+
+    /** Tell the provider the size it is drawn at, so widgets like Calendar pick the right layout. */
+    private fun tellWidgetSize(hostView: AppWidgetHostView, heightDp: Int) {
         val density = resources.displayMetrics.density
-        val card = binding.homeWidgetCard.layoutParams as ViewGroup.MarginLayoutParams
-        val container = binding.homeWidgetContainer
-        val widthPx = resources.displayMetrics.widthPixels - card.leftMargin - card.rightMargin -
-                container.paddingLeft - container.paddingRight
-        val heightPx = container.layoutParams.height - container.paddingTop - container.paddingBottom
-        val widthDp = (widthPx / density).toInt()
-        val heightDp = (heightPx / density).toInt()
-        hostView.updateAppWidgetSize(null, widthDp, heightDp, widthDp, heightDp)
-
-        setHomeAlignment()
+        val widthDp = ((resources.displayMetrics.widthPixels - 28.dpToPx() - 8.dpToPx()) / density).toInt()
+        val contentHeight = heightDp - 6
+        try {
+            hostView.updateAppWidgetSize(null, widthDp, contentHeight, widthDp, contentHeight)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
     }
 
-    private fun clearWidget() {
-        if (binding.homeWidgetContainer.childCount == 0 && !binding.homeWidgetCard.isVisible) return
-        binding.homeWidgetContainer.removeAllViews()
-        binding.homeWidgetContainer.isVisible = false
-        binding.homeWidgetCard.isVisible = false
-        shownWidgetId = HomeWidgetHost.NO_WIDGET
-        setHomeAlignment()
+    private fun toggleWidgetFold(card: LinearLayout, id: Int) {
+        card.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        prefs.setWidgetFolded(id, !prefs.isWidgetFolded(id))
+        showWidgetFold(card, id, animate = true)
     }
 
-    private fun toggleWidgetFold() {
-        binding.homeWidgetHeader.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-        prefs.homeWidgetFolded = !prefs.homeWidgetFolded
-        showWidgetFold(prefs.homeWidgetFolded, animate = true)
-    }
-
-    private fun showWidgetFold(folded: Boolean, animate: Boolean) {
+    private fun showWidgetFold(card: LinearLayout, id: Int, animate: Boolean) {
+        val header = card.getChildAt(0) as? TextView ?: return
+        val holder = card.getChildAt(1) ?: return
+        val folded = prefs.isWidgetFolded(id)
         if (animate && !requireContext().isSystemAnimationsDisabled())
             TransitionManager.beginDelayedTransition(binding.homeColumn, AutoTransition().setDuration(320))
-        binding.homeWidgetContainer.isVisible = !folded
-        val label = binding.homeWidgetHeader.tag ?: getString(R.string.calendar_widget)
-        binding.homeWidgetHeader.text = "$label  ${if (folded) "▾" else "▴"}"
-        binding.homeWidgetHeader.contentDescription = getString(R.string.home_widget_fold)
+        holder.isVisible = !folded
+        header.text = "${header.tag}  ${if (folded) "▾" else "▴"}"
     }
+
+    private fun resizeWidget(id: Int, byDp: Int) {
+        val card = binding.homeWidgets.findViewWithTag<LinearLayout>(id) ?: return
+        val index = binding.homeWidgets.indexOfChild(card)
+        val newHeight = (widgetHeightDp(id, index) + byDp).coerceIn(WIDGET_MIN_DP, WIDGET_MAX_DP)
+        prefs.setWidgetHeight(id, newHeight)
+        if (prefs.isWidgetFolded(id)) {
+            prefs.setWidgetFolded(id, false)
+            showWidgetFold(card, id, animate = false)
+        }
+        val holder = card.getChildAt(1) as? FrameLayout ?: return
+        if (!requireContext().isSystemAnimationsDisabled())
+            TransitionManager.beginDelayedTransition(binding.homeColumn, AutoTransition().setDuration(260))
+        holder.layoutParams = holder.layoutParams.apply { height = newHeight.dpToPx() }
+        (holder.getChildAt(0) as? AppWidgetHostView)?.let { tellWidgetSize(it, newHeight) }
+    }
+
+    private fun showWidgetMenu(id: Int, label: CharSequence) {
+        val ids = prefs.homeWidgetIds
+        val index = ids.indexOf(id)
+        val actions = mutableListOf(
+            MenuAction(getString(R.string.widget_taller), keepOpen = true) { resizeWidget(id, WIDGET_STEP_DP) },
+            MenuAction(getString(R.string.widget_shorter), keepOpen = true) { resizeWidget(id, -WIDGET_STEP_DP) },
+        )
+        if (index > 0) actions.add(MenuAction(getString(R.string.move_up)) { moveWidget(id, -1) })
+        if (index in 0 until ids.size - 1) actions.add(MenuAction(getString(R.string.move_down)) { moveWidget(id, 1) })
+        actions.add(MenuAction(getString(R.string.add_widget)) { WidgetFlow.showPicker(requireActivity()) })
+        actions.add(MenuAction(getString(R.string.remove_widget)) {
+            WidgetFlow.remove(requireContext(), id)
+            populateWidgets()
+            requireContext().showToast(R.string.widget_removed)
+        })
+        HomeAppMenu.showActions(requireContext(), label.toString(), actions)
+    }
+
+    private fun moveWidget(id: Int, by: Int) {
+        WidgetFlow.move(requireContext(), id, by)
+        if (!requireContext().isSystemAnimationsDisabled())
+            TransitionManager.beginDelayedTransition(binding.homeColumn, AutoTransition().setDuration(300))
+        populateWidgets()
+    }
+
+    // ---------------------------------------------------------------- Date, ring and events
 
     private fun populateDateTime() {
         binding.dateTimeLayout.isVisible = prefs.dateTimeVisibility != Constants.DateTime.OFF
@@ -456,6 +529,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.date.text = dateFormat.format(Date()).replace(".", "")
         binding.homeInfo.text = homeInfoText()
         binding.dayRing.refresh()
+        showNextEvent()
     }
 
     /** Battery and the next alarm if it rings within a day, or the night-mode notice. */
@@ -473,8 +547,56 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 battery,
                 android.text.format.DateFormat.getTimeFormat(context).format(Date(next!!.triggerTime))
             )
+
             else -> getString(R.string.home_info_battery, battery)
         }
+    }
+
+    /** Asks for calendar access once, so today's events can sit on the ring. */
+    private fun askCalendarOnce() {
+        if (!prefs.ringEvents || prefs.ringEventsAsked || requireContext().hasCalendarPermission()) return
+        prefs.ringEventsAsked = true
+        try {
+            askCalendar.launch(Manifest.permission.READ_CALENDAR)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun loadEvents() {
+        val context = context?.applicationContext ?: return
+        if (!prefs.ringEvents || !context.hasCalendarPermission()) {
+            events = emptyList()
+            binding.dayRing.setEvents(emptyList())
+            showNextEvent()
+            return
+        }
+        eventsLoadedAt = System.currentTimeMillis()
+        val main = Handler(Looper.getMainLooper())
+        Thread {
+            val loaded = context.todayEvents()
+            main.post {
+                if (_binding == null) return@post
+                events = loaded
+                binding.dayRing.setEvents(loaded.map { it.minuteOfDay })
+                showNextEvent()
+            }
+        }.start()
+    }
+
+    /** "10:30 · Team meeting" for the next event, or "Now · …" while one is on. */
+    private fun showNextEvent() {
+        val now = System.currentTimeMillis()
+        val next = if (isNightNow()) null else events.firstOrNull { it.end > now }
+        binding.homeNext.isVisible = next != null
+        if (next == null) return
+        val title = next.title.ifBlank { "…" }
+        binding.homeNext.text = if (next.begin <= now) getString(R.string.event_now, title)
+        else getString(
+            R.string.event_at,
+            android.text.format.DateFormat.getTimeFormat(requireContext()).format(Date(next.begin)),
+            title
+        )
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)
@@ -484,166 +606,130 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.tvScreenTime.visibility = View.VISIBLE
     }
 
+    // ---------------------------------------------------------------- Favourite apps
+
     private fun populateHomeScreen(appCountUpdated: Boolean) {
         val night = isNightNow()
-        if (appCountUpdated || night || night != nightShown) hideHomeApps()
         if (night != nightShown) {
             nightShown = night
-            populateWidget()
+            populateWidgets()
         }
-        applyNightColors(night)
         populateDateTime()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
             populateScreenTime()
 
-        // At night only the first four apps stay on the home screen
-        val homeAppsNum = if (night) minOf(prefs.homeAppsNum, NIGHT_APPS) else prefs.homeAppsNum
-        if (homeAppsNum == 0) return
-
-        binding.homeApp1.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp1, prefs.appName1, prefs.appPackage1, prefs.appUser1, prefs.isShortcut1, prefs.shortcutId1)) {
-            prefs.appName1 = ""
-            prefs.appPackage1 = ""
-        }
-        if (homeAppsNum == 1) return
-
-        binding.homeApp2.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp2, prefs.appName2, prefs.appPackage2, prefs.appUser2, prefs.isShortcut2, prefs.shortcutId2)) {
-            prefs.appName2 = ""
-            prefs.appPackage2 = ""
-        }
-        if (homeAppsNum == 2) return
-
-        binding.homeApp3.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp3, prefs.appName3, prefs.appPackage3, prefs.appUser3, prefs.isShortcut3, prefs.shortcutId3)) {
-            prefs.appName3 = ""
-            prefs.appPackage3 = ""
-        }
-        if (homeAppsNum == 3) return
-
-        binding.homeApp4.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp4, prefs.appName4, prefs.appPackage4, prefs.appUser4, prefs.isShortcut4, prefs.shortcutId4)) {
-            prefs.appName4 = ""
-            prefs.appPackage4 = ""
-        }
-        if (homeAppsNum == 4) return
-
-        binding.homeApp5.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp5, prefs.appName5, prefs.appPackage5, prefs.appUser5, prefs.isShortcut5, prefs.shortcutId5)) {
-            prefs.appName5 = ""
-            prefs.appPackage5 = ""
-        }
-        if (homeAppsNum == 5) return
-
-        binding.homeApp6.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp6, prefs.appName6, prefs.appPackage6, prefs.appUser6, prefs.isShortcut6, prefs.shortcutId6)) {
-            prefs.appName6 = ""
-            prefs.appPackage6 = ""
-        }
-        if (homeAppsNum == 6) return
-
-        binding.homeApp7.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp7, prefs.appName7, prefs.appPackage7, prefs.appUser7, prefs.isShortcut7, prefs.shortcutId7)) {
-            prefs.appName7 = ""
-            prefs.appPackage7 = ""
-        }
-        if (homeAppsNum == 7) return
-
-        binding.homeApp8.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp8, prefs.appName8, prefs.appPackage8, prefs.appUser8, prefs.isShortcut8, prefs.shortcutId8)) {
-            prefs.appName8 = ""
-            prefs.appPackage8 = ""
-        }
+        populateFavorites(night)
+        applyNightColors(night)
     }
 
-    private fun setHomeAppText(
-        textView: TextView,
-        appName: String,
-        packageName: String,
-        userString: String,
-        isShortcut: Boolean,
-        shortcutId: String?,
-    ): Boolean {
-        // Get user handle for the app/shortcut
-        val userHandle = getUserHandleFromString(requireContext(), userString)
+    private fun populateFavorites(night: Boolean) {
+        val context = requireContext()
+        val layout = binding.homeAppsLayout
+        favorites = Favorites.load(prefs)
+        layout.removeAllViews()
+        homeAppViews.clear()
 
-        // If it's a shortcut, verify it still exists
-        if (isShortcut) {
-            val launcherApps = requireContext().getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
-
-            // Query for the specific shortcut
-            val query = LauncherApps.ShortcutQuery().apply {
-                setPackage(packageName)
-                setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED)
-            }
-
-            try {
-                val shortcuts = launcherApps.getShortcuts(query, userHandle)
-                // Check if our shortcut still exists
-                if (shortcuts?.any { it.id == shortcutId } == true) {
-                    textView.text = appName
-                    return true
-                }
-                textView.text = ""
-                return false
-            } catch (e: Exception) {
-                e.printStackTrace()
-                textView.text = ""
-                return false
-            }
-        }
-
-        // Regular app check
-        if (isPackageInstalled(requireContext(), packageName, userString)) {
-            textView.text = appName
-            return true
-        }
-        textView.text = ""
-        return false
-    }
-
-    private fun hideHomeApps() {
-        binding.homeApp1.visibility = View.GONE
-        binding.homeApp2.visibility = View.GONE
-        binding.homeApp3.visibility = View.GONE
-        binding.homeApp4.visibility = View.GONE
-        binding.homeApp5.visibility = View.GONE
-        binding.homeApp6.visibility = View.GONE
-        binding.homeApp7.visibility = View.GONE
-        binding.homeApp8.visibility = View.GONE
-    }
-
-    private fun launchAppOrShortcut(
-        appName: String,
-        packageName: String,
-        activityClassName: String?,
-        shortcutId: String?,
-        isShortcut: Boolean,
-        userString: String,
-        fallback: (() -> Unit)? = null,
-    ) {
-        if (appName.isEmpty()) {
-            showLongPressToast()
+        if (favorites.isEmpty()) {
+            layout.addView(TextView(context).apply {
+                TextViewCompat.setTextAppearance(this, R.style.TextSmall)
+                text = getString(R.string.favorites_empty_hint)
+                alpha = 0.75f
+                textSize = 14f
+                setShadowLayer(8f, 0f, 1f, SHADOW)
+                setPadding(0, 0, 0, 8.dpToPx())
+            })
             return
         }
-        if (isShortcut && !shortcutId.isNullOrEmpty()) {
-            launchShortcut(
-                packageName = packageName,
-                shortcutId = shortcutId,
-                shortcutLabel = appName,
-                userString = userString
-            )
-        } else if (packageName.isNotEmpty()) {
-            launchApp(
-                appName = appName,
-                packageName = packageName,
-                activityClassName = activityClassName,
-                userString = userString
-            )
-        } else {
-            fallback?.invoke()
+
+        // At night only the first few stay on the home screen
+        val limit = if (night) NIGHT_APPS else Int.MAX_VALUE
+        val padding = resources.getDimensionPixelSize(R.dimen.home_app_padding_vertical)
+        favorites.withIndex()
+            .filter { isAvailable(it.value) }
+            .take(limit)
+            .forEach { (index, favorite) ->
+                val view = TextView(context).apply {
+                    TextViewCompat.setTextAppearance(this, R.style.TextLarge)
+                    text = favorite.label
+                    tag = index
+                    typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
+                    textSize = APP_TEXT_SP
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    gravity = prefs.homeAlignment
+                    isFocusable = true
+                    setShadowLayer(10f, 0f, 1f, SHADOW)
+                    setPadding(0, padding, 0, padding)
+                    setOnClickListener(this@HomeFragment)
+                    setOnLongClickListener(this@HomeFragment)
+                }
+                view.setOnTouchListener(getViewSwipeTouchListener(context, view))
+                layout.addView(
+                    view,
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                )
+                homeAppViews.add(view)
+            }
+        setHomeAlignment()
+    }
+
+    private fun isAvailable(favorite: Favorite): Boolean {
+        val context = requireContext()
+        if (!favorite.isShortcut) return isPackageInstalled(context, favorite.packageName, favorite.user)
+        return try {
+            val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+            val query = LauncherApps.ShortcutQuery().apply {
+                setPackage(favorite.packageName)
+                setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED)
+            }
+            launcherApps.getShortcuts(query, getUserHandleFromString(context, favorite.user))
+                ?.any { it.id == favorite.shortcutId } == true
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
         }
+    }
+
+    private fun launchFavorite(index: Int) {
+        val favorite = favorites.getOrNull(index) ?: return
+        if (favorite.isShortcut) launchShortcut(favorite.shortcutId!!, favorite.packageName, favorite.label, favorite.user)
+        else launchApp(favorite.label, favorite.packageName, favorite.activityClassName, favorite.user)
+    }
+
+    private fun showFavoriteMenu(view: View, index: Int) {
+        val favorite = favorites.getOrNull(index) ?: return
+        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        val actions = mutableListOf<MenuAction>()
+        if (index > 0) actions.add(MenuAction(getString(R.string.move_up)) { moveFavorite(index, -1) })
+        if (index < favorites.size - 1) actions.add(MenuAction(getString(R.string.move_down)) { moveFavorite(index, 1) })
+        actions.add(MenuAction(getString(R.string.remove_from_home)) {
+            Favorites.remove(prefs, index)
+            requireContext().showToast(getString(R.string.removed_from_home, favorite.label))
+            animateFavorites()
+            populateFavorites(isNightNow())
+            applyNightColors(isNightNow())
+        })
+        HomeAppMenu.show(
+            context = requireContext(),
+            title = favorite.label,
+            packageName = favorite.packageName,
+            userString = favorite.user,
+            isShortcut = favorite.isShortcut,
+            actions = actions,
+        )
+    }
+
+    private fun moveFavorite(index: Int, by: Int) {
+        Favorites.move(prefs, index, by)
+        animateFavorites()
+        populateFavorites(isNightNow())
+        applyNightColors(isNightNow())
+    }
+
+    private fun animateFavorites() {
+        if (!requireContext().isSystemAnimationsDisabled())
+            TransitionManager.beginDelayedTransition(binding.homeAppsLayout, AutoTransition().setDuration(260))
     }
 
     private fun launchShortcut(shortcutId: String, packageName: String, shortcutLabel: String, userString: String) {
@@ -674,20 +760,29 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         )
     }
 
-    private fun homeAppClicked(location: Int) {
-        launchAppOrShortcut(
-            appName = prefs.getAppName(location),
-            packageName = prefs.getAppPackage(location),
-            activityClassName = prefs.getAppActivityClassName(location),
-            shortcutId = prefs.getShortcutId(location),
-            isShortcut = prefs.getIsShortcut(location),
-            userString = prefs.getAppUser(location)
-        )
+    private fun launchAppOrShortcut(
+        appName: String,
+        packageName: String,
+        activityClassName: String?,
+        shortcutId: String?,
+        isShortcut: Boolean,
+        userString: String,
+        fallback: (() -> Unit)? = null,
+    ) {
+        if (isShortcut && !shortcutId.isNullOrEmpty()) {
+            launchShortcut(shortcutId, packageName, appName, userString)
+        } else if (packageName.isNotEmpty()) {
+            launchApp(appName, packageName, activityClassName, userString)
+        } else {
+            fallback?.invoke()
+        }
     }
+
+    // ---------------------------------------------------------------- Gestures and menus
 
     private fun runGesture(action: Int, side: Int = 0, doubleTap: Boolean = false) {
         when (action) {
-            Constants.Gesture.DRAWER -> showAppList(Constants.FLAG_LAUNCH_APP)
+            Constants.Gesture.DRAWER -> showAppList(Constants.FLAG_LAUNCH_APP, sideways = side != 0)
             Constants.Gesture.GOOGLE -> openGoogleSearch()
             Constants.Gesture.NOTIFICATIONS -> expandNotificationDrawer(requireContext())
             Constants.Gesture.CAMERA -> openCameraApp(requireContext())
@@ -697,6 +792,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 else if (!doubleTap)
                     requireContext().showToast(getString(R.string.please_turn_on_double_tap_to_unlock))
             }
+
             Constants.Gesture.APP -> when {
                 side < 0 -> openSwipeLeftApp()
                 side > 0 -> openSwipeRightApp()
@@ -723,21 +819,48 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
     }
 
-    private fun showHomeAppMenu(view: View, location: Int, changeFlag: Int) {
-        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-        val appName = prefs.getAppName(location)
-        if (appName.isEmpty()) {
-            showAppList(changeFlag, false, true)
-            return
-        }
-        HomeAppMenu.show(
-            context = requireContext(),
-            title = appName,
-            packageName = prefs.getAppPackage(location),
-            userString = prefs.getAppUser(location),
-            isShortcut = prefs.getIsShortcut(location),
-            onChange = { showAppList(changeFlag, true, true) },
+    /** Long press on empty space: widgets, wallpaper, personalisation and settings. */
+    private fun showHomeMenu() {
+        val context = context ?: return
+        binding.mainLayout.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        HomeAppMenu.showActions(
+            context, getString(R.string.home_menu_title), listOf(
+                MenuAction(getString(R.string.add_widget)) { WidgetFlow.showPicker(requireActivity()) },
+                MenuAction(getString(R.string.wallpaper)) {
+                    pickWallpaper.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                MenuAction(getString(R.string.personalize_home)) { openPersonalize() },
+                MenuAction(getString(R.string.home_menu_settings)) { openSettings() },
+            )
         )
+    }
+
+    private fun openPersonalize() {
+        PersonalizeDialog.show(
+            requireContext(),
+            onPickPhoto = {
+                pickWallpaper.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
+            onChanged = {
+                viewModel.refreshHome(false)
+                applyWallpaperDim()
+                loadEvents()
+            },
+            onAddWidget = { WidgetFlow.showPicker(requireActivity()) },
+            onRingEventsOn = {
+                if (requireContext().hasCalendarPermission()) loadEvents()
+                else askCalendar.launch(Manifest.permission.READ_CALENDAR)
+            },
+        )
+    }
+
+    private fun openSettings() {
+        try {
+            findNavController().navigate(R.id.action_mainFragment_to_settingsFragment)
+            viewModel.firstOpen(false)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
     }
 
     private fun openSwipeRightApp() {
@@ -766,24 +889,31 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         )
     }
 
-    private fun showAppList(flag: Int, rename: Boolean = false, includeHiddenApps: Boolean = false) {
+    /** Opens the app list; from a sideways swipe it slides in from the right. */
+    private fun showAppList(
+        flag: Int,
+        rename: Boolean = false,
+        includeHiddenApps: Boolean = false,
+        sideways: Boolean = false,
+    ) {
+        val navController = findNavController()
+        if (navController.currentDestination?.id != R.id.mainFragment) return
         viewModel.getAppList(includeHiddenApps)
+        val args = bundleOf(
+            Constants.Key.FLAG to flag,
+            Constants.Key.RENAME to rename
+        )
+        val options = if (sideways) NavOptions.Builder()
+            .setEnterAnim(R.anim.drawer_side_enter)
+            .setExitAnim(R.anim.home_side_exit)
+            .setPopEnterAnim(R.anim.home_side_pop_enter)
+            .setPopExitAnim(R.anim.drawer_side_pop_exit)
+            .build()
+        else null
         try {
-            findNavController().navigate(
-                R.id.action_mainFragment_to_appListFragment,
-                bundleOf(
-                    Constants.Key.FLAG to flag,
-                    Constants.Key.RENAME to rename
-                )
-            )
+            navController.navigate(R.id.action_mainFragment_to_appListFragment, args, options)
         } catch (e: Exception) {
-            findNavController().navigate(
-                R.id.appListFragment,
-                bundleOf(
-                    Constants.Key.FLAG to flag,
-                    Constants.Key.RENAME to rename
-                )
-            )
+            navController.navigate(R.id.appListFragment, args, options)
             e.printStackTrace()
         }
     }
@@ -823,16 +953,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
     }
 
-    private fun changeAppTheme() {
-        if (prefs.dailyWallpaper.not()) return
-        val changedAppTheme = getChangedAppTheme(requireContext(), prefs.appTheme)
-        prefs.appTheme = changedAppTheme
-        if (prefs.dailyWallpaper) {
-            setPlainWallpaperByTheme(requireContext(), changedAppTheme)
-        }
-        requireActivity().recreate()
-    }
-
     private fun openScreenTimeDigitalWellbeing() {
         if (prefs.screenTimeAppPackage.isNotBlank()) {
             launchApp(
@@ -864,16 +984,14 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
     }
 
-    private fun showLongPressToast() = requireContext().showToast(getString(R.string.long_press_to_select_app))
-
     private fun textOnClick(view: View) {
-        if (view.tag?.toString()?.toIntOrNull() != null) pressFeedback(view)
+        if (view.tag is Int) pressFeedback(view)
         onClick(view)
     }
 
     private fun textOnLongClick(view: View) = onLongClick(view)
 
-    private fun getSwipeGestureListener(context: Context): View.OnTouchListener {
+    private fun getSwipeGestureListener(context: Context, vertical: Boolean): View.OnTouchListener {
         return object : OnSwipeTouchListener(context) {
             override fun onSwipeLeft() {
                 super.onSwipeLeft()
@@ -887,22 +1005,17 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
             override fun onSwipeUp() {
                 super.onSwipeUp()
-                runGesture(prefs.gestureUp)
+                if (vertical) runGesture(prefs.gestureUp)
             }
 
             override fun onSwipeDown() {
                 super.onSwipeDown()
-                runGesture(prefs.gestureDown)
+                if (vertical) runGesture(prefs.gestureDown)
             }
 
             override fun onLongClick() {
                 super.onLongClick()
-                try {
-                    findNavController().navigate(R.id.action_mainFragment_to_settingsFragment)
-                    viewModel.firstOpen(false)
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
+                showHomeMenu()
             }
 
             override fun onDoubleClick() {
@@ -954,13 +1067,23 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     override fun onDestroyView() {
         super.onDestroyView()
+        homeAppViews.clear()
+        shownWidgetIds = emptyList()
         _binding = null
     }
 
     private companion object {
         /** Warm amber for night mode, easy on the eyes in the dark */
         val NIGHT_COLOR = Color.rgb(0xD9, 0xB0, 0x86)
+        /** Google blue, for the ring and the next event, as in the design */
+        val ACCENT = Color.rgb(0x8A, 0xB4, 0xF8)
+        val SHADOW = Color.argb(0x66, 0, 0, 0)
+        const val APP_TEXT_SP = 24f
         const val NIGHT_APPS = 4
+        const val WIDGET_STEP_DP = 40
+        const val WIDGET_MIN_DP = 80
+        const val WIDGET_MAX_DP = 640
+        const val EVENTS_REFRESH_MS = 5 * 60 * 1000L
         const val GOOGLE_PACKAGE = "com.google.android.googlequicksearchbox"
     }
 }

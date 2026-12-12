@@ -12,7 +12,9 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Process
 import android.text.Spannable
+import android.view.GestureDetector
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AnimationUtils
@@ -29,6 +31,7 @@ import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
+import app.olauncher.data.Favorites
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.FragmentAppDrawerBinding
 import app.olauncher.helper.deletePinnedShortcut
@@ -42,6 +45,7 @@ import app.olauncher.helper.openUrl
 import app.olauncher.helper.showKeyboard
 import app.olauncher.helper.showToast
 import app.olauncher.helper.uninstall
+import kotlin.math.abs
 
 class AppDrawerFragment : BaseFragment() {
 
@@ -89,6 +93,7 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     private fun initViews() {
+        if (flag != Constants.FLAG_LAUNCH_APP) showTitle(0)
         if (flag == Constants.FLAG_HIDDEN_APPS)
             binding.search.queryHint = getString(R.string.hidden_apps)
         else if (flag in Constants.FLAG_SET_HOME_APP_1..Constants.FLAG_SET_CALENDAR_APP)
@@ -242,7 +247,15 @@ class AppDrawerFragment : BaseFragment() {
             privateSpaceSettingsListener = {
                 viewModel.openPrivateSpaceSettings()
                 findNavController().popBackStack(R.id.mainFragment, false)
-            }
+            },
+            isFavorite = { Favorites.contains(prefs, it) },
+            appFavoriteListener = { appModel ->
+                val added = Favorites.toggle(prefs, appModel)
+                requireContext().showToast(
+                    getString(if (added) R.string.added_to_home else R.string.removed_from_home, appModel.appLabel)
+                )
+                viewModel.refreshHome(true)
+            },
         )
 
         linearLayoutManager = object : LinearLayoutManager(requireContext()) {
@@ -260,6 +273,7 @@ class AppDrawerFragment : BaseFragment() {
         }
 
         binding.recyclerView.layoutManager = linearLayoutManager
+        binding.recyclerView.addOnItemTouchListener(swipeRightToClose())
         binding.recyclerView.adapter = adapter
         binding.recyclerView.addOnScrollListener(getRecyclerViewOnScrollListener())
         binding.recyclerView.itemAnimator = null
@@ -314,6 +328,38 @@ class AppDrawerFragment : BaseFragment() {
 
         adapter.setAppList(combined)
         adapter.filter.filter(binding.search.query)
+        showTitle(apps.size)
+    }
+
+    private fun showTitle(count: Int) {
+        binding.drawerTitle.text = when (flag) {
+            Constants.FLAG_LAUNCH_APP -> getString(R.string.all_apps) + "  ·  " + getString(R.string.apps_count, count)
+            Constants.FLAG_HIDDEN_APPS -> getString(R.string.hidden_apps)
+            else -> getString(R.string.all_apps)
+        }
+    }
+
+    /** A swipe to the right anywhere on the list closes the drawer, the way it came in. */
+    private fun swipeRightToClose(): RecyclerView.OnItemTouchListener {
+        val detector = GestureDetector(requireContext(), object : GestureDetector.SimpleOnGestureListener() {
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+                val start = e1 ?: return false
+                val dx = e2.x - start.x
+                val dy = e2.y - start.y
+                if (dx > 90.dpToPx() && abs(dx) > abs(dy) * 1.5f && velocityX > 500) {
+                    binding.search.hideKeyboard()
+                    closeDrawer()
+                    return true
+                }
+                return false
+            }
+        })
+        return object : RecyclerView.SimpleOnItemTouchListener() {
+            override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
+                detector.onTouchEvent(e)
+                return false
+            }
+        }
     }
 
     private fun initClickListeners() {
