@@ -27,6 +27,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.animation.DecelerateInterpolator
+import android.widget.AdapterView
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -549,6 +550,18 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         showWidgetFold(card, id, animate = true)
     }
 
+    /**
+     * The animation for changes on home. Widget contents stay out of it: a widget's own
+     * lists (an AdapterView inside its host view) cannot hand their rows to a transition,
+     * and trying crashed the launcher when widgets were moved.
+     */
+    private fun homeTransition(duration: Long) = AutoTransition().apply {
+        this.duration = duration
+        excludeTarget(AppWidgetHostView::class.java, true)
+        excludeChildren(AppWidgetHostView::class.java, true)
+        excludeChildren(AdapterView::class.java, true)
+    }
+
     private fun showWidgetFold(card: LinearLayout, id: Int, animate: Boolean) {
         val header = card.getChildAt(0) as? LinearLayout ?: return
         val holder = card.getChildAt(1) ?: return
@@ -556,7 +569,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val folded = prefs.isWidgetFolded(id)
         val animated = animate && !requireContext().isSystemAnimationsDisabled()
         if (animated)
-            TransitionManager.beginDelayedTransition(binding.homeColumn, AutoTransition().setDuration(320))
+            TransitionManager.beginDelayedTransition(binding.homeColumn, homeTransition(320))
         holder.isVisible = !folded
         // The chevron points down when there is something to unfold, up when open
         val rotation = if (folded) 0f else 180f
@@ -575,7 +588,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
         val holder = card.getChildAt(1) as? FrameLayout ?: return
         if (!requireContext().isSystemAnimationsDisabled())
-            TransitionManager.beginDelayedTransition(binding.homeColumn, AutoTransition().setDuration(260))
+            TransitionManager.beginDelayedTransition(binding.homeColumn, homeTransition(260))
         holder.layoutParams = holder.layoutParams.apply { height = newHeight.dpToPx() }
         (holder.getChildAt(0) as? AppWidgetHostView)?.let { tellWidgetSize(it, newHeight) }
     }
@@ -601,7 +614,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private fun moveWidget(id: Int, by: Int) {
         WidgetFlow.move(requireContext(), id, by)
         if (!requireContext().isSystemAnimationsDisabled())
-            TransitionManager.beginDelayedTransition(binding.homeColumn, AutoTransition().setDuration(300))
+            TransitionManager.beginDelayedTransition(binding.homeColumn, homeTransition(300))
         populateWidgets()
     }
 
@@ -824,7 +837,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun animateFavorites() {
         if (!requireContext().isSystemAnimationsDisabled())
-            TransitionManager.beginDelayedTransition(binding.homeAppsLayout, AutoTransition().setDuration(260))
+            TransitionManager.beginDelayedTransition(binding.homeAppsLayout, homeTransition(260))
     }
 
     private fun launchShortcut(shortcutId: String, packageName: String, shortcutLabel: String, userString: String) {
