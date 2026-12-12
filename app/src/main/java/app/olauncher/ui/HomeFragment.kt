@@ -79,6 +79,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListener {
 
@@ -102,10 +103,18 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private val minuteTicker = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (_binding == null) return
-            binding.dayRing.refresh()
             if (isNightNow() != nightShown) populateHomeScreen(true)
             else showNextEvent()
             if (System.currentTimeMillis() - eventsLoadedAt > EVENTS_REFRESH_MS) loadEvents()
+        }
+    }
+
+    /** The ring around the clock is the battery: it follows every change of level or charger. */
+    private val batteryWatcher = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (_binding == null || intent == null) return
+            showBattery(intent)
+            binding.homeInfo.text = homeInfoText()
         }
     }
 
@@ -157,6 +166,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         ContextCompat.registerReceiver(
             requireContext(), minuteTicker, IntentFilter(Intent.ACTION_TIME_TICK), ContextCompat.RECEIVER_NOT_EXPORTED
         )
+        // The battery broadcast is sticky: registering hands back the current level at once.
+        ContextCompat.registerReceiver(
+            requireContext(), batteryWatcher, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED
+        )?.let { showBattery(it) }
         viewModel.isOlauncherDefault()
         if (prefs.showStatusBar) showStatusBar()
         else hideStatusBar()
@@ -165,6 +178,11 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     override fun onPause() {
         try {
             requireContext().unregisterReceiver(minuteTicker)
+        } catch (e: IllegalArgumentException) {
+            e.printStackTrace()
+        }
+        try {
+            requireContext().unregisterReceiver(batteryWatcher)
         } catch (e: IllegalArgumentException) {
             e.printStackTrace()
         }
@@ -212,7 +230,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         ViewCompat.requestApplyInsets(binding.mainLayout)
     }
 
-    /** The day ring draws itself and the apps rise in one after another. */
+    /** The battery ring draws itself and the apps rise in one after another. */
     private fun playHomeIntro() {
         val animate = !requireContext().isSystemAnimationsDisabled()
         binding.dayRing.playIntro(animate)
@@ -595,8 +613,17 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val dateFormat = SimpleDateFormat("EEEE d MMM", Locale.getDefault())
         binding.date.text = dateFormat.format(Date()).replace(".", "")
         binding.homeInfo.text = homeInfoText()
-        binding.dayRing.refresh()
         showNextEvent()
+    }
+
+    private fun showBattery(intent: Intent) {
+        val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+        val percent = if (level < 0 || scale <= 0) -1 else (level * 100f / scale).roundToInt()
+        val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+        val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                status == BatteryManager.BATTERY_STATUS_FULL
+        binding.dayRing.setBattery(percent, charging)
     }
 
     /** Battery and the next alarm if it rings within a day, or the night-mode notice. */
@@ -619,7 +646,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
     }
 
-    /** Asks for calendar access once, so today's events can sit on the ring. */
+    /** Asks for calendar access once, so the next event can show under the date. */
     private fun askCalendarOnce() {
         if (!prefs.ringEvents || prefs.ringEventsAsked || requireContext().hasCalendarPermission()) return
         prefs.ringEventsAsked = true
@@ -634,7 +661,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val context = context?.applicationContext ?: return
         if (!prefs.ringEvents || !context.hasCalendarPermission()) {
             events = emptyList()
-            binding.dayRing.setEvents(emptyList())
             showNextEvent()
             return
         }
@@ -645,7 +671,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             main.post {
                 if (_binding == null) return@post
                 events = loaded
-                binding.dayRing.setEvents(loaded.map { it.minuteOfDay })
                 showNextEvent()
             }
         }.start()

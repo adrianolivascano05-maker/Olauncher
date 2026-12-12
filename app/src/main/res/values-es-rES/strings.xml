@@ -200,7 +200,7 @@
     <string name="widgets">Widgets</string>
     <string name="home_menu_title">Pantalla principal</string>
     <string name="home_menu_settings">Ajustes</string>
-    <string name="ring_events">Eventos del calendario en el anillo</string>
+    <string name="ring_events">Próximo evento del calendario</string>
     <string name="all_apps">Todas las apps</string>
     <string name="apps_count">%1$d apps</string>
     <string name="calendar_permission_denied">Sin acceso al calendario, el anillo solo muestra la hora</string>

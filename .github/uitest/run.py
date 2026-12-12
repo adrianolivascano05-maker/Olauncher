@@ -724,6 +724,25 @@ def main():
         time.sleep(1.2)
     nodes = shot("home_calm")
     check("home: favourites can be taken off from home", len(favourites(nodes)) == 4, str(len(favourites(nodes))))
+
+    # The ring around the clock is the battery level and follows it live
+    sh("dumpsys battery unplug; dumpsys battery set level 37")
+    time.sleep(2.5)
+    nodes = shot("battery_ring_37")
+    ring = find(nodes, rid="dayRing")
+    check("battery ring: shows the level (37 %)", ring is not None and ring.get("content-desc", "").startswith("37"),
+          ring.get("content-desc", "") if ring else "no ring")
+    info = find(nodes, rid="homeInfo")
+    check("battery ring: the text under the date agrees", info is not None and "37 %" in info.get("text", ""),
+          info.get("text", "") if info else "no info line")
+    sh("dumpsys battery set level 9")
+    time.sleep(2.5)
+    nodes = shot("battery_ring_low_9")
+    ring = find(nodes, rid="dayRing")
+    check("battery ring: follows a change without reopening home",
+          ring is not None and ring.get("content-desc", "").startswith("9"), ring.get("content-desc", "") if ring else "no ring")
+    sh("dumpsys battery reset")
+    time.sleep(1.5)
     # Gestures on the free space of that calm home screen
     home()
     x, y = empty_spot()
