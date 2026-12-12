@@ -121,11 +121,22 @@
         </LinearLayout>
 
         <!-- Glass widget cards (Google Calendar and any other), built by HomeFragment -->
-        <LinearLayout
-            android:id="@+id/homeWidgets"
+        <!-- Never taller than the room left over the favourites; scrolls when the cards need more -->
+        <app.olauncher.ui.MaxHeightScrollView
+            android:id="@+id/homeWidgetsScroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical" />
+            android:fadingEdgeLength="20dp"
+            android:overScrollMode="never"
+            android:requiresFadingEdge="vertical"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/homeWidgets"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </app.olauncher.ui.MaxHeightScrollView>
 
         <!-- Favourite apps. Scrolls only when they do not fit; otherwise swipes go to the home gestures -->
         <app.olauncher.ui.HomeAppsScrollView
@@ -150,6 +161,25 @@
                 android:paddingEnd="72dp"
                 android:paddingBottom="4dp" />
         </app.olauncher.ui.HomeAppsScrollView>
+
+        <!-- Shown while another launcher is the default one; part of the column, so it covers nothing -->
+        <TextView
+            android:id="@+id/setDefaultLauncher"
+            style="@style/TextSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="72dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingTop="10dp"
+            android:paddingBottom="6dp"
+            android:shadowColor="#66000000"
+            android:shadowRadius="8"
+            android:text="@string/set_as_default_launcher_u"
+            android:textColor="#8AB4F8"
+            android:textSize="13sp"
+            android:visibility="gone" />
     </LinearLayout>
 
     <ImageView
@@ -177,18 +207,4 @@
         android:text="@string/swipe_up_for_apps"
         android:visibility="gone"
         tools:visibility="visible" />
-
-    <!-- Set default launcher -->
-    <TextView
-        android:id="@+id/setDefaultLauncher"
-        style="@style/TextMedium"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginHorizontal="20dp"
-        android:layout_marginBottom="56dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="@string/set_as_default_launcher_u"
-        android:visibility="gone" />
 </FrameLayout>

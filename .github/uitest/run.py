@@ -267,6 +267,20 @@ def main():
     sh("cmd uimode night yes")
     sh("settings put secure show_ime_with_hard_keyboard 1")
     sh(f"cmd locale set-app-locales {PKG} --locales es-ES")
+    # Opened from another launcher, as when trying it out before making it the default one
+    sh(f"am start -n {PKG}/app.olauncher.MainActivity")
+    time.sleep(5)
+    answer_dialogs("first")
+    nodes = shot("opened_from_another_launcher")
+    note = find(nodes, rid="setDefaultLauncher")
+    hint = find(nodes, contains="Desliza a la izquierda")
+    check("not default: the note to make it the default launcher is shown", note)
+    check("not default: the note covers nothing", note and hint and note["box"][1] >= hint["box"][3],
+          f"{note and note['box']} {hint and hint['box']}")
+    nodes = open_drawer()
+    check("not default: the app list opens with a swipe to the left", find(nodes, rid="recyclerView"))
+    back()
+
     for attempt in range(8):
         out = sh(f"cmd package set-home-activity {PKG}/app.olauncher.MainActivity")
         print("set-home:", out.strip(), flush=True)
@@ -516,6 +530,8 @@ def main():
     nodes = shot("home_many_favourites")
     favs = favourites(nodes)
     scroll = find(nodes, rid="homeAppsScroll")
+    check("home: two widgets leave room for the favourites", scroll and scroll["box"][3] - scroll["box"][1] > H * 0.16,
+          str(scroll and scroll["box"]))
     if scroll and favs:
         l, t, r, b = scroll["box"]
         cx = W // 3

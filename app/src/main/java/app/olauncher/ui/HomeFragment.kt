@@ -140,6 +140,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
         defaultTextColors = binding.date.textColors
         fitSystemBars()
+        binding.root.viewTreeObserver.addOnGlobalLayoutListener(widgetRoomKeeper)
         initObservers()
         setHomeAlignment(prefs.homeAlignment)
         initSwipeTouchListener()
@@ -169,6 +170,26 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             e.printStackTrace()
         }
         super.onPause()
+    }
+
+    private val widgetRoomKeeper = android.view.ViewTreeObserver.OnGlobalLayoutListener { updateWidgetRoom() }
+
+    /**
+     * The widget cards get the room left above the favourites: all of it past the names when
+     * they are few, and never so much that fewer than about three favourites stay in view.
+     */
+    private fun updateWidgetRoom() {
+        val binding = _binding ?: return
+        val column = binding.homeColumn
+        val inner = column.height - column.paddingTop - column.paddingBottom
+        if (inner <= 0) return
+        val dateTime = if (binding.dateTimeLayout.isVisible) binding.dateTimeLayout.height else 0
+        val notice = if (binding.setDefaultLauncher.isVisible) binding.setDefaultLauncher.height else 0
+        val apps = binding.homeAppsLayout
+        var appsContent = apps.paddingTop + apps.paddingBottom
+        for (i in 0 until apps.childCount) appsContent += apps.getChildAt(i).height
+        val reserved = minOf(appsContent, FAVOURITES_ROOM_DP.dpToPx())
+        binding.homeWidgetsScroll.maxHeight = maxOf(0, inner - dateTime - notice - reserved)
     }
 
     /** The window is edge to edge: keep the home content clear of the navigation and status bars. */
@@ -1111,6 +1132,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     override fun onDestroyView() {
+        _binding?.root?.viewTreeObserver?.removeOnGlobalLayoutListener(widgetRoomKeeper)
         super.onDestroyView()
         homeAppViews.clear()
         shownWidgetIds = emptyList()
@@ -1125,6 +1147,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val SHADOW = Color.argb(0x66, 0, 0, 0)
         const val APP_TEXT_SP = 24f
         const val NIGHT_APPS = 4
+        /** Height always kept for the favourites, about three names */
+        const val FAVOURITES_ROOM_DP = 172
         const val WIDGET_STEP_DP = 40
         const val WIDGET_MIN_DP = 80
         const val WIDGET_MAX_DP = 640
