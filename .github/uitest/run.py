@@ -569,6 +569,18 @@ def main():
         nodes = shot("widgets_swapped")
         check("widgets: Subir swaps their order", widget_titles(nodes) == order[::-1],
               f"{order} -> {widget_titles(nodes)}")
+        # And back again, several times: moving widgets once crashed the launcher
+        for i in range(3):
+            heads = widget_headers(nodes)
+            if len(heads) < 2:
+                break
+            long_press(heads[1])
+            nodes, _raw = dump()
+            tap_text(nodes, "Subir")
+            time.sleep(1.5)
+            nodes, _raw = dump()
+        check("widgets: moving them back and forth keeps the launcher up",
+              focus() == PKG and len(widget_headers(nodes)) == 2, focus())
 
     # ------------------------------------------------------------ more favourites than room
     open_drawer()
