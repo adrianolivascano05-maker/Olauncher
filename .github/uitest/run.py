@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Drives the launcher on the CI emulator with adb and saves a screenshot of every step.
+"""Drives the launcher on the CI emulator with adb, checks what it does and saves a
+screenshot of every step.
 
-Not a pass/fail test: it is a way to look at the real app. Each step saves
-NN_name.png and NN_name.xml (the UI tree) into the output directory; logcat of the
-app goes to logcat.txt, so a crash or a caught exception is visible afterwards.
+Each step saves NN_name.png and NN_name.xml (the UI tree) into the output directory.
+Every check prints PASS or FAIL; the totals are the last lines of the output. Logcat of
+the app goes to logcat.txt, so a crash or a caught exception is visible afterwards.
 """
 import re
 import subprocess
@@ -14,7 +15,9 @@ import xml.etree.ElementTree as ET
 PKG = "app.olauncher.personal"
 OUT = sys.argv[1] if len(sys.argv) > 1 else "shots"
 step_no = 0
+W, H = 1080, 2400
 EMPTY = (900, 1400)
+RESULTS = []
 
 
 def adb(*args, check=False, timeout=60):
@@ -25,8 +28,14 @@ def sh(cmd, timeout=60):
     return adb("shell", cmd, timeout=timeout).stdout.decode(errors="replace")
 
 
+def check(name, ok, detail=""):
+    RESULTS.append((name, bool(ok)))
+    print(f"{'PASS' if ok else 'FAIL'}  {name}  {detail}", flush=True)
+    return bool(ok)
+
+
 def dump():
-    """The current UI tree as a list of nodes (dicts of attributes, with 'box' = l,t,r,b)."""
+    """The current UI tree as a list of nodes (dicts of attributes; 'box' = l,t,r,b; 'anc' = ids above)."""
     for _ in range(3):
         sh("uiautomator dump /sdcard/ui.xml")
         raw = adb("exec-out", "cat", "/sdcard/ui.xml").stdout
@@ -36,11 +45,18 @@ def dump():
             time.sleep(1)
             continue
         nodes = []
-        for n in root.iter("node"):
-            a = dict(n.attrib)
-            m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", a.get("bounds", ""))
-            a["box"] = tuple(map(int, m.groups())) if m else (0, 0, 0, 0)
-            nodes.append(a)
+
+        def walk(el, anc):
+            for n in el.findall("node"):
+                a = dict(n.attrib)
+                m = re.match(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", a.get("bounds", ""))
+                a["box"] = tuple(map(int, m.groups())) if m else (0, 0, 0, 0)
+                a["anc"] = anc
+                nodes.append(a)
+                rid = a.get("resource-id", "").split("/")[-1]
+                walk(n, anc + [rid] if rid else anc)
+
+        walk(root, [])
         return nodes, raw
     return [], b""
 
@@ -94,7 +110,7 @@ def swipe(x1, y1, x2, y2, ms=180):
     time.sleep(1.8)
 
 
-def tap_any(nodes, *labels):
+def tap_text(nodes, *labels):
     """Taps the first node whose text matches one of the labels. True if one was found."""
     for label in labels:
         n = find(nodes, text=label)
@@ -102,6 +118,27 @@ def tap_any(nodes, *labels):
             tap(n)
             return True
     return False
+
+
+def back():
+    sh("input keyevent KEYCODE_BACK")
+    time.sleep(1)
+
+
+def home():
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(2)
+
+
+def focus():
+    """Package of the window that has the focus."""
+    out = sh("dumpsys window | grep -E 'mCurrentFocus'")
+    m = re.search(r"\s([\w.]+)/", out)
+    return m.group(1) if m else out.strip()
+
+
+def keyboard_shown():
+    return "mInputShown=true" in sh("dumpsys input_method | grep mInputShown")
 
 
 def answer_dialogs(name):
@@ -119,25 +156,116 @@ def answer_dialogs(name):
             if n:
                 tap(n)
             else:
-                tap_any(nodes, "Allow", "Permitir", "Create", "Crear", "OK")
+                tap_text(nodes, "Allow", "Permitir", "Create", "Crear", "OK")
             time.sleep(1.5)
         else:
             return
 
 
-def home():
-    sh("input keyevent KEYCODE_HOME")
+def titles(nodes):
+    """App names on screen in the drawer, top to bottom."""
+    return [n["text"] for n in nodes if n.get("resource-id", "").endswith("/appTitle") and n.get("text")]
+
+
+def favourites(nodes):
+    """Favourite labels on the home screen, top to bottom."""
+    return [n for n in nodes if "homeAppsLayout" in n["anc"] and "TextView" in n.get("class", "") and n.get("text")
+            and n["box"][3] > n["box"][1]]
+
+
+def widget_headers(nodes):
+    return [n for n in nodes if "homeWidgets" in n["anc"] and "plegar" in n.get("content-desc", "").lower()]
+
+
+def widget_titles(nodes):
+    """Widget names in the order they are on the home screen."""
+    return [nodes[i + 1].get("text", "") for i, n in enumerate(nodes[:-1])
+            if "homeWidgets" in n["anc"] and "plegar" in n.get("content-desc", "").lower()]
+
+
+def empty_spot():
+    """A point on the home screen with nothing under it: right of the favourite names."""
+    nodes, _raw = dump()
+    scroll = find(nodes, rid="homeAppsScroll")
+    if scroll and scroll["box"][3] - scroll["box"][1] > 200:
+        l, t, r, b = scroll["box"]
+        return int(W * 0.88), t + int((b - t) * 0.4)
+    return EMPTY
+
+
+def open_drawer():
+    swipe(int(W * 0.85), int(H * 0.5), int(W * 0.15), int(H * 0.5))
+    nodes, _raw = dump()
+    return nodes
+
+
+def drawer_to(label):
+    """Scrolls the open drawer until the app is on screen; returns its node."""
+    seen_first = None
+    for _ in range(3):  # back to the top
+        swipe(W // 2, int(H * 0.3), W // 2, int(H * 0.75), 250)
+    for _ in range(12):
+        nodes, _raw = dump()
+        n = find(nodes, text=label, rid="appTitle")
+        if n and n["box"][3] < H * 0.86:
+            return n
+        t = titles(nodes)
+        if t and t[0] == seen_first:
+            return n
+        seen_first = t[0] if t else None
+        swipe(W // 2, int(H * 0.68), W // 2, int(H * 0.38), 500)
+    return None
+
+
+def home_menu(*labels):
+    """Long press on empty space, then one of the labels. True when the entry was there."""
+    home()
+    long_press(empty_spot())
+    nodes, _raw = dump()
+    if tap_text(nodes, *labels):
+        return True
+    back()
+    return False
+
+
+def add_widget(wants):
+    if not home_menu("Añadir widget", "Add widget"):
+        return None
     time.sleep(2)
+    target = None
+    for _ in range(6):
+        nodes, _raw = dump()
+        rows = [n for n in nodes if "TextView" in n.get("class", "") and n.get("text")]
+        for want in wants:
+            target = next((n for n in rows if want.lower() in n["text"].lower() and H * 0.12 < n["box"][1] < H * 0.88), None)
+            if target:
+                break
+        if target:
+            break
+        swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.4), 400)
+    if target is None:
+        back()
+        return None
+    name = target["text"]
+    print("picking widget:", name, flush=True)
+    tap(target)
+    time.sleep(2)
+    answer_dialogs("widget")
+    time.sleep(2)
+    return name
 
 
 def main():
-    size = sh("wm size")
-    m = re.search(r"(\d+)x(\d+)", size)
-    W, H = (int(m.group(1)), int(m.group(2))) if m else (1080, 2400)
+    global W, H, EMPTY
+    m = re.search(r"(\d+)x(\d+)", sh("wm size"))
+    if m:
+        W, H = int(m.group(1)), int(m.group(2))
     print("screen", W, H, flush=True)
-    global EMPTY
-    EMPTY = (int(W * 0.9), int(H * 0.62))
+    EMPTY = (int(W * 0.88), int(H * 0.62))
 
+    # A phone set up the way this launcher is meant for: dark, in Spanish, soft keyboard available
+    sh("cmd uimode night yes")
+    sh("settings put secure show_ime_with_hard_keyboard 1")
     sh(f"cmd locale set-app-locales {PKG} --locales es-ES")
     for attempt in range(8):
         out = sh(f"cmd package set-home-activity {PKG}/app.olauncher.MainActivity")
@@ -153,32 +281,69 @@ def main():
         nodes, _raw = dump()
         if find(nodes, rid="clock"):
             break
-        sh("input keyevent KEYCODE_BACK")
+        back()
         home()
         answer_dialogs("first")
-    shot("home_first")
+    nodes = shot("home_first")
+    check("home: clock on screen", find(nodes, rid="clock"))
+    check("home: empty favourites explain themselves", find(nodes, contains="Desliza a la izquierda"))
+    check("home: no first-run tips over the screen", not find(nodes, rid="firstRunTips"))
 
-    # --- App drawer by swiping right-to-left
-    swipe(int(W * 0.85), int(H * 0.55), int(W * 0.15), int(H * 0.55))
-    nodes = shot("drawer_swipe_left")
-    in_drawer = find(nodes, rid="recyclerView") is not None
-    print("drawer open:", in_drawer, flush=True)
-    sh("input keyevent KEYCODE_BACK")  # hide keyboard if shown
-    time.sleep(1)
-    nodes = shot("drawer_no_keyboard")
-    if find(nodes, rid="recyclerView") is None:
-        swipe(int(W * 0.85), int(H * 0.55), int(W * 0.15), int(H * 0.55))
-        nodes = shot("drawer_again")
+    # ------------------------------------------------------------ the app list
+    nodes = open_drawer()
+    nodes = shot("drawer_open")
+    check("drawer: opens with a swipe to the left", find(nodes, rid="recyclerView"))
+    check("drawer: keyboard stays down until asked for", not keyboard_shown())
+    first = titles(nodes)
+    check("drawer: shows a full screen of apps", len(first) >= 9, str(len(first)))
 
-    # --- Scroll the list
     swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.3), 300)
-    shot("drawer_scrolled")
-    swipe(W // 2, int(H * 0.35), W // 2, int(H * 0.7), 300)
-    nodes = shot("drawer_scrolled_back")
+    nodes = shot("drawer_scrolled")
+    check("drawer: list scrolls up", titles(nodes)[:1] != first[:1], f"{first[:1]} -> {titles(nodes)[:1]}")
+    swipe(W // 2, int(H * 0.3), W // 2, int(H * 0.7), 300)
+    swipe(W // 2, int(H * 0.3), W // 2, int(H * 0.7), 300)
+    nodes, _raw = dump()
+    check("drawer: list scrolls back down", titles(nodes)[:1] == first[:1])
+    check("drawer: pulling down at the top keeps it open", find(nodes, rid="recyclerView"))
 
-    # --- Favourite three apps from the long-press menu
-    wanted = ["Calendar", "Calendario", "Camera", "Cámara", "Chrome", "Clock", "Reloj", "Contacts", "Contactos",
-              "Files", "Maps", "Messages", "Mensajes", "Phone", "Teléfono", "Photos", "Fotos", "Settings", "Ajustes"]
+    # Letter index: drag down it, with a picture while the finger is on it
+    index = find(nodes, rid="letterIndex")
+    if check("drawer: letter index is there", index):
+        l, t, r, b = index["box"]
+        x = (l + r) // 2
+        mid = (t + b) // 2
+        proc = subprocess.Popen(["adb", "shell", f"input swipe {x} {mid - 200} {x} {mid + 260} 3500"])
+        time.sleep(2.2)
+        open(f"{OUT}/letter_index_touch.png", "wb").write(adb("exec-out", "screencap", "-p").stdout)
+        proc.wait(timeout=30)
+        time.sleep(1.5)
+        nodes = shot("drawer_after_letter_index")
+        check("drawer: letter index jumps through the list", titles(nodes)[:1] != first[:1],
+              f"{first[:1]} -> {titles(nodes)[:1]}")
+
+    # Search: tap it, type, the list narrows; a single match opens by itself
+    nodes, _raw = dump()
+    search = find(nodes, rid="search_src_text") or find(nodes, rid="search")
+    if check("drawer: search field is there", search):
+        tap(search)
+        time.sleep(1.5)
+        check("drawer: tapping the search brings the keyboard", keyboard_shown())
+        sh("input text ca")
+        time.sleep(1.5)
+        nodes = shot("drawer_search_ca")
+        found = titles(nodes)
+        check("drawer: typing narrows the list", 0 < len(found) <= 4 and all("ca" in t.lower().replace("á", "a") for t in found), str(found))
+        sh("input keyevent KEYCODE_DEL")
+        sh("input keyevent KEYCODE_DEL")
+        sh("input text gma")
+        time.sleep(3)
+        check("drawer: a single match opens the app", focus() != PKG, focus())
+        shot("after_search_launch")
+    home()
+
+    # Long-press menu: four favourites
+    open_drawer()
+    wanted = ["Calendar", "Calendario", "Camera", "Cámara", "Chrome", "Clock", "Reloj", "Contacts", "Contactos"]
     done = 0
     for label in wanted:
         if done >= 4:
@@ -188,147 +353,348 @@ def main():
         if not n:
             continue
         long_press(n)
-        nodes = shot(f"drawer_longpress_{label}") if done == 0 else dump()[0]
-        star = find(nodes, rid="appFavorite")
-        if star:
-            tap(star)
+        nodes = shot(f"drawer_menu_{label}") if done == 0 else dump()[0]
+        if done == 0:
+            check("drawer: long press opens the app menu", find(nodes, text="Añadir a la pantalla principal"))
+            check("drawer: menu has rename, hide, uninstall and info",
+                  all(find(nodes, text=t) for t in ("Renombrar", "Ocultar", "Desinstalar", "Información de la app")))
+        if tap_text(nodes, "Añadir a la pantalla principal"):
             done += 1
         else:
-            print("no favourite button for", label, flush=True)
-            close = find(nodes, rid="appMenuClose")
-            if close:
-                tap(close)
-    shot("drawer_after_favourites")
+            back()
+    check("drawer: four apps made favourites", done == 4, str(done))
 
-    # --- Launch an app by tapping it, then come back
+    # A favourite's menu now offers to take it off the home screen
     nodes, _raw = dump()
-    n = find(nodes, text="Settings", rid="appTitle") or find(nodes, text="Ajustes", rid="appTitle") or find(nodes, rid="appTitle")
+    n = find(nodes, text="Chrome", rid="appTitle")
+    if n:
+        long_press(n)
+        nodes, _raw = dump()
+        check("drawer: a favourite's menu offers to remove it", find(nodes, text="Quitar de la pantalla principal"))
+        back()
+
+    # Rename from the menu
+    n = drawer_to("Drive")
+    if n:
+        long_press(n)
+        nodes, _raw = dump()
+        if tap_text(nodes, "Renombrar"):
+            time.sleep(2)
+            nodes = shot("drawer_rename_field")
+            field = find(nodes, rid="etAppRename")
+            if check("drawer: rename opens the field in the row", field):
+                sh("input text Nube")
+                time.sleep(1)
+                nodes, _raw = dump()
+                save = find(nodes, rid="tvSaveRename")
+                if save:
+                    tap(save)
+                time.sleep(2)
+                if keyboard_shown():
+                    back()
+                n = drawer_to("Nube")
+                shot("drawer_renamed")
+                check("drawer: the app shows its new name", n)
+
+    # Tap an app: it opens
+    n = drawer_to("Ajustes") or drawer_to("Settings")
     if n:
         tap(n)
-        time.sleep(2)
+        time.sleep(2.5)
+        check("drawer: tapping an app opens it", focus() != PKG, focus())
         shot("after_tap_app")
     home()
-    shot("home_with_favourites")
+    nodes = shot("home_with_favourites")
+    check("home: the four favourites are listed", len(favourites(nodes)) == 4, str([n["text"] for n in favourites(nodes)]))
 
-    # --- Close the drawer by swiping right
-    swipe(int(W * 0.85), int(H * 0.55), int(W * 0.15), int(H * 0.55))
-    sh("input keyevent KEYCODE_BACK")
-    time.sleep(1)
-    shot("drawer_before_close")
+    # Swipe right closes the drawer
+    nodes = open_drawer()
+    check("drawer: opens again from home", find(nodes, rid="recyclerView"))
     swipe(int(W * 0.15), int(H * 0.5), int(W * 0.85), int(H * 0.5))
-    shot("after_swipe_right_close")
-    home()
-
-    # --- Long press on empty space: the home menu
-    long_press(EMPTY)
-    nodes = shot("home_menu")
-
-    # --- Add a widget
-    if tap_any(nodes, "Añadir widget", "Add widget"):
-        time.sleep(2)
-        nodes = shot("widget_picker")
-        swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.35), 300)
-        shot("widget_picker_scrolled")
-        swipe(W // 2, int(H * 0.35), W // 2, int(H * 0.7), 300)
-        nodes, _raw = dump()
-        rows = [n for n in nodes if "TextView" in n.get("class", "") and n.get("text")]
-        target = None
-        for want in sys.argv[2:] or ["Agenda", "Schedule", "Month", "Mes", "Digital", "Clock"]:
-            target = next((n for n in rows if want.lower() in n["text"].lower() and n["box"][1] > H * 0.12), None)
-            if target:
-                break
-        if target is None and len(rows) > 2:
-            target = rows[2]
-        if target is not None:
-            print("picking widget:", target["text"], flush=True)
-            tap(target)
-            time.sleep(2)
-            answer_dialogs("widget")
-            time.sleep(2)
-            shot("after_widget_pick")
-            home()
-            time.sleep(2)
-            nodes = shot("home_with_widget")
-
-    # --- Favourite long-press menu on home
+    nodes = shot("after_swipe_right_close")
+    check("drawer: a swipe to the right closes it", find(nodes, rid="clock") and not find(nodes, rid="recyclerView"))
+    open_drawer()
+    back()
     nodes, _raw = dump()
-    fav = next((n for n in nodes if "TextView" in n.get("class", "") and n["box"][1] > H * 0.55 and n.get("text")
-                and n.get("resource-id", "") == ""), None)
-    if fav:
-        long_press(fav)
-        shot("home_favourite_menu")
-        sh("input keyevent KEYCODE_BACK")
-        time.sleep(1)
-        tap(fav)
-        time.sleep(2)
+    check("drawer: the back gesture closes it", find(nodes, rid="clock") and not find(nodes, rid="recyclerView"))
+    open_drawer()
+    home()
+    nodes, _raw = dump()
+    check("drawer: the home button returns to the home screen", find(nodes, rid="clock") and not find(nodes, rid="recyclerView"))
+
+    # ------------------------------------------------------------ favourites on home
+    nodes, _raw = dump()
+    favs = favourites(nodes)
+    if favs:
+        long_press(favs[0])
+        nodes = shot("home_favourite_menu")
+        check("home: long press on a favourite opens its menu", find(nodes, text="Quitar de la pantalla principal"))
+        check("home: the first favourite can move down", find(nodes, text="Bajar"))
+        tap_text(nodes, "Bajar")
+        time.sleep(1.5)
+        nodes, _raw = dump()
+        now = [n["text"] for n in favourites(nodes)]
+        check("home: Bajar moves the favourite down", len(now) > 1 and now[1] == favs[0]["text"], str(now))
+        tap(favourites(nodes)[0])
+        time.sleep(2.5)
+        check("home: tapping a favourite opens it", focus() != PKG, focus())
         shot("after_tap_favourite")
         home()
 
-    # --- Other gestures
-    swipe(W // 2, int(H * 0.75), W // 2, int(H * 0.3))
-    shot("after_swipe_up")
-    home()
-    swipe(int(W * 0.15), int(H * 0.5), int(W * 0.85), int(H * 0.5))
-    shot("after_swipe_right")
-    home()
+    # ------------------------------------------------------------ home menu and widgets
+    long_press(empty_spot())
+    nodes = shot("home_menu")
+    check("home: long press on empty space opens the home menu",
+          all(find(nodes, text=t) for t in ("Añadir widget", "Fondo de pantalla", "Personalizar inicio", "Ajustes")))
+    back()
 
-    # --- Wallpaper chooser and personalise
-    long_press(EMPTY)
+    first_widget = add_widget(sys.argv[2:] or ["Agenda", "Schedule"])
+    home()
+    time.sleep(2)
+    nodes = shot("home_one_widget")
+    heads = widget_headers(nodes)
+    check("widgets: the first widget is on the home screen", len(heads) == 1, f"{first_widget} {len(heads)}")
+    if heads:
+        tap(heads[0])
+        time.sleep(1.5)
+        nodes = shot("widget_folded")
+        folded_box = find(nodes, rid="homeWidgets")["box"]
+        check("widgets: a tap on the header folds it", folded_box[3] - folded_box[1] < H * 0.12, str(folded_box))
+        check("widgets: folding gives the room to the favourites", len(favourites(nodes)) == 4)
+        tap(widget_headers(nodes)[0])
+        time.sleep(1.5)
+        nodes, _raw = dump()
+        open_box = find(nodes, rid="homeWidgets")["box"]
+        check("widgets: another tap unfolds it", open_box[3] - open_box[1] > H * 0.15, str(open_box))
+
+        long_press(widget_headers(nodes)[0])
+        nodes = shot("widget_menu")
+        check("widgets: long press on the header opens its menu",
+              all(find(nodes, text=t) for t in ("Más alto", "Más bajo", "Añadir widget", "Quitar widget")))
+        shorter = find(nodes, text="Más bajo")
+        if shorter:
+            tap(shorter)
+            tap(shorter)
+            tap(shorter)
+        back()
+        nodes = shot("widget_shorter")
+        small_box = find(nodes, rid="homeWidgets")["box"]
+        check("widgets: Más bajo makes it shorter", small_box[3] - small_box[1] < open_box[3] - open_box[1] - 100,
+              f"{open_box} -> {small_box}")
+
+    second_widget = add_widget(["Digital", "Clock", "Reloj"])
+    home()
+    time.sleep(2)
+    nodes = shot("home_two_widgets")
+    heads = widget_headers(nodes)
+    check("widgets: a second widget is added under the first", len(heads) == 2, f"{second_widget} {len(heads)}")
+    if len(heads) == 2:
+        long_press(heads[1])
+        nodes, _raw = dump()
+        check("widgets: the second one can move up", find(nodes, text="Subir"))
+        tap_text(nodes, "Subir")
+        time.sleep(2)
+        nodes = shot("widgets_swapped")
+        check("widgets: Subir swaps their order", widget_titles(nodes) == [second_widget, first_widget],
+              str(widget_titles(nodes)))
+
+    # ------------------------------------------------------------ more favourites than room
+    open_drawer()
+    extra = 0
+    for label in ["Ajustes", "Archivos", "Fotos", "Gmail", "Google", "Maps", "Mensajes", "Reloj", "Teléfono", "YouTube"]:
+        n = drawer_to(label)
+        if not n:
+            continue
+        long_press(n)
+        nodes, _raw = dump()
+        if tap_text(nodes, "Añadir a la pantalla principal"):
+            extra += 1
+        else:
+            back()
+    print("extra favourites:", extra, flush=True)
+    home()
+    nodes = shot("home_many_favourites")
+    favs = favourites(nodes)
+    scroll = find(nodes, rid="homeAppsScroll")
+    if scroll and favs:
+        l, t, r, b = scroll["box"]
+        cx = W // 3
+        before = [n["text"] for n in favs]
+        swipe(cx, t + int((b - t) * 0.25), cx, t + int((b - t) * 0.85), 400)
+        nodes = shot("home_favourites_scrolled")
+        after = [n["text"] for n in favourites(nodes)]
+        check("home: a long favourites list scrolls", before != after and focus() == PKG, f"{before[:2]} -> {after[:2]}")
+        check("home: scrolling the favourites does not fire a gesture", find(nodes, rid="clock") is not None)
+        favs = favourites(nodes)
+        visible = [n for n in favs if n["box"][1] >= t and n["box"][3] <= b]
+        if visible:
+            name = visible[0]["text"]
+            tap(visible[0])
+            time.sleep(2.5)
+            check("home: a favourite in the scrolled list opens", focus() != PKG, f"{name} -> {focus()}")
+            home()
+        nodes, _raw = dump()
+        scroll = find(nodes, rid="homeAppsScroll")
+        l, t, r, b = scroll["box"]
+        swipe(int(W * 0.8), (t + b) // 2, int(W * 0.15), (t + b) // 2)
+        nodes, _raw = dump()
+        check("home: a swipe to the left over the favourites opens the app list", find(nodes, rid="recyclerView"))
+        home()
+
+    # Remove one widget, then gestures on the free space
     nodes, _raw = dump()
-    if tap_any(nodes, "Fondo de pantalla", "Wallpaper"):
+    heads = widget_headers(nodes)
+    if len(heads) == 2:
+        long_press(heads[0])
+        nodes, _raw = dump()
+        tap_text(nodes, "Quitar widget")
+        time.sleep(2)
+        nodes = shot("home_widget_removed")
+        check("widgets: Quitar widget takes it off", len(widget_headers(nodes)) == 1)
+
+    # ------------------------------------------------------------ wallpapers
+    if home_menu("Fondo de pantalla", "Wallpaper"):
         time.sleep(3)
-        shot("wallpaper_chooser")
+        nodes = shot("wallpaper_chooser")
+        check("wallpaper: the chooser opens with designs to pick", find(nodes, contains="Fondo Medianoche"))
         swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.3), 400)
         time.sleep(1)
-        shot("wallpaper_chooser_scrolled")
-        sh("input keyevent KEYCODE_BACK")
-        time.sleep(1)
-    # Every design in turn, as the home screen shows it
+        nodes = shot("wallpaper_chooser_scrolled")
+        check("wallpaper: a photo from the gallery is offered too", find(nodes, contains="galería"))
+        back()
+    seen = []
     for i in range(8):
-        home()
-        long_press(EMPTY)
-        nodes, _raw = dump()
-        if not tap_any(nodes, "Fondo de pantalla", "Wallpaper"):
+        if not home_menu("Fondo de pantalla", "Wallpaper"):
             print("no wallpaper entry", flush=True)
             break
         time.sleep(2)
         cell = None
-        for _ in range(4):
+        for _ in range(5):
             nodes, _raw = dump()
             cells = [n for n in nodes if n.get("content-desc", "").startswith(("Fondo ", "Wallpaper "))]
-            names = sorted({n["content-desc"] for n in cells})
-            seen = globals().setdefault("SEEN", [])
-            cell = next((n for n in cells if n["content-desc"] not in seen and n["box"][3] < H * 0.9), None)
+            cell = next((n for n in cells if n["content-desc"] not in seen
+                         and n["box"][3] - n["box"][1] > 150 and n["box"][3] < H * 0.93), None)
             if cell:
                 break
-            swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.4), 400)
+            swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.45), 500)
         if not cell:
-            print("no more designs", flush=True)
-            sh("input keyevent KEYCODE_BACK")
+            back()
             break
-        globals()["SEEN"].append(cell["content-desc"])
+        seen.append(cell["content-desc"])
         tap(cell)
         time.sleep(5)
         home()
         time.sleep(1.5)
         shot("wallpaper_" + cell["content-desc"].split(" ", 1)[1])
-    home()
-    long_press(EMPTY)
-    nodes, _raw = dump()
-    if tap_any(nodes, "Personalizar inicio", "Personalizar", "Personalize home", "Personalize"):
+    check("wallpaper: all eight designs can be applied", len(seen) == 8, str(seen))
+
+    # One design without widgets and with few favourites is checked at the end, on a clean home screen
+    if home_menu("Personalizar inicio", "Personalizar", "Personalize home", "Personalize"):
         time.sleep(1.5)
-        shot("personalize")
-        swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.35), 300)
-        shot("personalize_scrolled")
-        sh("input keyevent KEYCODE_BACK")
-    home()
-    long_press(EMPTY)
-    nodes, _raw = dump()
-    if tap_any(nodes, "Ajustes", "Settings"):
+        nodes = shot("personalize")
+        check("personalize: opens with appearance and gestures",
+              find(nodes, text="Apariencia") and find(nodes, text="Deslizar a la izquierda"))
+        back()
+    if home_menu("Ajustes", "Settings"):
         time.sleep(2)
-        shot("settings")
-        swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.3), 300)
-        shot("settings_scrolled")
+        nodes = shot("settings")
+        tap_text(nodes, "De acuerdo")
+        nodes = shot("settings_top")
+        for _ in range(4):
+            nodes, _raw = dump()
+            row = find(nodes, text="Mostrar teclado automáticamente")
+            if row and row["box"][3] < H * 0.9:
+                break
+            swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.45), 400)
+        nodes = shot("settings_scrolled")
+        toggle = find(nodes, rid="autoShowKeyboard")
+        if check("settings: the keyboard switch is there, off", toggle and toggle.get("text") == "No",
+                 toggle.get("text") if toggle else ""):
+            tap(toggle)
+            nodes, _raw = dump()
+            check("settings: the keyboard switch turns on", find(nodes, rid="autoShowKeyboard").get("text") == "Sí")
+    home()
+
+    # With the keyboard set to come up by itself, the list must still work above it
+    nodes = open_drawer()
+    time.sleep(1.5)
+    nodes = shot("drawer_with_keyboard")
+    if check("keyboard on: it comes up with the app list", keyboard_shown()):
+        search = find(nodes, rid="search")
+        ime_top = search["box"][3] if search else H // 2
+        check("keyboard on: the search sits above the keyboard", search and search["box"][3] < H * 0.75, str(search and search["box"]))
+        first = titles(nodes)
+        swipe(W // 2, int(ime_top * 0.75), W // 2, int(ime_top * 0.25), 300)
+        nodes = shot("drawer_with_keyboard_scrolled")
+        check("keyboard on: the list still scrolls", titles(nodes)[:1] != first[:1], f"{first[:1]} -> {titles(nodes)[:1]}")
+        t = [n for n in nodes if n.get("resource-id", "").endswith("/appTitle") and n.get("text")]
+        if t:
+            tap(t[1] if len(t) > 1 else t[0])
+            time.sleep(2.5)
+            check("keyboard on: tapping an app opens it", focus() != PKG, focus())
+    home()
+
+    # ------------------------------------------------------------ a calm home: no widgets, four favourites
+    for _ in range(3):
+        nodes, _raw = dump()
+        heads = widget_headers(nodes)
+        if not heads:
+            break
+        long_press(heads[0])
+        nodes, _raw = dump()
+        tap_text(nodes, "Quitar widget")
+        time.sleep(2)
+    for _ in range(14):
+        nodes, _raw = dump()
+        favs = favourites(nodes)
+        if len(favs) <= 4:
+            break
+        long_press(favs[-1])
+        nodes, _raw = dump()
+        if not tap_text(nodes, "Quitar de la pantalla principal"):
+            back()
+        time.sleep(1.2)
+    nodes = shot("home_calm")
+    check("home: favourites can be taken off from home", len(favourites(nodes)) == 4, str(len(favourites(nodes))))
+    # Gestures on the free space of that calm home screen
+    home()
+    x, y = empty_spot()
+    swipe(x, y, x, y - int(H * 0.3))
+    time.sleep(1.5)
+    check("gestures: swipe up opens Google search", focus() != PKG, focus())
+    shot("after_swipe_up")
+    home()
+    swipe(int(W * 0.5), int(H * 0.1), int(W * 0.5), int(H * 0.4))
+    time.sleep(1)
+    shot("after_swipe_down")
+    back()
+    home()
+    swipe(int(W * 0.15), int(H * 0.5), int(W * 0.85), int(H * 0.5))
+    time.sleep(1.5)
+    check("gestures: swipe right opens the calendar", focus() != PKG, focus())
+    shot("after_swipe_right")
+    home()
+
+    for name in ("Órbita", "Duna", "Medianoche"):
+        if not home_menu("Fondo de pantalla", "Wallpaper"):
+            break
+        time.sleep(2)
+        cell = None
+        for _ in range(5):
+            nodes, _raw = dump()
+            cell = next((n for n in nodes if n.get("content-desc", "") == "Fondo " + name
+                         and n["box"][3] - n["box"][1] > 150 and n["box"][3] < H * 0.93), None)
+            if cell:
+                break
+            swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.45), 500)
+        if not cell:
+            back()
+            continue
+        tap(cell)
+        time.sleep(5)
+        home()
+        time.sleep(1.5)
+        shot("calm_" + name)
     home()
     shot("home_final")
 
@@ -337,8 +703,16 @@ def main():
     keep = [l for l in log.splitlines()
             if "AndroidRuntime" in l or "System.err" in l or "olauncher" in l.lower() or (pid and f"({pid:>5})" in l)
             or "AppWidget" in l]
-    open(f"{OUT}/logcat.txt", "w").write("\n".join(keep[-3000:]))
+    open(f"{OUT}/logcat.txt", "w").write("\n".join(keep[-4000:]))
     print("logcat lines kept:", len(keep), flush=True)
+    crashed = [l for l in log.splitlines() if "FATAL EXCEPTION" in l or ("AndroidRuntime" in l and PKG in l)]
+    check("no crash in the whole run", not crashed, str(crashed[:2]))
+    check("the launcher is still running", bool(pid))
+
+    failed = [n for n, ok in RESULTS if not ok]
+    print(f"\nCHECKS: {len(RESULTS) - len(failed)} passed, {len(failed)} failed", flush=True)
+    for n in failed:
+        print("  FAILED:", n, flush=True)
 
 
 if __name__ == "__main__":

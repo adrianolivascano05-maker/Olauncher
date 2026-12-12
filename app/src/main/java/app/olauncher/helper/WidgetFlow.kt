@@ -238,7 +238,7 @@ object WidgetFlow {
                 if (resultCode == Activity.RESULT_OK) finish(activity, id)
                 else {
                     discard(activity)
-                    fail(activity, "config · $resultCode")
+                    activity.showToast(activity.getString(R.string.widget_config_cancelled), android.widget.Toast.LENGTH_LONG)
                 }
             }
 

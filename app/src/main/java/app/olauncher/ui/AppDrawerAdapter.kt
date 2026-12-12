@@ -6,6 +6,7 @@ import android.os.UserHandle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
@@ -37,11 +38,31 @@ class AppDrawerAdapter(
     private val privateSpaceSettingsListener: () -> Unit = {},
     private val isFavorite: (AppModel) -> Boolean = { false },
     private val appFavoriteListener: (AppModel) -> Unit = {},
+    /** Long press on an app. True when the caller showed its own menu, so the inline bar stays away. */
+    private val appLongClickListener: (AppModel) -> Boolean = { false },
 ) : ListAdapter<AppModel, RecyclerView.ViewHolder>(DIFF_CALLBACK), Filterable {
 
     companion object {
         const val VIEW_TYPE_APP = 0
         const val VIEW_TYPE_PRIVATE_HEADER = 1
+
+        /** The name dims and leans in under the finger, so every touch is answered at once. */
+        private val PRESS_FEEDBACK = View.OnTouchListener { view, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> view.animate()
+                    .alpha(0.55f)
+                    .translationX(view.resources.displayMetrics.density * 6f)
+                    .setDuration(90)
+                    .start()
+
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> view.animate()
+                    .alpha(1f)
+                    .translationX(0f)
+                    .setDuration(220)
+                    .start()
+            }
+            false
+        }
 
         val DIFF_CALLBACK = object : DiffUtil.ItemCallback<AppModel>() {
             override fun areItemsTheSame(oldItem: AppModel, newItem: AppModel): Boolean = when {
@@ -123,6 +144,7 @@ class AppDrawerAdapter(
                     appRenameListener,
                     isFavorite,
                     appFavoriteListener,
+                    appLongClickListener,
                 )
             }
         } catch (e: Exception) {
@@ -235,10 +257,15 @@ class AppDrawerAdapter(
             appRenameListener: (AppModel, String) -> Unit,
             isFavorite: (AppModel) -> Boolean,
             appFavoriteListener: (AppModel) -> Unit,
+            appLongClickListener: (AppModel) -> Boolean,
         ) = with(binding) {
             appHideLayout.visibility = View.GONE
             renameLayout.visibility = View.GONE
             appTitle.visibility = View.VISIBLE
+            appTitle.animate().cancel()
+            appTitle.alpha = 1f
+            appTitle.translationX = 0f
+            appTitle.setOnTouchListener(if (appModel.appPackage.isEmpty()) null else PRESS_FEEDBACK)
 
             // Show indicators in title based on app type and state
             appTitle.text = buildString {
@@ -251,7 +278,9 @@ class AppDrawerAdapter(
             appTitle.setOnClickListener { clickListener(appModel) }
 
             appTitle.setOnLongClickListener {
-                if (appModel.appPackage.isNotEmpty()) {
+                if (appModel.appPackage.isNotEmpty() && appLongClickListener(appModel)) {
+                    it.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                } else if (appModel.appPackage.isNotEmpty()) {
                     appDelete.alpha = when (
                         appModel is AppModel.PinnedShortcut || !root.context.isSystemApp(appModel.appPackage, appModel.user)
                     ) {
@@ -357,6 +386,11 @@ class AppDrawerAdapter(
                 appHideLayout.visibility = View.GONE
                 appTitle.visibility = View.VISIBLE
             }
+        }
+
+        /** Opens the inline rename field of this row, as its Rename button does. */
+        fun startRename() {
+            binding.appRename.performClick()
         }
 
         private fun getAppName(context: Context, appPackage: String, user: UserHandle): String {

@@ -42,7 +42,7 @@ object PersonalizeDialog {
             setPadding(0, 0, 0, 12.dpToPx())
         })
 
-        list.addView(section(context, R.string.wallpaper))
+        list.addView(section(context, R.string.appearance))
         list.addView(row(context, R.string.wallpaper, { context.getString(R.string.choose) }) {
             dialog.dismiss()
             onPickPhoto()

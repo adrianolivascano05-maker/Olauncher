@@ -186,8 +186,10 @@
     <string name="shortcut_not_found">Shortcut not found</string>
     <string name="unable_to_open_shortcut">Unable to open shortcut</string>
     <string name="camera">Camera</string>
-    <string name="home_info_battery">%1$d%%</string>
-    <string name="home_info_battery_alarm">%1$d%% · alarm %2$s</string>
+    <string name="home_info_battery">Battery %1$d%%</string>
+    <string name="home_info_battery_alarm">Battery %1$d%% · alarm %2$s</string>
+    <string name="add_to_home">Add to home screen</string>
+    <string name="widget_config_cancelled">Widget not added: its set-up screen was closed before finishing</string>
     <string name="home_info_night">Night mode until 7:00</string>
     <string name="home_widget_fold">Fold or unfold the widget</string>
     <string name="change_app">Change app</string>
@@ -213,7 +215,7 @@
     <string name="gesture_camera">Camera</string>
     <string name="gesture_calendar">Calendar</string>
     <string name="gesture_app">App chosen in settings</string>
-    <string name="favorites_empty_hint">Swipe left to see all your apps.\nLong press one and tap ★ to bring it here.</string>
+    <string name="favorites_empty_hint">Swipe left to see all your apps.\nHold one and choose “Add to home screen”.</string>
     <string name="favorite_add">Favourite</string>
     <string name="favorite_remove">Unfavourite</string>
     <string name="added_to_home">%1$s is now on your home screen</string>

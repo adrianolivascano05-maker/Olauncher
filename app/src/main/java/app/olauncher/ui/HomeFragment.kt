@@ -945,7 +945,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         viewModel.getAppList(includeHiddenApps)
         val args = bundleOf(
             Constants.Key.FLAG to flag,
-            Constants.Key.RENAME to rename
+            Constants.Key.RENAME to rename,
+            AppDrawerFragment.KEY_SIDEWAYS to sideways,
         )
         val options = if (sideways) NavOptions.Builder()
             .setEnterAnim(R.anim.drawer_side_enter)

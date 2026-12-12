@@ -61,6 +61,7 @@ class AppDrawerFragment : BaseFragment() {
 
     private var flag = Constants.FLAG_LAUNCH_APP
     private var canRename = false
+    private var openedSideways = false
     private var currentAppList: List<AppModel>? = null
     private var currentPrivateSpaceApps: List<AppModel>? = null
     private var currentPrivateSpaceLocked: Boolean = true
@@ -85,6 +86,7 @@ class AppDrawerFragment : BaseFragment() {
         arguments?.let {
             flag = it.getInt(Constants.Key.FLAG, Constants.FLAG_LAUNCH_APP)
             canRename = it.getBoolean(Constants.Key.RENAME, false)
+            openedSideways = it.getBoolean(KEY_SIDEWAYS, false)
         }
 
         keepSearchAboveKeyboard()
@@ -176,67 +178,9 @@ class AppDrawerFragment : BaseFragment() {
                 else
                     closeDrawer()
             },
-            appInfoListener = {
-                openAppInfo(
-                    requireContext(),
-                    it.user,
-                    it.appPackage
-                )
-                findNavController().popBackStack(R.id.mainFragment, false)
-            },
-            appDeleteListener = { appModel ->
-                when (appModel) {
-                    is AppModel.PrivateSpaceHeader -> {}
-                    is AppModel.PinnedShortcut ->
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
-                            requireContext().deletePinnedShortcut(
-                                packageName = appModel.appPackage,
-                                shortcutIdToDelete = appModel.shortcutId,
-                                user = appModel.user,
-                            )
-                        }
-
-                    is AppModel.App -> {
-                        if (appModel.user != Process.myUserHandle()) {
-                            openAppInfo(requireContext(), appModel.user, appModel.appPackage)
-                        } else if (requireContext().isSystemApp(appModel.appPackage, appModel.user)) {
-                            requireContext().showToast(getString(R.string.system_app_cannot_delete))
-                            openAppInfo(requireContext(), appModel.user, appModel.appPackage)
-                        } else {
-                            requireContext().uninstall(appModel.appPackage)
-                        }
-                    }
-                }
-                viewModel.getAppList()
-            },
-            appHideListener = { appModel, position ->
-                if (appModel is AppModel.PinnedShortcut) {
-                    requireContext().showToast("Hiding pinned shortcuts is not supported")
-                    return@AppDrawerAdapter
-                }
-                adapter.appFilteredList.removeAt(position)
-                adapter.notifyItemRemoved(position)
-                adapter.appsList.remove(appModel)
-
-                val newSet = mutableSetOf<String>()
-                newSet.addAll(prefs.hiddenApps)
-                if (flag == Constants.FLAG_HIDDEN_APPS)
-                    newSet.remove(appModel.appPackage + "|" + appModel.user.toString())
-                else
-                    newSet.add(appModel.appPackage + "|" + appModel.user.toString())
-
-                prefs.hiddenApps = newSet
-                if (newSet.isEmpty())
-                    closeDrawer()
-                if (prefs.firstHide) {
-                    binding.search.hideKeyboard()
-                    prefs.firstHide = false
-                    viewModel.showDialog.postValue(Constants.Dialog.HIDDEN)
-                    findNavController().navigate(R.id.action_appListFragment_to_settingsFragment2)
-                }
-                viewModel.getAppList()
-                viewModel.getHiddenApps()
-            },
+            appInfoListener = { showAppInfo(it) },
+            appDeleteListener = { deleteApp(it) },
+            appHideListener = { appModel, position -> hideApp(appModel, position) },
             appRenameListener = { appModel, renameLabel ->
                 val identifier = when (appModel) {
                     is AppModel.PinnedShortcut -> appModel.identity
@@ -254,13 +198,8 @@ class AppDrawerFragment : BaseFragment() {
                 findNavController().popBackStack(R.id.mainFragment, false)
             },
             isFavorite = { Favorites.contains(prefs, it) },
-            appFavoriteListener = { appModel ->
-                val added = Favorites.toggle(prefs, appModel)
-                requireContext().showToast(
-                    getString(if (added) R.string.added_to_home else R.string.removed_from_home, appModel.appLabel)
-                )
-                viewModel.refreshHome(true)
-            },
+            appFavoriteListener = { toggleFavorite(it) },
+            appLongClickListener = { showAppMenu(it) },
         )
 
         linearLayoutManager = object : LinearLayoutManager(requireContext()) {
@@ -271,7 +210,9 @@ class AppDrawerFragment : BaseFragment() {
             ): Int {
                 val scrollRange = super.scrollVerticallyBy(dx, recycler, state)
                 val overScroll = dx - scrollRange
-                if (overScroll < -10 && binding.recyclerView.scrollState == RecyclerView.SCROLL_STATE_DRAGGING)
+                // Pulling down at the top closes a drawer that came up from below; one that slid in
+                // from the side leaves the way it came, with a swipe to the right
+                if (!openedSideways && overScroll < -10 && binding.recyclerView.scrollState == RecyclerView.SCROLL_STATE_DRAGGING)
                     checkMessageAndExit()
                 return scrollRange
             }
@@ -287,6 +228,129 @@ class AppDrawerFragment : BaseFragment() {
         else if (requireContext().isSystemAnimationsDisabled().not())
             binding.recyclerView.layoutAnimation =
                 AnimationUtils.loadLayoutAnimation(requireContext(), R.anim.layout_anim_from_bottom)
+    }
+
+    private fun showAppInfo(appModel: AppModel) {
+        openAppInfo(requireContext(), appModel.user, appModel.appPackage)
+        findNavController().popBackStack(R.id.mainFragment, false)
+    }
+
+    private fun toggleFavorite(appModel: AppModel) {
+        val added = Favorites.toggle(prefs, appModel)
+        requireContext().showToast(
+            getString(if (added) R.string.added_to_home else R.string.removed_from_home, appModel.appLabel)
+        )
+        viewModel.refreshHome(true)
+    }
+
+    /** Long press on an app: the same blurred sheet as on the home screen. */
+    private fun showAppMenu(appModel: AppModel): Boolean {
+        if (appModel is AppModel.PrivateSpaceHeader || appModel.appPackage.isEmpty()) return false
+        binding.search.hideKeyboard()
+        val leading = mutableListOf<MenuAction>()
+        if (flag == Constants.FLAG_LAUNCH_APP) {
+            val isFavorite = Favorites.contains(prefs, appModel)
+            leading.add(
+                MenuAction(getString(if (isFavorite) R.string.remove_from_home else R.string.add_to_home)) {
+                    toggleFavorite(appModel)
+                }
+            )
+        }
+        val actions = mutableListOf<MenuAction>()
+        if (flag != Constants.FLAG_HIDDEN_APPS)
+            actions.add(MenuAction(getString(R.string.rename)) { startRename(appModel) })
+        if (appModel !is AppModel.PinnedShortcut)
+            actions.add(
+                MenuAction(getString(if (flag == Constants.FLAG_HIDDEN_APPS) R.string.adapter_show else R.string.adapter_hide)) {
+                    hideApp(appModel, adapter.appFilteredList.indexOf(appModel))
+                }
+            )
+        actions.add(
+            MenuAction(getString(if (appModel is AppModel.PinnedShortcut) R.string.remove else R.string.delete)) {
+                deleteApp(appModel)
+            }
+        )
+        if (appModel is AppModel.App)
+            actions.add(MenuAction(getString(R.string.app_info)) { showAppInfo(appModel) })
+        HomeAppMenu.show(
+            context = requireContext(),
+            title = appModel.appLabel,
+            packageName = appModel.appPackage,
+            userString = appModel.user.toString(),
+            isShortcut = appModel is AppModel.PinnedShortcut,
+            actions = actions,
+            leading = leading,
+            appInfo = false,
+        )
+        return true
+    }
+
+    /** Opens the row's own rename field once the menu has let go of the screen. */
+    private fun startRename(appModel: AppModel) {
+        val root = _binding?.root ?: return
+        root.postDelayed({
+            val binding = _binding ?: return@postDelayed
+            val position = adapter.appFilteredList.indexOf(appModel)
+            if (position < 0) return@postDelayed
+            (binding.recyclerView.findViewHolderForAdapterPosition(position) as? AppDrawerAdapter.ViewHolder)
+                ?.startRename()
+        }, RENAME_DELAY_MS)
+    }
+
+    private fun deleteApp(appModel: AppModel) {
+        when (appModel) {
+            is AppModel.PrivateSpaceHeader -> {}
+            is AppModel.PinnedShortcut ->
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
+                    requireContext().deletePinnedShortcut(
+                        packageName = appModel.appPackage,
+                        shortcutIdToDelete = appModel.shortcutId,
+                        user = appModel.user,
+                    )
+                }
+
+            is AppModel.App -> {
+                if (appModel.user != Process.myUserHandle()) {
+                    openAppInfo(requireContext(), appModel.user, appModel.appPackage)
+                } else if (requireContext().isSystemApp(appModel.appPackage, appModel.user)) {
+                    requireContext().showToast(getString(R.string.system_app_cannot_delete))
+                    openAppInfo(requireContext(), appModel.user, appModel.appPackage)
+                } else {
+                    requireContext().uninstall(appModel.appPackage)
+                }
+            }
+        }
+        viewModel.getAppList()
+    }
+
+    private fun hideApp(appModel: AppModel, position: Int) {
+        if (appModel is AppModel.PinnedShortcut) {
+            requireContext().showToast("Hiding pinned shortcuts is not supported")
+            return
+        }
+        if (position !in adapter.appFilteredList.indices) return
+        adapter.appFilteredList.removeAt(position)
+        adapter.notifyItemRemoved(position)
+        adapter.appsList.remove(appModel)
+
+        val newSet = mutableSetOf<String>()
+        newSet.addAll(prefs.hiddenApps)
+        if (flag == Constants.FLAG_HIDDEN_APPS)
+            newSet.remove(appModel.appPackage + "|" + appModel.user.toString())
+        else
+            newSet.add(appModel.appPackage + "|" + appModel.user.toString())
+
+        prefs.hiddenApps = newSet
+        if (newSet.isEmpty())
+            closeDrawer()
+        if (prefs.firstHide) {
+            binding.search.hideKeyboard()
+            prefs.firstHide = false
+            viewModel.showDialog.postValue(Constants.Dialog.HIDDEN)
+            findNavController().navigate(R.id.action_appListFragment_to_settingsFragment2)
+        }
+        viewModel.getAppList()
+        viewModel.getHiddenApps()
     }
 
     private fun initObservers() {
@@ -486,8 +550,13 @@ class AppDrawerFragment : BaseFragment() {
         blurAnimator = ValueAnimator.ofInt(0, radius).apply {
             duration = 320
             interpolator = DecelerateInterpolator()
+            // Each change is a round trip to the window manager: a dozen steps look the same as sixty
+            var applied = -1
             addUpdateListener { animator ->
-                window.attributes = window.attributes.apply { blurBehindRadius = animator.animatedValue as Int }
+                val value = animator.animatedValue as Int
+                if (value != radius && value - applied < radius / 12) return@addUpdateListener
+                applied = value
+                window.attributes = window.attributes.apply { blurBehindRadius = value }
             }
             start()
         }
@@ -510,5 +579,11 @@ class AppDrawerFragment : BaseFragment() {
         super.onDestroyView()
         searchTextView = null
         _binding = null
+    }
+
+    companion object {
+        /** Argument: true when the drawer slid in from the side instead of rising from below. */
+        const val KEY_SIDEWAYS = "sideways"
+        private const val RENAME_DELAY_MS = 320L
     }
 }

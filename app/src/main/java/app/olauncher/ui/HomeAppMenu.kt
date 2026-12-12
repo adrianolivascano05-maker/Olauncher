@@ -10,7 +10,9 @@ import android.provider.Settings
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.widget.TextViewCompat
 import app.olauncher.R
@@ -25,7 +27,7 @@ class MenuAction(val label: String, val keepOpen: Boolean = false, val onClick: 
 /**
  * Long-press menu for a home app, on the blurred app dialog: the app's own shortcuts
  * (New chat, Navigate home…) when this launcher is allowed to read them, then
- * the caller's actions and App info.
+ * the caller's actions and App info. [leading] actions go above the shortcuts.
  */
 object HomeAppMenu {
 
@@ -38,6 +40,8 @@ object HomeAppMenu {
         userString: String,
         isShortcut: Boolean,
         actions: List<MenuAction>,
+        leading: List<MenuAction> = emptyList(),
+        appInfo: Boolean = true,
     ) {
         val dialog = OlDialog(context)
         val list = LinearLayout(context).apply {
@@ -50,6 +54,13 @@ object HomeAppMenu {
             text = title
             setPadding(0, 0, 0, 10.dpToPx())
         })
+
+        leading.forEach { action ->
+            list.addView(row(context, action.label, primary = true) {
+                dialog.dismiss()
+                action.onClick()
+            })
+        }
 
         if (!isShortcut && packageName.isNotEmpty()) {
             appShortcuts(context, packageName, userString).forEach { shortcut ->
@@ -67,14 +78,14 @@ object HomeAppMenu {
                 action.onClick()
             })
         }
-        if (packageName.isNotEmpty()) {
+        if (appInfo && packageName.isNotEmpty()) {
             list.addView(row(context, context.getString(R.string.app_info), primary = false) {
                 dialog.dismiss()
                 openAppInfo(context, packageName)
             })
         }
 
-        dialog.setView(list)
+        dialog.setView(scrolling(context, list))
         dialog.showRespectingStatusBar()
     }
 
@@ -96,9 +107,16 @@ object HomeAppMenu {
                 action.onClick()
             })
         }
-        dialog.setView(list)
+        dialog.setView(scrolling(context, list))
         dialog.showRespectingStatusBar()
     }
+
+    /** Long menus scroll instead of running off a short or sideways screen. */
+    private fun scrolling(context: Context, list: LinearLayout): View =
+        ScrollView(context).apply {
+            isVerticalScrollBarEnabled = false
+            addView(list, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
 
     private fun row(context: Context, label: String, primary: Boolean, onClick: () -> Unit): View =
         TextView(context).apply {

@@ -146,32 +146,34 @@ object Wallpapers {
     /** Thin blue rings around one point, with a few small planets on them. */
     private fun orbit(c: Canvas, w: Float, h: Float) {
         vertical(c, w, h, 0xFF070910.toInt(), 0xFF05060A.toInt(), 0xFF030305.toInt())
-        val cx = w * 0.5f
-        val cy = h * 0.36f
+        // Centred low and to the right, clear of the clock, so the rings cross the screen as wide arcs
+        val cx = w * 0.82f
+        val cy = h * 0.74f
         glow(c, cx, cy, w * 0.9f, 0xFF8AB4F8.toInt(), 40)
         val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = w / 360f * 1.1f
         }
         val dot = Paint(Paint.ANTI_ALIAS_FLAG)
-        val angles = floatArrayOf(40f, 205f, 118f, 300f, 162f, 20f, 250f)
-        for (i in 0 until 7) {
-            val radius = w * (0.16f + i * 0.13f)
-            val alpha = 120 - i * 14
+        val angles = floatArrayOf(215f, 150f, 262f, 190f, 238f, 172f, 205f, 250f, 226f, 198f)
+        for (i in angles.indices) {
+            val radius = w * (0.14f + i * 0.15f)
+            val alpha = 120 - i * 10
             ring.color = Color.argb(alpha, 0x8A, 0xB4, 0xF8)
             c.drawCircle(cx, cy, radius, ring)
             val a = angles[i] * PI / 180.0
             dot.color = Color.argb(minOf(255, alpha + 110), 0xD2, 0xE3, 0xFC)
-            c.drawCircle(cx + radius * cos(a).toFloat(), cy + radius * sin(a).toFloat(), w / 360f * (3.2f - i * 0.25f), dot)
+            c.drawCircle(cx + radius * cos(a).toFloat(), cy + radius * sin(a).toFloat(), w / 360f * (3.2f - i * 0.2f), dot)
         }
     }
 
     /** Night dunes: layered violet waves under a small moon. */
     private fun dune(c: Canvas, w: Float, h: Float) {
         vertical(c, w, h, 0xFF171033.toInt(), 0xFF100B26.toInt(), 0xFF0A0719.toInt())
-        glow(c, w * 0.74f, h * 0.2f, w * 0.55f, 0xFFB39DDB.toInt(), 70)
+        // The moon sits just above the first dune, below where widgets and the clock go
+        glow(c, w * 0.76f, h * 0.47f, w * 0.5f, 0xFFB39DDB.toInt(), 70)
         val moon = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFEDE7F6.toInt() }
-        c.drawCircle(w * 0.74f, h * 0.2f, w * 0.045f, moon)
+        c.drawCircle(w * 0.76f, h * 0.47f, w * 0.04f, moon)
         val colors = intArrayOf(0xFF3B2A70.toInt(), 0xFF2C1F58.toInt(), 0xFF1E1541.toInt(), 0xFF130D2B.toInt(), 0xFF0A0718.toInt())
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         for (i in colors.indices) {
