@@ -4,6 +4,7 @@ on:
   push:
     branches-ignore:
       - apk
+      - shots
   workflow_dispatch:
 
 jobs:
@@ -90,3 +91,53 @@ jobs:
         with:
           name: olauncher-personal
           path: ${{ runner.temp }}/olauncher-personal.apk
+
+  # Installs the APK on an emulator, drives it with adb and keeps a screenshot of every
+  # step on the "shots" branch, so the real screens can be looked at without a phone
+  uitest:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: olauncher-personal
+          path: apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Drive the app on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            mkdir -p shots
+            adb install -r apk/olauncher-personal.apk
+            python3 .github/uitest/run.py shots > shots/run.txt 2>&1 || true
+            cat shots/run.txt
+
+      - name: Publish screenshots to the shots branch
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          cd shots
+          git init -q -b shots
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add .
+          git commit -q -m "Screens from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" shots
