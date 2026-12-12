@@ -188,6 +188,7 @@
     <string name="camera">Camera</string>
     <string name="home_info_battery">Battery %1$d%%</string>
     <string name="home_info_battery_alarm">Battery %1$d%% · alarm %2$s</string>
+    <string name="search_google">Search on Google</string>
     <string name="add_to_home">Add to home screen</string>
     <string name="widget_config_cancelled">Widget not added: its set-up screen was closed before finishing</string>
     <string name="home_info_night">Night mode until 7:00</string>

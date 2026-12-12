@@ -466,6 +466,17 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     private fun initClickListeners() {
+        binding.drawerGoogle.isVisible = flag == Constants.FLAG_LAUNCH_APP
+        binding.drawerGoogle.setOnClickListener {
+            it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+            val query = binding.search.query?.toString()?.trim().orEmpty()
+            binding.search.hideKeyboard()
+            try {
+                requireContext().openSearch(query)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
         binding.appRename.setOnClickListener {
             val name = binding.search.query.toString().trim()
             if (name.isEmpty()) {

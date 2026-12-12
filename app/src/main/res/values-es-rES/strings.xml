@@ -153,6 +153,7 @@
     <string name="camera">Cámara</string>
     <string name="home_info_battery">Batería %1$d %%</string>
     <string name="home_info_battery_alarm">Batería %1$d %% · alarma %2$s</string>
+    <string name="search_google">Buscar en Google</string>
     <string name="add_to_home">Añadir a la pantalla principal</string>
     <string name="widget_config_cancelled">Widget sin añadir: se cerró su pantalla de configuración antes de terminar</string>
     <string name="home_info_night">Modo noche hasta las 7:00</string>
