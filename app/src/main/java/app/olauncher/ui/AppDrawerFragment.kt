@@ -107,6 +107,9 @@ class AppDrawerFragment : BaseFragment() {
         try {
             searchTextView = binding.search.findViewById(R.id.search_src_text)
             searchTextView?.gravity = prefs.appLabelAlignment
+            // Smaller and lighter than the app names, as in the design: it is a field, not an app
+            searchTextView?.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
+            searchTextView?.typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
         } catch (e: Exception) {
             e.printStackTrace()
         }

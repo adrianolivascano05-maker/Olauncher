@@ -215,10 +215,10 @@ object Wallpapers {
         val random = Random(7)
         val star = Paint(Paint.ANTI_ALIAS_FLAG)
         val unit = w / 360f
-        repeat(260) {
+        repeat(210) {
             val bright = random.nextFloat()
             star.color = Color.argb((50 + bright * bright * 205).toInt(), 255, 255, 255)
-            c.drawCircle(random.nextFloat() * w, random.nextFloat() * h, unit * (0.5f + bright * bright * 1.3f), star)
+            c.drawCircle(random.nextFloat() * w, random.nextFloat() * h, unit * (0.4f + bright * bright * 0.9f), star)
         }
     }
 }
