@@ -377,6 +377,11 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private fun initSwipeTouchListener() {
         val context = requireContext()
         binding.mainLayout.setOnTouchListener(getSwipeGestureListener(context, vertical = true))
+        // Sideways swipes count wherever they start: over a widget, the clock or the favourites
+        binding.homeColumn.onSideSwipe = { toLeft ->
+            if (toLeft) runGesture(prefs.gestureLeft, side = -1)
+            else runGesture(prefs.gestureRight, side = 1)
+        }
         // While the favourites scroll, up and down belong to the list
         binding.homeAppsScroll.gestureListener = getSwipeGestureListener(context, vertical = false)
     }

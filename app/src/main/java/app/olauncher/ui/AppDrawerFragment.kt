@@ -12,10 +12,10 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Process
 import android.text.Spannable
-import android.view.GestureDetector
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.animation.AnimationUtils
 import android.view.inputmethod.BaseInputConnection
@@ -442,26 +442,51 @@ class AppDrawerFragment : BaseFragment() {
         }
     }
 
-    /** A swipe to the right anywhere on the list closes the drawer, the way it came in. */
+    /**
+     * A swipe to the right anywhere on the list closes the drawer, the way it came in. A sideways
+     * drag is taken away from the row under the finger, so it never also opens that app.
+     */
     private fun swipeRightToClose(): RecyclerView.OnItemTouchListener {
-        val detector = GestureDetector(requireContext(), object : GestureDetector.SimpleOnGestureListener() {
-            override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
-                val start = e1 ?: return false
-                val dx = e2.x - start.x
-                val dy = e2.y - start.y
-                if (dx > 90.dpToPx() && abs(dx) > abs(dy) * 1.5f && velocityX > 500) {
-                    binding.search.hideKeyboard()
-                    closeDrawer()
-                    return true
-                }
-                return false
-            }
-        })
-        return object : RecyclerView.SimpleOnItemTouchListener() {
+        val slop = ViewConfiguration.get(requireContext()).scaledTouchSlop
+        return object : RecyclerView.OnItemTouchListener {
+            private var downX = 0f
+            private var downY = 0f
+            private var sideways = false
+
             override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
-                detector.onTouchEvent(e)
-                return false
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        downX = e.x
+                        downY = e.y
+                        sideways = false
+                    }
+
+                    MotionEvent.ACTION_MOVE -> {
+                        val dx = abs(e.x - downX)
+                        val dy = abs(e.y - downY)
+                        if (!sideways && dx > slop * 2 && dx > dy * 2) sideways = true
+                    }
+                }
+                return sideways
             }
+
+            override fun onTouchEvent(rv: RecyclerView, e: MotionEvent) {
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_UP -> {
+                        val dx = e.x - downX
+                        val close = sideways && dx > 64.dpToPx() && dx > abs(e.y - downY) * 1.5f
+                        sideways = false
+                        if (close && _binding != null) {
+                            binding.search.hideKeyboard()
+                            closeDrawer()
+                        }
+                    }
+
+                    MotionEvent.ACTION_CANCEL -> sideways = false
+                }
+            }
+
+            override fun onRequestDisallowInterceptTouchEvent(disallowIntercept: Boolean) = Unit
         }
     }
 

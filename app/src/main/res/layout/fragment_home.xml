@@ -14,7 +14,7 @@
         android:layout_height="1dp"
         android:contentDescription="@string/lock_layout_description" />
 
-    <LinearLayout
+    <app.olauncher.ui.SideSwipeLayout
         android:id="@+id/homeColumn"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -180,7 +180,7 @@
             android:textColor="#8AB4F8"
             android:textSize="13sp"
             android:visibility="gone" />
-    </LinearLayout>
+    </app.olauncher.ui.SideSwipeLayout>
 
     <ImageView
         android:id="@+id/homeCamera"

@@ -37,8 +37,13 @@ def check(name, ok, detail=""):
 def dump():
     """The current UI tree as a list of nodes (dicts of attributes; 'box' = l,t,r,b; 'anc' = ids above)."""
     for _ in range(3):
-        sh("uiautomator dump /sdcard/ui.xml")
+        # Without the rm a failed dump would hand back the tree of an earlier screen
+        out = sh("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
         raw = adb("exec-out", "cat", "/sdcard/ui.xml").stdout
+        if not raw.strip().startswith(b"<"):
+            print("dump failed:", out.strip()[:120], flush=True)
+            time.sleep(1.5)
+            continue
         try:
             root = ET.fromstring(raw)
         except ET.ParseError:
@@ -219,12 +224,14 @@ def drawer_to(label):
 
 def home_menu(*labels):
     """Long press on empty space, then one of the labels. True when the entry was there."""
-    home()
-    long_press(empty_spot())
-    nodes, _raw = dump()
-    if tap_text(nodes, *labels):
-        return True
-    back()
+    for attempt in range(3):
+        home()
+        long_press(empty_spot())
+        nodes, _raw = dump()
+        if tap_text(nodes, *labels):
+            return True
+        shot(f"home_menu_missing_{attempt}")
+        back()
     return False
 
 
@@ -237,7 +244,9 @@ def add_widget(wants):
         nodes, _raw = dump()
         rows = [n for n in nodes if "TextView" in n.get("class", "") and n.get("text")]
         for want in wants:
-            target = next((n for n in rows if want.lower() in n["text"].lower() and H * 0.12 < n["box"][1] < H * 0.88), None)
+            # The exact widget name first: "Digital" is also part of the app name "Bienestar digital"
+            target = next((n for n in rows if want.lower() == n["text"].lower() and H * 0.12 < n["box"][1] < H * 0.88), None) \
+                or next((n for n in rows if n["text"].lower().startswith(want.lower()) and H * 0.12 < n["box"][1] < H * 0.88), None)
             if target:
                 break
         if target:
@@ -427,6 +436,8 @@ def main():
     swipe(int(W * 0.15), int(H * 0.5), int(W * 0.85), int(H * 0.5))
     nodes = shot("after_swipe_right_close")
     check("drawer: a swipe to the right closes it", find(nodes, rid="clock") and not find(nodes, rid="recyclerView"))
+    check("drawer: that swipe does not open the app under the finger", focus() == PKG, focus())
+    home()
     open_drawer()
     back()
     nodes, _raw = dump()
@@ -536,7 +547,7 @@ def main():
         l, t, r, b = scroll["box"]
         cx = W // 3
         before = [n["text"] for n in favs]
-        swipe(cx, t + int((b - t) * 0.25), cx, t + int((b - t) * 0.85), 400)
+        swipe(cx, t + int((b - t) * 0.85), cx, t + int((b - t) * 0.25), 400)
         nodes = shot("home_favourites_scrolled")
         after = [n["text"] for n in favourites(nodes)]
         check("home: a long favourites list scrolls", before != after and focus() == PKG, f"{before[:2]} -> {after[:2]}")
@@ -556,6 +567,22 @@ def main():
         nodes, _raw = dump()
         check("home: a swipe to the left over the favourites opens the app list", find(nodes, rid="recyclerView"))
         home()
+        nodes, _raw = dump()
+        card = find(nodes, rid="homeWidgets")
+        if card:
+            y = (card["box"][1] + card["box"][3]) // 2
+            swipe(int(W * 0.8), y, int(W * 0.15), y)
+            nodes, _raw = dump()
+            check("home: a swipe to the left over a widget opens the app list", find(nodes, rid="recyclerView"))
+            home()
+        nodes, _raw = dump()
+        clock = find(nodes, rid="clock")
+        if clock:
+            x, y = center(clock)
+            swipe(int(W * 0.8), y, int(W * 0.15), y)
+            nodes, _raw = dump()
+            check("home: a swipe to the left over the clock row opens the app list", find(nodes, rid="recyclerView"))
+            home()
 
     # Remove one widget, then gestures on the free space
     nodes, _raw = dump()
