@@ -136,10 +136,35 @@ def home():
 
 
 def focus():
-    """Package of the window that has the focus."""
+    """Package of the activity on top (the resumed one); the focused window as a fallback.
+
+    mCurrentFocus alone was misleading: the Pixel Launcher keeps a window around for
+    recents, and it sometimes showed up there while this launcher was plainly on screen."""
+    out = sh("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity'")
+    m = re.search(r"ActivityRecord\{\S+ \S+ ([\w.]+)/", out)
+    if m:
+        return m.group(1)
     out = sh("dumpsys window | grep -E 'mCurrentFocus'")
     m = re.search(r"\s([\w.]+)/", out)
     return m.group(1) if m else out.strip()
+
+
+def finish_widget_setup():
+    """On a widget's own set-up screen, pick the first choice or press its done button."""
+    for _ in range(3):
+        if focus() == PKG:
+            return True
+        nodes, _raw = dump()
+        done = next((n for n in nodes if (n.get("text", "") + n.get("content-desc", "")).strip().lower() in
+                     ("done", "listo", "save", "guardar", "ok", "aceptar", "add", "añadir", "add widget")), None)
+        if done is None:
+            done = next((n for n in nodes if n.get("clickable") == "true" and n.get("content-desc")
+                         and H * 0.15 < n["box"][1] < H * 0.9), None)
+        if done is None:
+            break
+        tap(done)
+        time.sleep(2.5)
+    return focus() == PKG
 
 
 def keyboard_shown():
@@ -517,14 +542,7 @@ def main():
     time.sleep(2)
     nodes = shot("widget_setup_screen")
     if check("widgets: a widget's own set-up screen opens", focus() != PKG, focus()):
-        for _ in range(3):
-            nodes, _raw = dump()
-            done = next((n for n in nodes if (n.get("text", "") + n.get("content-desc", "")).strip().lower() in
-                         ("done", "listo", "save", "guardar", "ok", "aceptar", "add", "añadir", "add widget", "navigate up")), None)
-            if done is None or focus() == PKG:
-                break
-            tap(done)
-            time.sleep(2)
+        check("widgets: choosing on its set-up screen comes back home", finish_widget_setup(), focus())
         if focus() != PKG:
             back()
     home()
@@ -533,6 +551,7 @@ def main():
     if len(widget_headers(nodes)) < 2:
         print("set-up screen left without a widget; adding one that needs no set-up", flush=True)
         second_widget = add_widget(["Analógico", "Analog", "Vista de mes"])
+        finish_widget_setup()
     home()
     time.sleep(2)
     nodes = shot("home_two_widgets")
