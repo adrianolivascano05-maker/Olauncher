@@ -622,9 +622,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
         val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
         val percent = if (level < 0 || scale <= 0) -1 else (level * 100f / scale).roundToInt()
-        val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-        val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
-                status == BatteryManager.BATTERY_STATUS_FULL
+        // On a charger (cable, USB, wireless) counts as charging, whatever the status says
+        val charging = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
         batteryPercent = percent
         binding.dayRing.setBattery(percent, charging)
     }
