@@ -754,12 +754,16 @@ def main():
     info = find(nodes, rid="homeInfo")
     check("battery ring: the text under the date agrees", info is not None and "37 %" in info.get("text", ""),
           info.get("text", "") if info else "no info line")
-    sh("dumpsys battery set level 9")
+    sh("dumpsys battery set level 12")
     time.sleep(2.5)
-    nodes = shot("battery_ring_low_9")
+    nodes, _raw = dump()
+    # Android may offer its battery saver at a low level; say no and carry on
+    if tap_text(nodes, "No, thanks", "No, gracias", "Cancel", "Cancelar"):
+        time.sleep(1.5)
+    nodes = shot("battery_ring_low_12")
     ring = find(nodes, rid="dayRing")
     check("battery ring: follows a change without reopening home",
-          ring is not None and ring.get("content-desc", "").startswith("9"), ring.get("content-desc", "") if ring else "no ring")
+          ring is not None and ring.get("content-desc", "").startswith("12"), ring.get("content-desc", "") if ring else "no ring")
     sh("dumpsys battery reset")
     time.sleep(1.5)
     # Gestures on the free space of that calm home screen

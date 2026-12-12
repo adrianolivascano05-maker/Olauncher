@@ -97,6 +97,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private var favorites: List<Favorite> = emptyList()
 
     private var shownWidgetIds: List<Int> = emptyList()
+    /** Last level from the battery broadcast, so the ring and the text always agree. */
+    private var batteryPercent = -1
     private var events: List<DayEvent> = emptyList()
     private var eventsLoadedAt = 0L
 
@@ -623,6 +625,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
         val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
                 status == BatteryManager.BATTERY_STATUS_FULL
+        batteryPercent = percent
         binding.dayRing.setBattery(percent, charging)
     }
 
@@ -630,8 +633,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private fun homeInfoText(): String {
         val context = requireContext()
         if (isNightNow()) return getString(R.string.home_info_night)
-        val battery = (context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager)
-            .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        val battery = batteryPercent.takeIf { it >= 0 }
+            ?: (context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager)
+                .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
         val next = (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).nextAlarmClock
         val inADay = next != null && next.triggerTime - System.currentTimeMillis() < 24 * 60 * 60 * 1000L
         return when {
