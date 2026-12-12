@@ -1,5 +1,12 @@
 package app.olauncher.ui
 
+import android.animation.ValueAnimator
+import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import app.olauncher.helper.dpToPx
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
@@ -43,6 +50,7 @@ class AppDrawerFragment : BaseFragment() {
     private lateinit var linearLayoutManager: LinearLayoutManager
     private var searchTextView: TextView? = null
     private var cachedIsCjkKeyboard: Boolean? = null
+    private var blurAnimator: ValueAnimator? = null
 
     private var flag = Constants.FLAG_LAUNCH_APP
     private var canRename = false
@@ -72,6 +80,7 @@ class AppDrawerFragment : BaseFragment() {
             canRename = it.getBoolean(Constants.Key.RENAME, false)
         }
 
+        keepSearchAboveKeyboard()
         initViews()
         initSearch()
         initAdapter()
@@ -367,13 +376,47 @@ class AppDrawerFragment : BaseFragment() {
     // home screen too, leaving a drawer that auto-launch and back can't close (#766)
     private fun closeDrawer() = findNavController().popBackStack(R.id.appListFragment, true)
 
+    /** The window is edge to edge, so the keyboard does not resize it: pad the bottom search ourselves. */
+    private fun keepSearchAboveKeyboard() {
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            val bars = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            view.updatePadding(bottom = maxOf(ime, bars))
+            insets
+        }
+    }
+
+    /** Blur the wallpaper behind the drawer on Android 12+, ramping it in; off again when leaving. */
+    private fun setWallpaperBlur(on: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val window = activity?.window ?: return
+        blurAnimator?.cancel()
+        if (!on || requireContext().isEinkDisplay()) {
+            window.attributes = window.attributes.apply { blurBehindRadius = 0 }
+            window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+            return
+        }
+        window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+        val radius = 36.dpToPx()
+        blurAnimator = ValueAnimator.ofInt(0, radius).apply {
+            duration = 320
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { animator ->
+                window.attributes = window.attributes.apply { blurBehindRadius = animator.animatedValue as Int }
+            }
+            start()
+        }
+    }
+
     override fun onStart() {
         super.onStart()
+        setWallpaperBlur(true)
         cachedIsCjkKeyboard = null
         binding.search.showKeyboard(prefs.autoShowKeyboard)
     }
 
     override fun onStop() {
+        setWallpaperBlur(false)
         binding.search.hideKeyboard()
         super.onStop()
     }

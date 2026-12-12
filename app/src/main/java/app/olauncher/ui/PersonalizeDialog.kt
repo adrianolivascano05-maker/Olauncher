@@ -1,0 +1,136 @@
+package app.olauncher.ui
+
+import android.content.Context
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.annotation.StringRes
+import androidx.core.widget.TextViewCompat
+import app.olauncher.R
+import app.olauncher.data.Constants
+import app.olauncher.data.Prefs
+import app.olauncher.helper.OlDialog
+import app.olauncher.helper.dpToPx
+
+/**
+ * One blurred sheet with the home-screen choices: wallpaper photo, how much to dim it,
+ * night mode, and what each gesture does. Tapping a row cycles its value.
+ */
+object PersonalizeDialog {
+
+    private val DIM_STEPS = listOf(0, 20, 40, 60)
+
+    fun show(context: Context, onPickPhoto: () -> Unit, onChanged: () -> Unit) {
+        val prefs = Prefs(context)
+        val dialog = OlDialog(context)
+        val list = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24.dpToPx(), 22.dpToPx(), 20.dpToPx(), 14.dpToPx())
+        }
+
+        list.addView(text(context, R.style.TextLarge, context.getString(R.string.personalize_home)).apply {
+            setPadding(0, 0, 0, 12.dpToPx())
+        })
+
+        list.addView(section(context, R.string.wallpaper))
+        list.addView(row(context, R.string.wallpaper, { context.getString(R.string.choose_photo) }) {
+            dialog.dismiss()
+            onPickPhoto()
+        })
+        list.addView(row(context, R.string.dim_wallpaper, { "${prefs.wallpaperDim} %" }) {
+            val next = DIM_STEPS.firstOrNull { it > prefs.wallpaperDim } ?: DIM_STEPS.first()
+            prefs.wallpaperDim = next
+            onChanged()
+        })
+        list.addView(row(context, R.string.night_mode, { onOff(context, prefs.nightMode) }) {
+            prefs.nightMode = !prefs.nightMode
+            onChanged()
+        })
+
+        list.addView(section(context, R.string.gesture_tap_to_change))
+        list.addView(gestureRow(context, R.string.gesture_up, { prefs.gestureUp }, { prefs.gestureUp = it }, sideways = false, onChanged = onChanged))
+        list.addView(gestureRow(context, R.string.gesture_down, { prefs.gestureDown }, { prefs.gestureDown = it }, sideways = false, onChanged = onChanged))
+        list.addView(gestureRow(context, R.string.gesture_left, { prefs.gestureLeft }, { prefs.gestureLeft = it }, sideways = true, onChanged = onChanged))
+        list.addView(gestureRow(context, R.string.gesture_right, { prefs.gestureRight }, { prefs.gestureRight = it }, sideways = true, onChanged = onChanged))
+        list.addView(gestureRow(context, R.string.gesture_double_tap, { prefs.gestureDoubleTap }, { prefs.gestureDoubleTap = it }, sideways = false, onChanged = onChanged))
+
+        list.addView(text(context, R.style.TextSmallBold, context.getString(R.string.close)).apply {
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            minHeight = 48.dpToPx()
+            setPadding(0, 8.dpToPx(), 8.dpToPx(), 0)
+            setOnClickListener { dialog.dismiss() }
+        })
+
+        dialog.setView(ScrollView(context).apply {
+            addView(list, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        })
+        dialog.showRespectingStatusBar()
+    }
+
+    private fun gestureRow(
+        context: Context,
+        @StringRes label: Int,
+        get: () -> Int,
+        set: (Int) -> Unit,
+        sideways: Boolean,
+        onChanged: () -> Unit,
+    ) = row(context, label, { context.getString(gestureLabel(get())) }) {
+        // "App chosen in settings" only exists for the sideways swipes
+        val options = if (sideways) Constants.Gesture.ALL else Constants.Gesture.ALL - Constants.Gesture.APP
+        val index = options.indexOf(get())
+        set(options[(index + 1) % options.size])
+        onChanged()
+    }
+
+    @StringRes
+    fun gestureLabel(action: Int): Int = when (action) {
+        Constants.Gesture.DRAWER -> R.string.gesture_drawer
+        Constants.Gesture.GOOGLE -> R.string.gesture_google
+        Constants.Gesture.NOTIFICATIONS -> R.string.gesture_notifications
+        Constants.Gesture.LOCK -> R.string.gesture_lock
+        Constants.Gesture.CAMERA -> R.string.gesture_camera
+        Constants.Gesture.CALENDAR -> R.string.gesture_calendar
+        Constants.Gesture.APP -> R.string.gesture_app
+        else -> R.string.gesture_none
+    }
+
+    private fun onOff(context: Context, on: Boolean) =
+        context.getString(if (on) R.string.on else R.string.off)
+
+    private fun section(context: Context, @StringRes title: Int) =
+        text(context, R.style.TextSmall, context.getString(title)).apply {
+            alpha = 0.6f
+            textSize = 12f
+            setPadding(0, 14.dpToPx(), 0, 4.dpToPx())
+        }
+
+    /** Label on the left, current value on the right; a tap runs [onTap] and refreshes the value. */
+    private fun row(context: Context, @StringRes label: Int, value: () -> String, onTap: () -> Unit) =
+        LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = 48.dpToPx()
+            val outValue = TypedValue()
+            context.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
+            setBackgroundResource(outValue.resourceId)
+
+            val labelView = text(context, R.style.TextSmall, context.getString(label))
+            val valueView = text(context, R.style.TextSmallBold, value())
+            addView(labelView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(valueView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            setOnClickListener {
+                it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                onTap()
+                valueView.text = value()
+            }
+        }
+
+    private fun text(context: Context, style: Int, value: String) = TextView(context).apply {
+        TextViewCompat.setTextAppearance(this, style)
+        text = value
+    }
+}

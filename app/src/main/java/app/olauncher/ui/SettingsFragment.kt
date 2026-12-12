@@ -1,6 +1,11 @@
 package app.olauncher.ui
 
 import android.app.Activity
+import android.app.WallpaperManager
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import androidx.activity.result.PickVisualMediaRequest
 import android.app.admin.DevicePolicyManager
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -89,6 +94,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         }
     }
 
+    private val pickWallpaper = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) setWallpaperFromPhoto(uri)
+    }
+
     private val configureWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) saveCalendarWidget(pendingWidgetId)
         else discardPendingWidget(pendingWidgetId)
@@ -142,6 +151,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.moreFeatures -> viewModel.showDialog.postValue(Constants.Dialog.PRO_MESSAGE)
             R.id.screenTimeOnOff -> viewModel.showDialog.postValue(Constants.Dialog.DIGITAL_WELLBEING)
             R.id.calendarWidget -> pickCalendarWidget()
+            R.id.personalizeHome, R.id.personalizeHomeLayout -> openPersonalize()
             R.id.appInfo -> openAppInfo(requireContext(), Process.myUserHandle(), BuildConfig.APPLICATION_ID)
             R.id.setLauncher -> viewModel.resetLauncherLiveData.call()
             R.id.toggleLock -> toggleLockMode()
@@ -213,6 +223,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.homeAppsNum.setOnClickListener(this)
         binding.screenTimeOnOff.setOnClickListener(this)
         binding.calendarWidget.setOnClickListener(this)
+        binding.personalizeHome.setOnClickListener(this)
+        binding.personalizeHomeLayout.setOnClickListener(this)
         binding.calendarWidget.setOnLongClickListener(this)
         binding.dailyWallpaperUrl.setOnClickListener(this)
         binding.dailyWallpaper.setOnClickListener(this)
@@ -594,6 +606,35 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     /** Opens the system widget picker; the chosen widget (e.g. Calendar's day view) goes on the home screen. */
+    private fun openPersonalize() {
+        PersonalizeDialog.show(
+            requireContext(),
+            onPickPhoto = {
+                pickWallpaper.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
+            onChanged = { viewModel.refreshHome(false) },
+        )
+    }
+
+    /** Sets the picked photo as the home-screen wallpaper, off the main thread (photos are big). */
+    private fun setWallpaperFromPhoto(uri: Uri) {
+        val appContext = requireContext().applicationContext
+        Thread {
+            val done = try {
+                appContext.contentResolver.openInputStream(uri)?.use { stream ->
+                    WallpaperManager.getInstance(appContext)
+                        .setStream(stream, null, true, WallpaperManager.FLAG_SYSTEM)
+                } != null
+            } catch (e: Exception) {
+                e.printStackTrace()
+                false
+            }
+            Handler(Looper.getMainLooper()).post {
+                appContext.showToast(if (done) R.string.wallpaper_set else R.string.wallpaper_failed)
+            }
+        }.start()
+    }
+
     private fun pickCalendarWidget() {
         val context = context ?: return
         val widgetId = HomeWidgetHost.get(context).allocateAppWidgetId()

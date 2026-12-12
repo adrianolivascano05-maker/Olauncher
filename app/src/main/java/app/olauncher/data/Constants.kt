@@ -27,6 +27,21 @@ object Constants {
         const val SHARE = "SHARE"
     }
 
+    /** What a home-screen gesture does. Stored as Int in Prefs, so never renumber. */
+    object Gesture {
+        const val NONE = 0
+        const val DRAWER = 1
+        const val GOOGLE = 2
+        const val NOTIFICATIONS = 3
+        const val LOCK = 4
+        const val CAMERA = 5
+        const val CALENDAR = 6
+        const val APP = 7
+
+        /** Order in which a tap on a setting row cycles through the actions. */
+        val ALL = listOf(DRAWER, GOOGLE, NOTIFICATIONS, LOCK, CAMERA, CALENDAR, APP, NONE)
+    }
+
     object DateTime {
         const val OFF = 0
         const val ON = 1

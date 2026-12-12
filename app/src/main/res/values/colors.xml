@@ -28,4 +28,6 @@
     <color name="blackInverseTrans80">#CCFFFFFF</color>
     <color name="blackInverseTrans90">#E6FFFFFF</color>
 
+    <!-- Frosted drawer over the (blurred) wallpaper -->
+    <color name="drawerGlass">#99FFFFFF</color>
 </resources>

@@ -1,0 +1,137 @@
+package app.olauncher.ui
+
+import android.content.Context
+import android.content.Intent
+import android.content.pm.LauncherApps
+import android.content.pm.ShortcutInfo
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.widget.TextViewCompat
+import app.olauncher.R
+import app.olauncher.helper.OlDialog
+import app.olauncher.helper.dpToPx
+import app.olauncher.helper.getUserHandleFromString
+import app.olauncher.helper.showToast
+
+/**
+ * Long-press menu for a home app, on the blurred app dialog: the app's own shortcuts
+ * (New chat, Navigate home…) when this launcher is allowed to read them, then
+ * Change app and App info.
+ */
+object HomeAppMenu {
+
+    private const val MAX_SHORTCUTS = 4
+
+    fun show(
+        context: Context,
+        title: String,
+        packageName: String,
+        userString: String,
+        isShortcut: Boolean,
+        onChange: () -> Unit,
+    ) {
+        val dialog = OlDialog(context)
+        val list = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24.dpToPx(), 22.dpToPx(), 24.dpToPx(), 18.dpToPx())
+        }
+
+        list.addView(TextView(context).apply {
+            TextViewCompat.setTextAppearance(this, R.style.TextLarge)
+            text = title
+            setPadding(0, 0, 0, 10.dpToPx())
+        })
+
+        if (!isShortcut && packageName.isNotEmpty()) {
+            appShortcuts(context, packageName, userString).forEach { shortcut ->
+                val label = shortcut.shortLabel ?: shortcut.longLabel ?: return@forEach
+                list.addView(row(context, label.toString(), primary = true) {
+                    dialog.dismiss()
+                    startShortcut(context, shortcut)
+                })
+            }
+        }
+
+        list.addView(row(context, context.getString(R.string.change_app), primary = false) {
+            dialog.dismiss()
+            onChange()
+        })
+        if (packageName.isNotEmpty()) {
+            list.addView(row(context, context.getString(R.string.app_info), primary = false) {
+                dialog.dismiss()
+                openAppInfo(context, packageName)
+            })
+        }
+
+        dialog.setView(list)
+        dialog.showRespectingStatusBar()
+    }
+
+    private fun row(context: Context, label: String, primary: Boolean, onClick: () -> Unit): View =
+        TextView(context).apply {
+            TextViewCompat.setTextAppearance(this, if (primary) R.style.TextMedium else R.style.TextSmall)
+            text = label
+            gravity = Gravity.CENTER_VERTICAL
+            minHeight = 48.dpToPx()
+            alpha = if (primary) 1f else 0.75f
+            val outValue = TypedValue()
+            context.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
+            setBackgroundResource(outValue.resourceId)
+            setOnClickListener {
+                it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                onClick()
+            }
+        }
+
+    /** Dynamic and manifest shortcuts, best ranked first. Empty when we may not read them. */
+    private fun appShortcuts(context: Context, packageName: String, userString: String): List<ShortcutInfo> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) return emptyList()
+        val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+        return try {
+            if (!launcherApps.hasShortcutHostPermission()) return emptyList()
+            val query = LauncherApps.ShortcutQuery()
+                .setPackage(packageName)
+                .setQueryFlags(
+                    LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
+                            LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST
+                )
+            val user = getUserHandleFromString(context, userString)
+            launcherApps.getShortcuts(query, user).orEmpty()
+                .filter { it.isEnabled }
+                .sortedWith(compareBy({ !it.isDeclaredInManifest }, { it.rank }))
+                .take(MAX_SHORTCUTS)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            emptyList()
+        }
+    }
+
+    private fun startShortcut(context: Context, shortcut: ShortcutInfo) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) return
+        try {
+            val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+            launcherApps.startShortcut(shortcut, null, null)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            context.showToast(context.getString(R.string.unable_to_open_shortcut))
+        }
+    }
+
+    private fun openAppInfo(context: Context, packageName: String) {
+        try {
+            context.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        } catch (e: Exception) {
+            e.printStackTrace()
+            context.showToast(context.getString(R.string.unable_to_open_app_info))
+        }
+    }
+}

@@ -1,8 +1,17 @@
 package app.olauncher.ui
 
+import android.app.AlarmManager
 import android.app.admin.DevicePolicyManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.transition.AutoTransition
+import android.transition.TransitionManager
+import android.view.HapticFeedbackConstants
+import android.view.animation.DecelerateInterpolator
 import android.content.pm.LauncherApps
 import android.content.res.Configuration
 import android.os.BatteryManager
@@ -18,6 +27,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.core.view.setPadding
@@ -43,9 +53,11 @@ import app.olauncher.helper.openDialerApp
 import app.olauncher.helper.setPlainWallpaperByTheme
 import app.olauncher.helper.showToast
 import app.olauncher.helper.HomeWidgetHost
+import app.olauncher.helper.isSystemAnimationsDisabled
 import app.olauncher.listener.OnSwipeTouchListener
 import app.olauncher.listener.ViewSwipeTouchListener
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -58,6 +70,21 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
     private var shownWidgetId = HomeWidgetHost.NO_WIDGET
+    private var defaultTextColors: ColorStateList? = null
+    private var nightShown = false
+
+    private val minuteTicker = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (_binding == null) return
+            binding.dayRing.refresh()
+            if (isNightNow() != nightShown) populateHomeScreen(true)
+        }
+    }
+
+    private val homeApps get() = listOf(
+        binding.homeApp1, binding.homeApp2, binding.homeApp3, binding.homeApp4,
+        binding.homeApp5, binding.homeApp6, binding.homeApp7, binding.homeApp8,
+    )
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentHomeBinding.inflate(inflater, container, false)
@@ -73,6 +100,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
         deviceManager = context?.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
 
+        defaultTextColors = binding.homeApp1.textColors
         initObservers()
         setHomeAlignment(prefs.homeAlignment)
         initSwipeTouchListener()
@@ -83,9 +111,75 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         super.onResume()
         populateHomeScreen(false)
         populateWidget()
+        applyWallpaperDim()
+        playHomeIntro()
+        ContextCompat.registerReceiver(
+            requireContext(), minuteTicker, IntentFilter(Intent.ACTION_TIME_TICK), ContextCompat.RECEIVER_NOT_EXPORTED
+        )
         viewModel.isOlauncherDefault()
         if (prefs.showStatusBar) showStatusBar()
         else hideStatusBar()
+    }
+
+    override fun onPause() {
+        try {
+            requireContext().unregisterReceiver(minuteTicker)
+        } catch (e: IllegalArgumentException) {
+            e.printStackTrace()
+        }
+        super.onPause()
+    }
+
+    /** The day ring draws itself and the apps rise in one after another. */
+    private fun playHomeIntro() {
+        val animate = !requireContext().isSystemAnimationsDisabled()
+        binding.dayRing.playIntro(animate)
+        if (!animate) return
+        val rise = 14.dpToPx().toFloat()
+        homeApps.filter { it.isVisible }.forEachIndexed { index, view ->
+            view.animate().cancel()
+            view.alpha = 0f
+            view.translationY = rise
+            view.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setStartDelay(index * 45L)
+                .setDuration(420)
+                .setInterpolator(DecelerateInterpolator(2f))
+                .start()
+        }
+    }
+
+    private fun applyWallpaperDim() {
+        val alpha = (prefs.wallpaperDim.coerceIn(0, 90) * 255) / 100
+        binding.mainLayout.setBackgroundColor(Color.argb(alpha, 0, 0, 0))
+    }
+
+    private fun isNightNow(): Boolean {
+        if (!prefs.nightMode) return false
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        return hour >= 23 || hour < 7
+    }
+
+    private fun applyNightColors(night: Boolean) {
+        val colors = if (night) ColorStateList.valueOf(NIGHT_COLOR) else defaultTextColors ?: return
+        homeApps.forEach { it.setTextColor(colors) }
+        binding.clock.setTextColor(colors)
+        binding.date.setTextColor(colors)
+        binding.homeInfo.setTextColor(colors)
+        binding.tvScreenTime.setTextColor(colors)
+        binding.dayRing.setColor(colors.defaultColor)
+        binding.homeCamera.imageTintList = colors
+    }
+
+    /** Small press-in pulse and a light tick, so every tap feels answered. */
+    private fun pressFeedback(view: View) {
+        view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        if (requireContext().isSystemAnimationsDisabled()) return
+        view.animate().cancel()
+        view.animate().scaleX(0.95f).scaleY(0.95f).setDuration(70).withEndAction {
+            view.animate().scaleX(1f).scaleY(1f).setDuration(140).start()
+        }.start()
     }
 
     override fun onClick(view: View) {
@@ -95,6 +189,11 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             // R.id.recents -> {}
             R.id.clock -> openClockApp()
             R.id.date -> openCalendarApp()
+            R.id.homeWidgetHeader -> toggleWidgetFold()
+            R.id.homeCamera -> {
+                pressFeedback(view)
+                openCameraApp(requireContext())
+            }
             R.id.setDefaultLauncher -> viewModel.resetLauncherLiveData.call()
             R.id.tvScreenTime -> openScreenTimeDigitalWellbeing()
 
@@ -135,14 +234,14 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     override fun onLongClick(view: View): Boolean {
         when (view.id) {
-            R.id.homeApp1 -> showAppList(Constants.FLAG_SET_HOME_APP_1, prefs.appName1.isNotEmpty(), true)
-            R.id.homeApp2 -> showAppList(Constants.FLAG_SET_HOME_APP_2, prefs.appName2.isNotEmpty(), true)
-            R.id.homeApp3 -> showAppList(Constants.FLAG_SET_HOME_APP_3, prefs.appName3.isNotEmpty(), true)
-            R.id.homeApp4 -> showAppList(Constants.FLAG_SET_HOME_APP_4, prefs.appName4.isNotEmpty(), true)
-            R.id.homeApp5 -> showAppList(Constants.FLAG_SET_HOME_APP_5, prefs.appName5.isNotEmpty(), true)
-            R.id.homeApp6 -> showAppList(Constants.FLAG_SET_HOME_APP_6, prefs.appName6.isNotEmpty(), true)
-            R.id.homeApp7 -> showAppList(Constants.FLAG_SET_HOME_APP_7, prefs.appName7.isNotEmpty(), true)
-            R.id.homeApp8 -> showAppList(Constants.FLAG_SET_HOME_APP_8, prefs.appName8.isNotEmpty(), true)
+            R.id.homeApp1 -> showHomeAppMenu(view, 1, Constants.FLAG_SET_HOME_APP_1)
+            R.id.homeApp2 -> showHomeAppMenu(view, 2, Constants.FLAG_SET_HOME_APP_2)
+            R.id.homeApp3 -> showHomeAppMenu(view, 3, Constants.FLAG_SET_HOME_APP_3)
+            R.id.homeApp4 -> showHomeAppMenu(view, 4, Constants.FLAG_SET_HOME_APP_4)
+            R.id.homeApp5 -> showHomeAppMenu(view, 5, Constants.FLAG_SET_HOME_APP_5)
+            R.id.homeApp6 -> showHomeAppMenu(view, 6, Constants.FLAG_SET_HOME_APP_6)
+            R.id.homeApp7 -> showHomeAppMenu(view, 7, Constants.FLAG_SET_HOME_APP_7)
+            R.id.homeApp8 -> showHomeAppMenu(view, 8, Constants.FLAG_SET_HOME_APP_8)
             R.id.clock -> {
                 showAppList(Constants.FLAG_SET_CLOCK_APP)
                 prefs.clockAppPackage = ""
@@ -237,6 +336,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.setDefaultLauncher.setOnLongClickListener(this)
         binding.tvScreenTime.setOnClickListener(this)
         binding.tvScreenTime.setOnLongClickListener(this)
+        binding.homeWidgetHeader.setOnClickListener(this)
+        binding.homeCamera.setOnClickListener(this)
 
         // These fire only on d-pad/keyboard events; touch is consumed by ViewSwipeTouchListener
         binding.homeApp1.setOnClickListener(this)
@@ -260,7 +361,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private fun setHomeAlignment(horizontalGravity: Int = prefs.homeAlignment) {
         // With a widget above them the apps sit at the bottom so the two never overlap
         val verticalGravity =
-            if (prefs.homeBottomAlignment || binding.homeWidgetContainer.isVisible) Gravity.BOTTOM
+            if (prefs.homeBottomAlignment || binding.homeWidgetCard.isVisible) Gravity.BOTTOM
             else Gravity.CENTER_VERTICAL
         binding.homeAppsLayout.gravity = horizontalGravity or verticalGravity
         binding.dateTimeLayout.gravity = horizontalGravity
@@ -277,11 +378,14 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private fun populateWidget() {
         val context = context ?: return
         val widgetId = prefs.homeWidgetId
-        if (widgetId == HomeWidgetHost.NO_WIDGET) {
+        if (widgetId == HomeWidgetHost.NO_WIDGET || isNightNow()) {
             clearWidget()
             return
         }
-        if (widgetId == shownWidgetId && binding.homeWidgetContainer.childCount > 0) return
+        if (widgetId == shownWidgetId && binding.homeWidgetContainer.childCount > 0) {
+            showWidgetFold(prefs.homeWidgetFolded, animate = false)
+            return
+        }
 
         val hostView = HomeWidgetHost.createView(context, widgetId)
         if (hostView == null) {
@@ -297,25 +401,50 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             hostView,
             FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         )
-        binding.homeWidgetContainer.isVisible = true
+        binding.homeWidgetCard.isVisible = true
         shownWidgetId = widgetId
+        val label = HomeWidgetHost.providerInfo(context, widgetId)
+            ?.loadLabel(context.packageManager)
+            ?: getString(R.string.calendar_widget)
+        binding.homeWidgetHeader.tag = label
+        showWidgetFold(prefs.homeWidgetFolded, animate = false)
 
         // Tell the provider the size it is drawn at, so widgets like Calendar pick the right layout
         val density = resources.displayMetrics.density
-        val lp = binding.homeWidgetContainer.layoutParams as ViewGroup.MarginLayoutParams
-        val widthDp = ((resources.displayMetrics.widthPixels - lp.leftMargin - lp.rightMargin) / density).toInt()
-        val heightDp = (lp.height / density).toInt()
+        val card = binding.homeWidgetCard.layoutParams as ViewGroup.MarginLayoutParams
+        val container = binding.homeWidgetContainer
+        val widthPx = resources.displayMetrics.widthPixels - card.leftMargin - card.rightMargin -
+                container.paddingLeft - container.paddingRight
+        val heightPx = container.layoutParams.height - container.paddingTop - container.paddingBottom
+        val widthDp = (widthPx / density).toInt()
+        val heightDp = (heightPx / density).toInt()
         hostView.updateAppWidgetSize(null, widthDp, heightDp, widthDp, heightDp)
 
         setHomeAlignment()
     }
 
     private fun clearWidget() {
-        if (binding.homeWidgetContainer.childCount == 0 && !binding.homeWidgetContainer.isVisible) return
+        if (binding.homeWidgetContainer.childCount == 0 && !binding.homeWidgetCard.isVisible) return
         binding.homeWidgetContainer.removeAllViews()
         binding.homeWidgetContainer.isVisible = false
+        binding.homeWidgetCard.isVisible = false
         shownWidgetId = HomeWidgetHost.NO_WIDGET
         setHomeAlignment()
+    }
+
+    private fun toggleWidgetFold() {
+        binding.homeWidgetHeader.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        prefs.homeWidgetFolded = !prefs.homeWidgetFolded
+        showWidgetFold(prefs.homeWidgetFolded, animate = true)
+    }
+
+    private fun showWidgetFold(folded: Boolean, animate: Boolean) {
+        if (animate && !requireContext().isSystemAnimationsDisabled())
+            TransitionManager.beginDelayedTransition(binding.homeColumn, AutoTransition().setDuration(320))
+        binding.homeWidgetContainer.isVisible = !folded
+        val label = binding.homeWidgetHeader.tag ?: getString(R.string.calendar_widget)
+        binding.homeWidgetHeader.text = "$label  ${if (folded) "▾" else "▴"}"
+        binding.homeWidgetHeader.contentDescription = getString(R.string.home_widget_fold)
     }
 
     private fun populateDateTime() {
@@ -323,54 +452,53 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.clock.isVisible = Constants.DateTime.isTimeVisible(prefs.dateTimeVisibility)
         binding.date.isVisible = Constants.DateTime.isDateVisible(prefs.dateTimeVisibility)
 
-//        var dateText = SimpleDateFormat("EEE, d MMM", Locale.getDefault()).format(Date())
-        val dateFormat = SimpleDateFormat("EEE, d MMM", Locale.getDefault())
-        var dateText = dateFormat.format(Date())
+        val dateFormat = SimpleDateFormat("EEEE d MMM", Locale.getDefault())
+        binding.date.text = dateFormat.format(Date()).replace(".", "")
+        binding.homeInfo.text = homeInfoText()
+        binding.dayRing.refresh()
+    }
 
-        if (!prefs.showStatusBar) {
-            val battery = (requireContext().getSystemService(Context.BATTERY_SERVICE) as BatteryManager)
-                .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-            if (battery > 0)
-                dateText = getString(R.string.day_battery, dateText, battery)
+    /** Battery and the next alarm if it rings within a day, or the night-mode notice. */
+    private fun homeInfoText(): String {
+        val context = requireContext()
+        if (isNightNow()) return getString(R.string.home_info_night)
+        val battery = (context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager)
+            .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        val next = (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).nextAlarmClock
+        val inADay = next != null && next.triggerTime - System.currentTimeMillis() < 24 * 60 * 60 * 1000L
+        return when {
+            battery <= 0 -> ""
+            inADay -> getString(
+                R.string.home_info_battery_alarm,
+                battery,
+                android.text.format.DateFormat.getTimeFormat(context).format(Date(next!!.triggerTime))
+            )
+            else -> getString(R.string.home_info_battery, battery)
         }
-        binding.date.text = dateText.replace(".,", ",")
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun populateScreenTime() {
         if (requireContext().appUsagePermissionGranted().not()) return
-
         viewModel.getTodaysScreenTime()
         binding.tvScreenTime.visibility = View.VISIBLE
-
-        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        val horizontalMargin = if (isLandscape) 64.dpToPx() else 10.dpToPx()
-        val marginTop = if (isLandscape) {
-            if (prefs.dateTimeVisibility == Constants.DateTime.DATE_ONLY) 36.dpToPx() else 56.dpToPx()
-        } else {
-            if (prefs.dateTimeVisibility == Constants.DateTime.DATE_ONLY) 45.dpToPx() else 72.dpToPx()
-        }
-        val params = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.WRAP_CONTENT,
-            FrameLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            topMargin = marginTop
-            marginStart = horizontalMargin
-            marginEnd = horizontalMargin
-            gravity = if (prefs.homeAlignment == Gravity.END) Gravity.START else Gravity.END
-        }
-        binding.tvScreenTime.layoutParams = params
-        binding.tvScreenTime.setPadding(10.dpToPx())
     }
 
     private fun populateHomeScreen(appCountUpdated: Boolean) {
-        if (appCountUpdated) hideHomeApps()
+        val night = isNightNow()
+        if (appCountUpdated || night || night != nightShown) hideHomeApps()
+        if (night != nightShown) {
+            nightShown = night
+            populateWidget()
+        }
+        applyNightColors(night)
         populateDateTime()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
             populateScreenTime()
 
-        val homeAppsNum = prefs.homeAppsNum
+        // At night only the first four apps stay on the home screen
+        val homeAppsNum = if (night) minOf(prefs.homeAppsNum, NIGHT_APPS) else prefs.homeAppsNum
         if (homeAppsNum == 0) return
 
         binding.homeApp1.visibility = View.VISIBLE
@@ -557,6 +685,61 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         )
     }
 
+    private fun runGesture(action: Int, side: Int = 0, doubleTap: Boolean = false) {
+        when (action) {
+            Constants.Gesture.DRAWER -> showAppList(Constants.FLAG_LAUNCH_APP)
+            Constants.Gesture.GOOGLE -> openGoogleSearch()
+            Constants.Gesture.NOTIFICATIONS -> expandNotificationDrawer(requireContext())
+            Constants.Gesture.CAMERA -> openCameraApp(requireContext())
+            Constants.Gesture.CALENDAR -> openCalendarApp()
+            Constants.Gesture.LOCK -> {
+                if (prefs.lockModeOn) lockPhone()
+                else if (!doubleTap)
+                    requireContext().showToast(getString(R.string.please_turn_on_double_tap_to_unlock))
+            }
+            Constants.Gesture.APP -> when {
+                side < 0 -> openSwipeLeftApp()
+                side > 0 -> openSwipeRightApp()
+            }
+        }
+    }
+
+    /** Google's own search screen, as when tapping the search bar; plain web search otherwise. */
+    private fun openGoogleSearch() {
+        val context = requireContext()
+        val attempts = listOf(
+            { Intent("android.search.action.GLOBAL_SEARCH") },
+            { context.packageManager.getLaunchIntentForPackage(GOOGLE_PACKAGE) },
+            { Intent(Intent.ACTION_WEB_SEARCH) },
+        )
+        for (attempt in attempts) {
+            val intent = attempt() ?: continue
+            try {
+                startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    private fun showHomeAppMenu(view: View, location: Int, changeFlag: Int) {
+        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        val appName = prefs.getAppName(location)
+        if (appName.isEmpty()) {
+            showAppList(changeFlag, false, true)
+            return
+        }
+        HomeAppMenu.show(
+            context = requireContext(),
+            title = appName,
+            packageName = prefs.getAppPackage(location),
+            userString = prefs.getAppUser(location),
+            isShortcut = prefs.getIsShortcut(location),
+            onChange = { showAppList(changeFlag, true, true) },
+        )
+    }
+
     private fun openSwipeRightApp() {
         if (!prefs.swipeRightEnabled) return
         launchAppOrShortcut(
@@ -683,7 +866,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun showLongPressToast() = requireContext().showToast(getString(R.string.long_press_to_select_app))
 
-    private fun textOnClick(view: View) = onClick(view)
+    private fun textOnClick(view: View) {
+        if (view.tag?.toString()?.toIntOrNull() != null) pressFeedback(view)
+        onClick(view)
+    }
 
     private fun textOnLongClick(view: View) = onLongClick(view)
 
@@ -691,22 +877,22 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         return object : OnSwipeTouchListener(context) {
             override fun onSwipeLeft() {
                 super.onSwipeLeft()
-                openSwipeLeftApp()
+                runGesture(prefs.gestureLeft, side = -1)
             }
 
             override fun onSwipeRight() {
                 super.onSwipeRight()
-                openSwipeRightApp()
+                runGesture(prefs.gestureRight, side = 1)
             }
 
             override fun onSwipeUp() {
                 super.onSwipeUp()
-                showAppList(Constants.FLAG_LAUNCH_APP)
+                runGesture(prefs.gestureUp)
             }
 
             override fun onSwipeDown() {
                 super.onSwipeDown()
-                expandNotificationDrawer(requireContext())
+                runGesture(prefs.gestureDown)
             }
 
             override fun onLongClick() {
@@ -721,9 +907,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
             override fun onDoubleClick() {
                 super.onDoubleClick()
-                if (!prefs.lockModeOn) return
                 // Device admin lock on every version: no accessibility service in this build
-                lockPhone()
+                runGesture(prefs.gestureDoubleTap, doubleTap = true)
             }
 
             override fun onClick() {
@@ -737,22 +922,22 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         return object : ViewSwipeTouchListener(context, view) {
             override fun onSwipeLeft() {
                 super.onSwipeLeft()
-                openSwipeLeftApp()
+                runGesture(prefs.gestureLeft, side = -1)
             }
 
             override fun onSwipeRight() {
                 super.onSwipeRight()
-                openSwipeRightApp()
+                runGesture(prefs.gestureRight, side = 1)
             }
 
             override fun onSwipeUp() {
                 super.onSwipeUp()
-                showAppList(Constants.FLAG_LAUNCH_APP)
+                runGesture(prefs.gestureUp)
             }
 
             override fun onSwipeDown() {
                 super.onSwipeDown()
-                expandNotificationDrawer(requireContext())
+                runGesture(prefs.gestureDown)
             }
 
             override fun onLongClick(view: View) {
@@ -770,5 +955,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    private companion object {
+        /** Warm amber for night mode, easy on the eyes in the dark */
+        val NIGHT_COLOR = Color.rgb(0xD9, 0xB0, 0x86)
+        const val NIGHT_APPS = 4
+        const val GOOGLE_PACKAGE = "com.google.android.googlequicksearchbox"
     }
 }

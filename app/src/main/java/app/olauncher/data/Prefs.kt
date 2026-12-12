@@ -25,6 +25,14 @@ class Prefs(context: Context) {
     private val APP_LABEL_ALIGNMENT = "APP_LABEL_ALIGNMENT"
     private val STATUS_BAR = "STATUS_BAR"
     private val HOME_WIDGET_ID = "HOME_WIDGET_ID"
+    private val HOME_WIDGET_FOLDED = "HOME_WIDGET_FOLDED"
+    private val WALLPAPER_DIM = "WALLPAPER_DIM"
+    private val NIGHT_MODE = "NIGHT_MODE"
+    private val GESTURE_UP = "GESTURE_UP"
+    private val GESTURE_DOWN = "GESTURE_DOWN"
+    private val GESTURE_LEFT = "GESTURE_LEFT"
+    private val GESTURE_RIGHT = "GESTURE_RIGHT"
+    private val GESTURE_DOUBLE_TAP = "GESTURE_DOUBLE_TAP"
     private val DATE_TIME_VISIBILITY = "DATE_TIME_VISIBILITY"
     private val SWIPE_LEFT_ENABLED = "SWIPE_LEFT_ENABLED"
     private val SWIPE_RIGHT_ENABLED = "SWIPE_RIGHT_ENABLED"
@@ -186,6 +194,41 @@ class Prefs(context: Context) {
     var homeWidgetId: Int
         get() = prefs.getInt(HOME_WIDGET_ID, -1)
         set(value) = prefs.edit { putInt(HOME_WIDGET_ID, value) }
+
+    /** The home widget card shows only its header when folded. */
+    var homeWidgetFolded: Boolean
+        get() = prefs.getBoolean(HOME_WIDGET_FOLDED, false)
+        set(value) = prefs.edit { putBoolean(HOME_WIDGET_FOLDED, value) }
+
+    /** Black veil over the wallpaper on home and in the drawer, in percent (0-60). */
+    var wallpaperDim: Int
+        get() = prefs.getInt(WALLPAPER_DIM, 0)
+        set(value) = prefs.edit { putInt(WALLPAPER_DIM, value) }
+
+    /** From 23:00 to 7:00 the home turns amber, hides the widget and keeps four apps. */
+    var nightMode: Boolean
+        get() = prefs.getBoolean(NIGHT_MODE, true)
+        set(value) = prefs.edit { putBoolean(NIGHT_MODE, value) }
+
+    var gestureUp: Int
+        get() = prefs.getInt(GESTURE_UP, Constants.Gesture.DRAWER)
+        set(value) = prefs.edit { putInt(GESTURE_UP, value) }
+
+    var gestureDown: Int
+        get() = prefs.getInt(GESTURE_DOWN, Constants.Gesture.NOTIFICATIONS)
+        set(value) = prefs.edit { putInt(GESTURE_DOWN, value) }
+
+    var gestureLeft: Int
+        get() = prefs.getInt(GESTURE_LEFT, Constants.Gesture.APP)
+        set(value) = prefs.edit { putInt(GESTURE_LEFT, value) }
+
+    var gestureRight: Int
+        get() = prefs.getInt(GESTURE_RIGHT, Constants.Gesture.GOOGLE)
+        set(value) = prefs.edit { putInt(GESTURE_RIGHT, value) }
+
+    var gestureDoubleTap: Int
+        get() = prefs.getInt(GESTURE_DOUBLE_TAP, Constants.Gesture.LOCK)
+        set(value) = prefs.edit { putInt(GESTURE_DOUBLE_TAP, value) }
 
     var dateTimeVisibility: Int
         get() = prefs.getInt(DATE_TIME_VISIBILITY, Constants.DateTime.ON)
