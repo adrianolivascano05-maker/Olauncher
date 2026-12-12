@@ -14,6 +14,7 @@ import xml.etree.ElementTree as ET
 PKG = "app.olauncher.personal"
 OUT = sys.argv[1] if len(sys.argv) > 1 else "shots"
 step_no = 0
+EMPTY = (900, 1400)
 
 
 def adb(*args, check=False, timeout=60):
@@ -134,12 +135,22 @@ def main():
     m = re.search(r"(\d+)x(\d+)", size)
     W, H = (int(m.group(1)), int(m.group(2))) if m else (1080, 2400)
     print("screen", W, H, flush=True)
+    global EMPTY
+    EMPTY = (int(W * 0.9), int(H * 0.62))
 
     sh(f"cmd locale set-app-locales {PKG} --locales es-ES")
     print(sh(f"cmd package set-home-activity {PKG}/app.olauncher.MainActivity"))
     sh("logcat -c")
     home()
     answer_dialogs("first")
+    # First start can leave a system screen on top: go home until our clock is there
+    for _ in range(6):
+        nodes, _raw = dump()
+        if find(nodes, rid="clock"):
+            break
+        sh("input keyevent KEYCODE_BACK")
+        home()
+        answer_dialogs("first")
     shot("home_first")
 
     # --- App drawer by swiping right-to-left
@@ -204,7 +215,7 @@ def main():
     home()
 
     # --- Long press on empty space: the home menu
-    long_press((int(W * 0.8), int(H * 0.42)))
+    long_press(EMPTY)
     nodes = shot("home_menu")
 
     # --- Add a widget
@@ -217,7 +228,7 @@ def main():
         nodes, _raw = dump()
         rows = [n for n in nodes if "TextView" in n.get("class", "") and n.get("text")]
         target = None
-        for want in sys.argv[2:] or ["Calendar", "Calendario", "Schedule", "Agenda", "Month", "Mes", "Digital clock", "Reloj digital", "Clock"]:
+        for want in sys.argv[2:] or ["Agenda", "Schedule", "Month", "Mes", "Digital", "Clock"]:
             target = next((n for n in rows if want.lower() in n["text"].lower() and n["box"][1] > H * 0.12), None)
             if target:
                 break
@@ -257,22 +268,47 @@ def main():
     home()
 
     # --- Wallpaper chooser and personalise
-    long_press((int(W * 0.8), int(H * 0.42)))
+    long_press(EMPTY)
     nodes, _raw = dump()
     if tap_any(nodes, "Fondo de pantalla", "Wallpaper"):
-        time.sleep(2)
-        nodes = shot("wallpaper_chooser")
-        swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.35), 300)
-        nodes = shot("wallpaper_chooser_scrolled")
-        thumbs = [n for n in nodes if n.get("resource-id", "").endswith("/wallpaperThumb") or "wallpaper_" in n.get("content-desc", "")]
-        if thumbs:
-            tap(thumbs[min(1, len(thumbs) - 1)])
-            time.sleep(4)
-            shot("after_wallpaper_pick")
+        time.sleep(3)
+        shot("wallpaper_chooser")
+        swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.3), 400)
+        time.sleep(1)
+        shot("wallpaper_chooser_scrolled")
+        sh("input keyevent KEYCODE_BACK")
+        time.sleep(1)
+    # Every design in turn, as the home screen shows it
+    for i in range(8):
         home()
+        long_press(EMPTY)
+        nodes, _raw = dump()
+        if not tap_any(nodes, "Fondo de pantalla", "Wallpaper"):
+            print("no wallpaper entry", flush=True)
+            break
         time.sleep(2)
-        shot("home_new_wallpaper")
-    long_press((int(W * 0.8), int(H * 0.42)))
+        cell = None
+        for _ in range(4):
+            nodes, _raw = dump()
+            cells = [n for n in nodes if n.get("content-desc", "").startswith(("Fondo ", "Wallpaper "))]
+            names = sorted({n["content-desc"] for n in cells})
+            seen = globals().setdefault("SEEN", [])
+            cell = next((n for n in cells if n["content-desc"] not in seen and n["box"][3] < H * 0.9), None)
+            if cell:
+                break
+            swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.4), 400)
+        if not cell:
+            print("no more designs", flush=True)
+            sh("input keyevent KEYCODE_BACK")
+            break
+        globals()["SEEN"].append(cell["content-desc"])
+        tap(cell)
+        time.sleep(5)
+        home()
+        time.sleep(1.5)
+        shot("wallpaper_" + cell["content-desc"].split(" ", 1)[1])
+    home()
+    long_press(EMPTY)
     nodes, _raw = dump()
     if tap_any(nodes, "Personalizar inicio", "Personalizar", "Personalize home", "Personalize"):
         time.sleep(1.5)
@@ -281,7 +317,7 @@ def main():
         shot("personalize_scrolled")
         sh("input keyevent KEYCODE_BACK")
     home()
-    long_press((int(W * 0.8), int(H * 0.42)))
+    long_press(EMPTY)
     nodes, _raw = dump()
     if tap_any(nodes, "Ajustes", "Settings"):
         time.sleep(2)

@@ -35,6 +35,7 @@ import app.olauncher.data.Favorites
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.FragmentAppDrawerBinding
 import app.olauncher.helper.deletePinnedShortcut
+import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.hideKeyboard
 import app.olauncher.helper.isEinkDisplay
 import app.olauncher.helper.isSystemAnimationsDisabled
@@ -45,6 +46,8 @@ import app.olauncher.helper.openUrl
 import app.olauncher.helper.showKeyboard
 import app.olauncher.helper.showToast
 import app.olauncher.helper.uninstall
+import androidx.core.view.isVisible
+import java.text.Normalizer
 import kotlin.math.abs
 
 class AppDrawerFragment : BaseFragment() {
@@ -88,6 +91,7 @@ class AppDrawerFragment : BaseFragment() {
         initViews()
         initSearch()
         initAdapter()
+        initLetterIndex()
         initObservers()
         initClickListeners()
     }
@@ -122,6 +126,7 @@ class AppDrawerFragment : BaseFragment() {
                 try {
                     adapter.allowAutoLaunch = !isSearchComposing()
                     adapter.filter.filter(newText)
+                    showLetterIndex()
                     binding.appRename.visibility =
                         if (canRename && newText.isNotBlank()) View.VISIBLE else View.GONE
                     return true
@@ -329,6 +334,40 @@ class AppDrawerFragment : BaseFragment() {
         adapter.setAppList(combined)
         adapter.filter.filter(binding.search.query)
         showTitle(apps.size)
+        showLetterIndex()
+    }
+
+    /** First letter of an app name as the index shows it: accents dropped, anything else under #. */
+    private fun indexLetter(label: String): String? {
+        val first = label.trim().firstOrNull() ?: return null
+        val plain = Normalizer.normalize(first.toString(), Normalizer.Form.NFD).firstOrNull() ?: return null
+        return if (plain.isLetter()) plain.uppercaseChar().toString() else "#"
+    }
+
+    /** The index is for browsing the whole list: hidden while searching and for short lists. */
+    private fun showLetterIndex() {
+        val searching = binding.search.query.isNullOrBlank().not()
+        val letters = adapter.appsList
+            .filter { it !is AppModel.PrivateSpaceHeader }
+            .mapNotNull { indexLetter(it.appLabel) }
+            .distinct()
+        val show = !searching && adapter.appsList.size > 12 && letters.size > 3
+        binding.letterIndex.isVisible = show
+        if (show) binding.letterIndex.setLetters(letters)
+    }
+
+    private fun initLetterIndex() {
+        binding.letterIndex.setColor(requireContext().getColorFromAttr(R.attr.primaryColor))
+        binding.letterIndex.onTouching = { touching -> if (touching) binding.search.hideKeyboard() }
+        binding.letterIndex.onLetter = { letter ->
+            val position = adapter.appFilteredList.indexOfFirst {
+                it !is AppModel.PrivateSpaceHeader && indexLetter(it.appLabel) == letter
+            }
+            if (position >= 0) {
+                binding.recyclerView.stopScroll()
+                linearLayoutManager.scrollToPositionWithOffset(position, 0)
+            }
+        }
     }
 
     private fun showTitle(count: Int) {

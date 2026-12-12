@@ -65,10 +65,10 @@
 
     <style name="AppSearchText" parent="Widget.AppCompat.SearchView">
         <item name="android:maxLength">200</item>
-        <item name="android:textSize">@dimen/text_large</item>
+        <item name="android:textSize">22sp</item>
         <item name="android:textColor">?attr/primaryColor</item>
         <item name="android:editTextColor">?attr/primaryColor</item>
-        <item name="android:textColorHint">?attr/primaryColor</item>
+        <item name="android:textColorHint">?attr/primaryColorTrans50</item>
         <item name="android:fontFamily">?attr/mainFontFamily</item>
         <item name="android:inputType">textCapSentences|textNoSuggestions</item>
         <item name="android:cursorVisible">false</item>

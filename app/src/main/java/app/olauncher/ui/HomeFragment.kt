@@ -28,6 +28,7 @@ import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -37,7 +38,11 @@ import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
 import androidx.core.widget.TextViewCompat
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
@@ -134,6 +139,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         deviceManager = context?.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
 
         defaultTextColors = binding.date.textColors
+        fitSystemBars()
         initObservers()
         setHomeAlignment(prefs.homeAlignment)
         initSwipeTouchListener()
@@ -163,6 +169,27 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             e.printStackTrace()
         }
         super.onPause()
+    }
+
+    /** The window is edge to edge: keep the home content clear of the navigation and status bars. */
+    private fun fitSystemBars() {
+        val column = binding.homeColumn
+        val baseTop = column.paddingTop
+        val baseBottom = column.paddingBottom
+        val camera = binding.homeCamera
+        val cameraBottom = (camera.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
+        ViewCompat.setOnApplyWindowInsetsListener(binding.mainLayout) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            column.updatePadding(
+                top = maxOf(baseTop, bars.top + 12.dpToPx()),
+                bottom = baseBottom + bars.bottom,
+                left = bars.left,
+                right = bars.right,
+            )
+            camera.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin = cameraBottom + bars.bottom }
+            insets
+        }
+        ViewCompat.requestApplyInsets(binding.mainLayout)
     }
 
     /** The day ring draws itself and the apps rise in one after another. */
@@ -408,18 +435,29 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
         val label = HomeWidgetHost.providerInfo(context, id)?.loadLabel(context.packageManager)
             ?: getString(R.string.calendar_widget)
-        val header = TextView(context).apply {
+        val title = TextView(context).apply {
             TextViewCompat.setTextAppearance(this, R.style.TextSmall)
             setTextColor(Color.parseColor("#E8EAED"))
             textSize = 13f
-            minHeight = 44.dpToPx()
+            text = label
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        val chevron = ImageView(context).apply {
+            setImageResource(R.drawable.ic_chevron_down)
+            alpha = 0.8f
+        }
+        val header = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(16.dpToPx(), 0, 16.dpToPx(), 0)
-            this.tag = label
+            minimumHeight = 44.dpToPx()
+            setPadding(16.dpToPx(), 0, 12.dpToPx(), 0)
             contentDescription = getString(R.string.home_widget_fold)
             val outValue = TypedValue()
             context.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
             setBackgroundResource(outValue.resourceId)
+            addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(chevron, LinearLayout.LayoutParams(20.dpToPx(), 20.dpToPx()))
             setOnClickListener { toggleWidgetFold(card, id) }
             setOnLongClickListener {
                 it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
@@ -466,13 +504,18 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun showWidgetFold(card: LinearLayout, id: Int, animate: Boolean) {
-        val header = card.getChildAt(0) as? TextView ?: return
+        val header = card.getChildAt(0) as? LinearLayout ?: return
         val holder = card.getChildAt(1) ?: return
+        val chevron = header.getChildAt(1) ?: return
         val folded = prefs.isWidgetFolded(id)
-        if (animate && !requireContext().isSystemAnimationsDisabled())
+        val animated = animate && !requireContext().isSystemAnimationsDisabled()
+        if (animated)
             TransitionManager.beginDelayedTransition(binding.homeColumn, AutoTransition().setDuration(320))
         holder.isVisible = !folded
-        header.text = "${header.tag}  ${if (folded) "▾" else "▴"}"
+        // The chevron points down when there is something to unfold, up when open
+        val rotation = if (folded) 0f else 180f
+        if (animated) chevron.animate().rotation(rotation).setDuration(300).start()
+        else chevron.rotation = rotation
     }
 
     private fun resizeWidget(id: Int, byDp: Int) {
