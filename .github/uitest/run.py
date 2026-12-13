@@ -251,6 +251,17 @@ def personalize_open(label):
     return True
 
 
+def icon_change(before_png, after_png, box):
+    """How much the start of a favourite's row changed between two screenshots (0-255 mean),
+    where its icon appears: a square as tall as the row, at its left edge."""
+    from PIL import Image, ImageChops, ImageStat
+    l, t, r, b = box
+    area = (l, t, l + (b - t), b)
+    a = Image.open(before_png).convert("RGB").crop(area)
+    c = Image.open(after_png).convert("RGB").crop(area)
+    return sum(ImageStat.Stat(ImageChops.difference(a, c)).mean) / 3
+
+
 def calendar_row(nodes, name):
     return next((n for n in nodes if n.get("content-desc") == name and n.get("checkable") == "true"), None)
 
@@ -685,6 +696,18 @@ def main():
         check("home: tapping a favourite opens it", focus() != PKG, focus())
         shot("after_tap_favourite")
         home()
+        time.sleep(1.5)
+        # Not only on the word: well past the name, towards the middle of the screen
+        nodes, _raw = dump()
+        favs = favourites(nodes)
+        if favs:
+            box = favs[-1]["box"]
+            check("home: a favourite reaches past the middle of the screen", box[2] > W * 0.6, str(box))
+            tap((int(W * 0.6), (box[1] + box[3]) // 2))
+            time.sleep(2.5)
+            check("home: a tap beside the name, mid-screen, opens it", focus() != PKG, f"{favs[-1]['text']} -> {focus()}")
+            home()
+            time.sleep(1.5)
 
     # ------------------------------------------------------------ home menu and widgets
     long_press(empty_spot())
@@ -1078,9 +1101,10 @@ def main():
         check("calendars: ticked again, its events come back", find(nodes, contains="Reunion de equipo"))
 
     # ------------------------------------------------------------ home options
-    nodes, _raw = dump()
+    nodes = shot("home_before_icons")
     favs = favourites(nodes)
-    width_before = favs[0]["box"][2] - favs[0]["box"][0] if favs else 0
+    before_png = f"{OUT}/{step_no:02d}_home_before_icons.png"
+    icon_box = favs[0]["box"] if favs else None
     values = personalize("Iconos en favoritos")
     check("home icons: can be switched on", values and row_value_list(values, "Iconos en favoritos") == "Sí",
           str(values and values[:16]))
@@ -1088,9 +1112,9 @@ def main():
     time.sleep(2)
     nodes = shot("home_icons")
     favs = favourites(nodes)
-    width_after = favs[0]["box"][2] - favs[0]["box"][0] if favs else 0
-    check("home icons: each favourite gets its icon beside the name", width_after > width_before + 40,
-          f"{width_before} -> {width_after}")
+    after_png = f"{OUT}/{step_no:02d}_home_icons.png"
+    change = icon_change(before_png, after_png, icon_box) if icon_box else 0
+    check("home icons: each favourite gets its icon beside the name", change > 12, f"mean change {change:.1f}")
     check("home icons: the four favourites stay", len(favs) == 4, str(len(favs)))
     personalize("Iconos en favoritos")
     home()

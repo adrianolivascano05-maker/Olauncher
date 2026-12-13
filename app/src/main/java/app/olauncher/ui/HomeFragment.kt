@@ -335,11 +335,16 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
         layout.removeAllViews()
         if (option.columns == 1) {
+            // A name answers past its last letter, well into the middle of the screen, so it is
+            // easy to hit; the right side stays free for the long press and the swipes of home
+            val reach = (resources.displayMetrics.widthPixels * FAVOURITE_REACH).toInt()
             homeAppViews.forEach {
+                it.minWidth = reach
                 layout.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             }
             return
         }
+        homeAppViews.forEach { it.minWidth = 0 }
         // Two columns, read down the first and then the second
         val perColumn = (homeAppViews.size + 1) / 2
         val row = LinearLayout(requireContext()).apply {
@@ -1656,6 +1661,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         const val WIDGET_STEP_DP = 40
         const val WIDGET_MIN_DP = 80
         const val WIDGET_SIDE_DP = 12
+        /** How far across the screen a favourite answers a tap (its name may be shorter). */
+        const val FAVOURITE_REACH = 0.66f
         const val WIDGET_MAX_DP = 640
         const val EVENTS_REFRESH_MS = 5 * 60 * 1000L
         const val GOOGLE_PACKAGE = "com.google.android.googlequicksearchbox"
