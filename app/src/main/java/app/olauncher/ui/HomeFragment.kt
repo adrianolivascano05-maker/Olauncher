@@ -1598,6 +1598,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         super.onDestroyView()
         homeAppViews.clear()
         shownWidgetIds = emptyList()
+        // The next view starts from its layout file: the agenda hidden, nothing lifted
+        agendaRows = -1
+        liftedView = null
+        favDragging = false
         _binding = null
     }
 

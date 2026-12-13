@@ -425,6 +425,11 @@ def main():
     check("not default: the note covers nothing", note and hint and note["box"][1] >= hint["box"][3],
           f"{note and note['box']} {hint and hint['box']}")
     nodes = open_drawer()
+    if not find(nodes, rid="recyclerView"):
+        # Just started: the first swipe can come before the screen is ready for it
+        shot("not_default_first_swipe")
+        time.sleep(2)
+        nodes = open_drawer()
     check("not default: the app list opens with a swipe to the left", find(nodes, rid="recyclerView"))
     back()
 
@@ -947,6 +952,11 @@ def main():
     else:
         print("agenda: no test calendar could be made; events not checked", flush=True)
     check("agenda: the four favourites stay in view", len(favourites(nodes)) == 4, str(len(favourites(nodes))))
+    open_drawer()
+    home()
+    time.sleep(2)
+    nodes, _raw = dump()
+    check("agenda: still there after the app list and back", find(nodes, rid="homeAgenda") is not None)
     cells = [n for n in nodes if "homeAgenda" in n["anc"] and re.search(r" \d{1,2}$", n.get("content-desc", ""))]
     check("agenda: the week strip has seven days", len(cells) == 7, str([n.get("content-desc") for n in cells]))
     cell = next((n for n in cells if shown_day and n["content-desc"].endswith(f" {shown_day}")), None)
