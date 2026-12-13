@@ -672,7 +672,7 @@ def main():
         open_box = heads[0]["box"]
         check("widgets: the widget is tall enough to read", open_box[3] - open_box[1] > H * 0.15, str(open_box))
         # A tap goes to the widget itself: its app opens
-        tap((open_box[0] + open_box[2]) // 2, open_box[1] + max(30, (open_box[3] - open_box[1]) // 12))
+        tap(((open_box[0] + open_box[2]) // 2, open_box[1] + max(30, (open_box[3] - open_box[1]) // 12)))
         time.sleep(2.5)
         shot("widget_tapped")
         check("widgets: a tap on the widget opens its app", focus() != PKG, focus())
