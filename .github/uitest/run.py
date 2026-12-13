@@ -849,7 +849,7 @@ def main():
         time.sleep(1.5)
         nodes = shot("personalize")
         check("personalize: opens with appearance and gestures",
-              find(nodes, text="Apariencia") and find(nodes, text="Deslizar a la izquierda"))
+              find(nodes, text="Apariencia") and find(nodes, text="Deslizar hacia arriba"))
         check("personalize: the app list has its own options", find(nodes, text="Tamaño") and find(nodes, text="Fondo"))
         back()
 
