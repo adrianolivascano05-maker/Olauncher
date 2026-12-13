@@ -1384,6 +1384,12 @@ def main():
     nodes = shot("home_centred")
     favs = favourites(nodes)
     check("alignment: the favourites still open", len(favs) == 4)
+    clock = find(nodes, rid="clock")
+    date = find(nodes, rid="date")
+    if clock and date:
+        middle = (clock["box"][0] + date["box"][2]) / 2
+        check("alignment: the clock and the day move to the middle too", abs(middle - W / 2) < W * 0.12,
+              f"{clock['box']} {date['box']}")
     values = personalize("Alineación", "Alineación")
     check("alignment: back to the left", values and row_value_list(values, "Alineación") == "Izquierda",
           str(values and values[:24]))

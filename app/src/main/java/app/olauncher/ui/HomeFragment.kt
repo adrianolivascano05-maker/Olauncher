@@ -670,6 +670,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         })
         viewModel.homeAppAlignment.observe(viewLifecycleOwner) {
             setHomeAlignment(it)
+            applyClockStyle()
         }
         viewModel.toggleDateTime.observe(viewLifecycleOwner) {
             populateDateTime()
@@ -875,9 +876,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             width = if (large) ViewGroup.LayoutParams.WRAP_CONTENT else ringClockSize.first
             height = if (large) ViewGroup.LayoutParams.WRAP_CONTENT else ringClockSize.first
         }
+        // Left-aligned, the day's info takes the rest of the row; centred or on the right, the ring
+        // and the info keep their own width and move together
+        val fill = prefs.homeAlignment == Gravity.START
         info.updateLayoutParams<LinearLayout.LayoutParams> {
-            width = if (large) ViewGroup.LayoutParams.MATCH_PARENT else 0
-            weight = if (large) 0f else 1f
+            width = if (large) ViewGroup.LayoutParams.MATCH_PARENT else if (fill) 0 else ViewGroup.LayoutParams.WRAP_CONTENT
+            weight = if (large || !fill) 0f else 1f
             marginStart = if (large) 8.dpToPx() else 16.dpToPx()
         }
         info.gravity = if (large) prefs.homeAlignment else Gravity.START
