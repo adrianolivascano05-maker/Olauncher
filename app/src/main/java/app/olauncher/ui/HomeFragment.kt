@@ -246,8 +246,16 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 agendaCard.fold()
                 return
             }
-            // Unfolded, the day takes the room the widgets and favourites leave it
-            agendaCard.setUnfoldedRoom(inner - dateTime - notice - agendaCard.heightFor(0) - 12.dpToPx())
+            // Unfolded, the day takes what the favourites leave it; they stay, smaller if need be
+            val room = inner - dateTime - notice - binding.homeWidgetsScroll.height
+            val fixed = agendaCard.heightFor(0) + 12.dpToPx()
+            val fit = FITS.indices.firstOrNull { room - fixed - favouritesHeight(count, it) >= UNFOLDED_MIN_DP.dpToPx() }
+                ?: FITS.lastIndex
+            if (fit != favFit) {
+                favFit = fit
+                arrangeFavourites()
+            }
+            agendaCard.setUnfoldedRoom(room - fixed - favouritesHeight(count, fit))
             return
         }
 
@@ -281,7 +289,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun agendaWanted(): Boolean =
-        prefs.ringEvents && !isNightNow() && requireContext().hasCalendarPermission()
+        prefs.ringEvents && requireContext().hasCalendarPermission()
 
     /** Height of the favourites list laid out with [FITS] entry [fit]. */
     private fun favouritesHeight(count: Int, fit: Int): Int {
@@ -365,7 +373,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
     }
 
-    /** While a day is unfolded the widgets and favourites step aside; they come back as it folds. */
+    /** A day unfolds in place: the favourites stay, at a smaller size if the day needs the room. */
     private fun showAgendaUnfolded(unfolded: Boolean) {
         val binding = _binding ?: return
         agendaBack.isEnabled = unfolded
@@ -375,9 +383,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 binding.homeColumn, homeTransition(280).apply { excludeChildren(binding.homeAgenda, true) }
             )
         }
-        binding.homeWidgetsScroll.isVisible = !unfolded
-        binding.homeAppsScroll.isVisible = !unfolded
-        if (unfolded) binding.homeAgenda.setUnfoldedRoom(binding.homeAppsScroll.height + binding.homeWidgetsScroll.height)
+        if (unfolded) fitHome()
     }
 
     /** A new event on [dayStart]: at the next full hour today, at 9:00 on other days, an hour long. */
@@ -641,7 +647,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val context = context ?: return
         val ids = prefs.homeWidgetIds
         val container = binding.homeWidgets
-        if (ids.isEmpty() || isNightNow()) {
+        if (ids.isEmpty()) {
             container.removeAllViews()
             container.isVisible = false
             shownWidgetIds = emptyList()
@@ -855,7 +861,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
      */
     private fun homeInfoText(): String {
         val context = requireContext()
-        if (isNightNow()) return getString(R.string.home_info_night)
         val manager = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
         val battery = batteryPercent.takeIf { it >= 0 }
             ?: manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
@@ -923,8 +928,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private fun showNextEvent() {
         val now = System.currentTimeMillis()
         val today = julianDay(now)
-        val next = if (isNightNow()) null
-        else events.firstOrNull { !it.allDay && it.startDay == today && it.end > now }
+        val next = events.firstOrNull { !it.allDay && it.startDay == today && it.end > now }
         // The agenda lists it already when it shows events
         binding.homeNext.isVisible = next != null && agendaRows <= 0
         if (next == null) return
@@ -980,12 +984,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             return
         }
 
-        // At night only the first few stay on the home screen
-        val limit = if (night) NIGHT_APPS else Int.MAX_VALUE
         val padding = resources.getDimensionPixelSize(R.dimen.home_app_padding_vertical)
         favorites.withIndex()
             .filter { isAvailable(it.value) }
-            .take(limit)
             .forEach { (index, favorite) ->
                 val view = TextView(context).apply {
                     TextViewCompat.setTextAppearance(this, R.style.TextLarge)
@@ -1612,6 +1613,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         const val APP_TEXT_SP = 24f
         const val AGENDA_DAYS = 7
         const val HOUR_MS = 60 * 60 * 1000L
+        /** Least room an unfolded day gets: one event and the row of actions */
+        const val UNFOLDED_MIN_DP = 72
         const val LIFT_SCALE = 1.08f
         const val LIFT_MS = 160L
         const val FAV_SHIFT_MS = 150L
@@ -1626,7 +1629,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             FavouriteFit(21f, 0.5f, 2),
             FavouriteFit(18f, 0.4f, 2),
         )
-        const val NIGHT_APPS = 4
         const val WIDGET_STEP_DP = 40
         const val WIDGET_MIN_DP = 80
         const val WIDGET_MAX_DP = 640

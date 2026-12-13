@@ -230,6 +230,11 @@ def row_value(nodes, label):
     return None
 
 
+def row_value_list(values, label):
+    """The value after a label in a flat list of texts."""
+    return values[values.index(label) + 1] if label in values and values.index(label) + 1 < len(values) else None
+
+
 def set_night_mode_off():
     """Night mode follows the clock, and the emulator's clock may well be in the night:
     switch it off so every run sees the daytime home screen. True when it reads No."""
@@ -938,6 +943,11 @@ def main():
 
     # ------------------------------------------------------------ the launcher's own agenda
     made = make_calendar_events()
+    # The launcher's own agenda is off unless chosen: the Calendar widget is the default
+    values = personalize("Agenda en inicio")
+    check("agenda: can be switched on in Personalize", values and row_value_list(values, "Agenda en inicio") == "Sí",
+          str(values and values[:14]))
+    answer_dialogs("agenda")
     shown_day = time.gmtime(made / 1000).tm_mday if made else None
     # Leave home and come back so it reads the calendar again
     open_drawer()
@@ -966,7 +976,7 @@ def main():
         nodes = shot("agenda_day_unfolded")
         check("agenda: a tap on a day unfolds it", find(nodes, contains="Reunion de equipo")
               and find(nodes, contains="Nuevo evento") and find(nodes, contains="Abrir en Calendar"))
-        check("agenda: the favourites step aside while it is unfolded", len(favourites(nodes)) == 0,
+        check("agenda: the favourites stay on screen while it is unfolded", len(favourites(nodes)) == 4,
               str(len(favourites(nodes))))
         tap(cell)
         time.sleep(1)

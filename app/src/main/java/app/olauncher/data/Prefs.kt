@@ -32,7 +32,7 @@ class Prefs(context: Context) {
     private val HOME_WIDGET_IDS = "HOME_WIDGET_IDS"
     private val WIDGET_HEIGHT_PREFIX = "WIDGET_HEIGHT_"
     private val WIDGET_FOLDED_PREFIX = "WIDGET_FOLDED_"
-    private val RING_EVENTS = "RING_EVENTS"
+    private val RING_EVENTS = "HOME_AGENDA"
     private val DRAWER_SHEET = "DRAWER_SHEET"
     private val ACCENT = "ACCENT"
     private val DRAWER_BACKGROUND = "DRAWER_BACKGROUND"
@@ -252,9 +252,13 @@ class Prefs(context: Context) {
         remove(WIDGET_FOLDED_PREFIX + widgetId)
     }
 
-    /** The agenda card on home (the week ahead and the next events), from the phone's calendars. */
+    /**
+     * The launcher's own agenda card on home (the week ahead and the next events), from the
+     * phone's calendars. Off unless chosen in Personalize: the calendar on home is normally the
+     * Calendar app's own widget, with its colours and its look.
+     */
     var ringEvents: Boolean
-        get() = prefs.getBoolean(RING_EVENTS, true)
+        get() = prefs.getBoolean(RING_EVENTS, false)
         set(value) = prefs.edit { putBoolean(RING_EVENTS, value) }
 
     /** Index into [Constants.Accent] for the ring, the agenda and the highlights. */

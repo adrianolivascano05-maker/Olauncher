@@ -45,6 +45,8 @@ data class AgendaEvent(
     val allDay: Boolean,
     val startDay: Int,
     val endDay: Int,
+    /** The event's colour as the Calendar app shows it (its own or its calendar's); 0 if none. */
+    val color: Int = 0,
 )
 
 fun Context.hasCalendarPermission(): Boolean =
@@ -90,6 +92,7 @@ fun Context.upcomingEvents(days: Int = 7): List<AgendaEvent> {
         CalendarContract.Instances.SELF_ATTENDEE_STATUS,
         CalendarContract.Instances.START_DAY,
         CalendarContract.Instances.END_DAY,
+        CalendarContract.Instances.DISPLAY_COLOR,
     )
     val events = mutableListOf<AgendaEvent>()
     try {
@@ -110,7 +113,8 @@ fun Context.upcomingEvents(days: Int = 7): List<AgendaEvent> {
                     endDay = julianDay(maxOf(begin, end - 1))
                 }
                 if (endDay < today || startDay > lastDay) continue
-                events.add(AgendaEvent(c.getLong(0), c.getString(1).orEmpty(), begin, end, allDay, startDay, endDay))
+                val color = if (c.isNull(8)) 0 else c.getInt(8) or 0xFF000000.toInt()
+                events.add(AgendaEvent(c.getLong(0), c.getString(1).orEmpty(), begin, end, allDay, startDay, endDay, color))
             }
         }
     } catch (e: Exception) {

@@ -227,7 +227,9 @@ class AgendaCardView @JvmOverloads constructor(
     private fun buildStrip(today: Int) {
         strip.removeAllViews()
         val letter = SimpleDateFormat("EEEEE", Locale.getDefault())
-        val busy = events.flatMap { e -> (maxOf(e.startDay, today)..minOf(e.endDay, today + 6)).toList() }.toSet()
+        // Each busy day gets a dot in the colour of its first event, as in Calendar
+        val busy = mutableMapOf<Int, Int>()
+        events.forEach { e -> for (d in maxOf(e.startDay, today)..minOf(e.endDay, today + 6)) busy.putIfAbsent(d, e.color) }
         for (i in 0 until 7) {
             val day = today + i
             val start = dayStartMillis(day)
@@ -291,9 +293,9 @@ class AgendaCardView @JvmOverloads constructor(
             cell.addView(View(context).apply {
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(if (i == 0) accent else ink)
+                    setColor(busy[day]?.takeIf { it != 0 } ?: if (i == 0) accent else ink)
                 }
-                alpha = if (day in busy) (if (i == 0) 1f else 0.7f) else 0f
+                alpha = if (day in busy) 1f else 0f
             }, LayoutParams(dp(4), dp(4)).apply { topMargin = dp(3) })
             strip.addView(cell, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
         }
@@ -312,6 +314,15 @@ class AgendaCardView @JvmOverloads constructor(
                 setOnClickListener { press(it); onOpen?.invoke() }
             }
             val empty = event == null
+            if (event != null) {
+                addView(View(context).apply {
+                    background = GradientDrawable().apply {
+                        cornerRadius = 2 * density
+                        setColor(if (event.color != 0) event.color else accent)
+                    }
+                    alpha = if (faded) 0.5f else 1f
+                }, LayoutParams(dp(3), dp(16)).apply { marginEnd = dp(8) })
+            }
             addView(TextView(context).apply {
                 text = whenText
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)

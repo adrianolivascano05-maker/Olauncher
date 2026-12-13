@@ -2,6 +2,9 @@ package app.olauncher.ui
 
 import android.content.Context
 import android.util.AttributeSet
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
 import android.widget.ScrollView
 import kotlin.math.min
 
@@ -20,6 +23,31 @@ class MaxHeightScrollView @JvmOverloads constructor(
             field = value
             requestLayout()
         }
+
+    /** True while the finger is on something inside that scrolls by itself (a widget's list). */
+    private var innerScrolls = false
+
+    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            val x = ev.rawX.toInt()
+            val y = ev.rawY.toInt()
+            innerScrolls = (0 until childCount).any { scrollsUnder(getChildAt(it), x, y) }
+        }
+        // A widget's own list (Calendar's agenda, mail…) keeps its vertical drags
+        if (innerScrolls) return false
+        return super.onInterceptTouchEvent(ev)
+    }
+
+    private fun scrollsUnder(view: View, x: Int, y: Int): Boolean {
+        if (!view.isShown) return false
+        val location = IntArray(2)
+        view.getLocationOnScreen(location)
+        if (x < location[0] || y < location[1] || x >= location[0] + view.width || y >= location[1] + view.height)
+            return false
+        if (view.canScrollVertically(1) || view.canScrollVertically(-1)) return true
+        if (view is ViewGroup) for (i in 0 until view.childCount) if (scrollsUnder(view.getChildAt(i), x, y)) return true
+        return false
+    }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         if (maxHeight == NO_LIMIT) {
