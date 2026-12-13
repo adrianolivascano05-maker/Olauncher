@@ -422,8 +422,8 @@ object Wallpapers {
             var x = gap / 2f
             while (x < w) {
                 val d = kotlin.math.hypot((x - w).toDouble(), (y - h).toDouble()).toFloat() / kotlin.math.hypot(w, h)
-                dot.color = Color.argb((90 * (1f - d) * (1f - d)).toInt().coerceAtLeast(8), 255, 255, 255)
-                c.drawCircle(x, y, unit * 1.1f, dot)
+                dot.color = Color.argb((130 * (1f - d) * (1f - d)).toInt().coerceAtLeast(28), 255, 255, 255)
+                c.drawCircle(x, y, unit * 1.3f, dot)
                 x += gap
             }
             y += gap

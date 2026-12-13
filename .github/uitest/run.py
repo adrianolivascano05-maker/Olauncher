@@ -928,8 +928,9 @@ def main():
         for _ in range(9):
             nodes, _raw = dump()
             cells = [n for n in nodes if n.get("content-desc", "").startswith(("Fondo ", "Wallpaper "))]
+            # The last row ends near the bottom of the sheet: enough of it in view to tap is enough
             cell = next((n for n in cells if n["content-desc"] not in seen
-                         and n["box"][3] - n["box"][1] > 150 and n["box"][3] < H * 0.93), None)
+                         and n["box"][3] - n["box"][1] > 150 and n["box"][1] < H * 0.8), None)
             if cell:
                 break
             swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.45), 500)
@@ -937,7 +938,7 @@ def main():
             back()
             break
         seen.append(cell["content-desc"])
-        tap(cell)
+        tap((center(cell)[0], (cell["box"][1] + min(cell["box"][3], int(H * 0.9))) // 2))
         time.sleep(5)
         home()
         time.sleep(1.5)
@@ -964,7 +965,8 @@ def main():
     title = find(nodes, rid="drawerTitle")
     check("app list: the panel leaves the top quarter free", title and H * 0.2 < title["box"][1] < H * 0.35,
           str(title and title["box"]))
-    check("app list: the panel still lists apps", len(titles(nodes)) >= 8, str(len(titles(nodes))))
+    # The recent apps take a row at the top of the panel
+    check("app list: the panel still lists apps", len(titles(nodes)) >= 6, str(len(titles(nodes))))
     home()
     values = personalize("Fondo")
     check("app list: clear background", values and "Transparente" in values, str(values and values[:16]))
@@ -1511,7 +1513,8 @@ def main():
         if personalize_open("Importar ajustes"):
             time.sleep(1.5)
             nodes = shot("backup_open")
-            item = find(nodes, contains="olauncher-")
+            # The file's name (its card picks it); the small preview button in the corner would only show it
+            item = next((n for n in nodes if n.get("text", "").startswith("olauncher-")), None)
             if check("backup: the saved file is offered", item is not None):
                 tap(item)
                 time.sleep(4)

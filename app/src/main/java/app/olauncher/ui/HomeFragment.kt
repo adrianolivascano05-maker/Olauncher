@@ -857,6 +857,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         applyCornerAction()
     }
 
+    /** The ring's width and the clock's size in pixels, as the layout has them (font scale included). */
     private var ringClockSize = Pair(0, 0f)
 
     /**
@@ -866,7 +867,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private fun applyClockStyle() {
         val frame = binding.clockFrame
         val info = binding.dayInfo
-        if (ringClockSize.first == 0) ringClockSize = Pair(frame.layoutParams.width, binding.clock.textSize / resources.displayMetrics.scaledDensity)
+        if (ringClockSize.first == 0) ringClockSize = Pair(frame.layoutParams.width, binding.clock.textSize)
         binding.clock.typeface = requireContext().appTypeface(if (prefs.clockStyle == Constants.ClockStyle.LARGE) FontWeight.LIGHT else FontWeight.REGULAR)
         val large = prefs.clockStyle == Constants.ClockStyle.LARGE
         binding.dateTimeLayout.orientation = if (large) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
@@ -881,9 +882,14 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
         info.gravity = if (large) prefs.homeAlignment else Gravity.START
         if (large) binding.dayRing.visibility = View.GONE
-        binding.clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (!large) ringClockSize.second
-            else if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) LARGE_CLOCK_LAND_SP
-            else LARGE_CLOCK_SP)
+        // Pixels for the ring's size: Android scales big text less than small (non-linear font
+        // scaling), so turning pixels back into sp would shrink the clock
+        if (large) binding.clock.setTextSize(
+            TypedValue.COMPLEX_UNIT_SP,
+            if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) LARGE_CLOCK_LAND_SP
+            else LARGE_CLOCK_SP
+        )
+        else binding.clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, ringClockSize.second)
         binding.clock.updateLayoutParams<FrameLayout.LayoutParams> {
             gravity = if (large) Gravity.START or Gravity.CENTER_VERTICAL else Gravity.CENTER
         }
