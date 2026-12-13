@@ -135,8 +135,20 @@ def back():
 
 
 def home():
+    """Back to this launcher. Some screens of other apps (a Google sign-in on a fresh
+    emulator) come up late, after the home key: then press it again, and back if needed."""
     sh("input keyevent KEYCODE_HOME")
     time.sleep(2)
+    for attempt in range(3):
+        top = focus()
+        if top == PKG or top is None:
+            return
+        print(f"home: {top} still on top, pressing again", flush=True)
+        if attempt:
+            sh("input keyevent KEYCODE_BACK")
+            time.sleep(1)
+        sh("input keyevent KEYCODE_HOME")
+        time.sleep(2)
 
 
 def focus():
