@@ -2,6 +2,15 @@ package app.olauncher.data
 
 object Constants {
 
+    /** Background of the app list */
+    object DrawerBackground {
+        const val DARK = 0
+        const val GLASS = 1
+        const val CLEAR = 2
+        val ALL = listOf(DARK, GLASS, CLEAR)
+    }
+
+
     object Key {
         const val FLAG = "flag"
         const val RENAME = "rename"

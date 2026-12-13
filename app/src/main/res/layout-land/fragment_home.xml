@@ -120,6 +120,15 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- The launcher's own agenda: the week ahead and the next events; HomeFragment sizes it -->
+        <app.olauncher.ui.AgendaCardView
+            android:id="@+id/homeAgenda"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="14dp"
+            android:visibility="gone" />
+
         <!-- Glass widget cards (Google Calendar and any other), built by HomeFragment -->
         <!-- Never taller than the room left over the favourites; scrolls when the cards need more -->
         <app.olauncher.ui.MaxHeightScrollView

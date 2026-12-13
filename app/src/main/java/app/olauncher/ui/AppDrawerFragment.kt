@@ -49,6 +49,13 @@ import app.olauncher.helper.uninstall
 import androidx.core.view.isVisible
 import java.text.Normalizer
 import kotlin.math.abs
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.LayerDrawable
+import androidx.core.graphics.ColorUtils
 
 class AppDrawerFragment : BaseFragment() {
 
@@ -90,6 +97,7 @@ class AppDrawerFragment : BaseFragment() {
         }
 
         keepSearchAboveKeyboard()
+        applyDrawerStyle()
         initViews()
         initSearch()
         initAdapter()
@@ -574,6 +582,54 @@ class AppDrawerFragment : BaseFragment() {
         }
     }
 
+    /**
+     * The look chosen in Personalize: a panel over the lower three quarters (a tap above it
+     * closes the list) or the whole screen, on a dark, frosted-glass or clear background.
+     */
+    private fun applyDrawerStyle() {
+        val context = requireContext()
+        val metrics = resources.displayMetrics
+        val portrait = resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+        val sheet = prefs.drawerSheet && portrait
+        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val base = if (night) Color.rgb(0x10, 0x11, 0x14) else Color.rgb(0xF4, 0xF5, 0xF7)
+        val (panelAlpha, veilAlpha) = when (prefs.drawerBackground) {
+            Constants.DrawerBackground.GLASS -> 0xB0 to 0x26
+            Constants.DrawerBackground.CLEAR -> 0x70 to 0x1A
+            else -> 0xF5 to 0x59
+        }
+        val panelColor = ColorUtils.setAlphaComponent(base, panelAlpha)
+        val top = if (sheet) (metrics.heightPixels * SHEET_TOP_FRACTION).toInt() else 0
+        val radius = 28f * metrics.density
+        val panel = GradientDrawable().apply {
+            setColor(panelColor)
+            if (sheet) cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
+        }
+        binding.root.background = if (!sheet) panel else {
+            val handleWidth = 36.dpToPx()
+            val handle = GradientDrawable().apply {
+                cornerRadius = 2f * metrics.density
+                setColor(ColorUtils.setAlphaComponent(if (night) Color.WHITE else Color.BLACK, 0x55))
+            }
+            val side = (metrics.widthPixels - handleWidth) / 2
+            LayerDrawable(arrayOf(ColorDrawable(Color.argb(veilAlpha, 0, 0, 0)), InsetDrawable(panel, 0, top, 0, 0), handle)).apply {
+                // A small grab handle at the top of the panel
+                setLayerInset(2, side, top + 10.dpToPx(), side, 0)
+                setLayerGravity(2, android.view.Gravity.TOP)
+                setLayerHeight(2, 4.dpToPx())
+            }
+        }
+        binding.root.updatePadding(top = top)
+        if (sheet) {
+            // The strip above the panel is empty: a tap there puts the list away
+            binding.root.setOnTouchListener { _, event ->
+                if (event.y >= top) return@setOnTouchListener false
+                if (event.actionMasked == MotionEvent.ACTION_UP) closeDrawer()
+                true
+            }
+        }
+    }
+
     /** Blur the wallpaper behind the drawer on Android 12+, ramping it in; off again when leaving. */
     private fun setWallpaperBlur(on: Boolean) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
@@ -603,7 +659,7 @@ class AppDrawerFragment : BaseFragment() {
 
     override fun onStart() {
         super.onStart()
-        setWallpaperBlur(true)
+        setWallpaperBlur(prefs.drawerBackground == Constants.DrawerBackground.GLASS)
         cachedIsCjkKeyboard = null
         binding.search.showKeyboard(prefs.autoShowKeyboard)
     }
@@ -624,5 +680,7 @@ class AppDrawerFragment : BaseFragment() {
         /** Argument: true when the drawer slid in from the side instead of rising from below. */
         const val KEY_SIDEWAYS = "sideways"
         private const val RENAME_DELAY_MS = 320L
+        /** Share of the screen left above the panel */
+        private const val SHEET_TOP_FRACTION = 0.25f
     }
 }

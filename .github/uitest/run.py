@@ -192,6 +192,50 @@ def answer_dialogs(name):
             return
 
 
+def personalize(*taps):
+    """Opens Personalize, taps the rows with these labels in turn, returns the values shown after."""
+    if not home_menu("Personalizar inicio", "Personalizar", "Personalize home", "Personalize"):
+        return None
+    time.sleep(1.5)
+    for label in taps:
+        nodes, _raw = dump()
+        row = find(nodes, text=label)
+        if row:
+            tap(row)
+            time.sleep(0.8)
+    nodes, _raw = dump()
+    values = [n.get("text", "") for n in nodes if n.get("text")]
+    back()
+    time.sleep(1)
+    return values
+
+
+def make_calendar_events():
+    """A local calendar with three events in the week ahead; False when the provider says no."""
+    sh(f"pm grant {PKG} android.permission.READ_CALENDAR")
+    acct = "caller_is_syncadapter=true&account_name=prueba&account_type=LOCAL"
+    sh(f"content insert --uri 'content://com.android.calendar/calendars?{acct}' "
+       "--bind account_name:s:prueba --bind account_type:s:LOCAL --bind name:s:Prueba "
+       "--bind calendar_displayName:s:Prueba --bind calendar_color:i:-16743169 "
+       "--bind calendar_access_level:i:700 --bind ownerAccount:s:prueba "
+       "--bind visible:i:1 --bind sync_events:i:1")
+    out = sh("content query --uri content://com.android.calendar/calendars --projection _id:account_name")
+    m = re.search(r"_id=(\d+), account_name=prueba", out)
+    print("calendar:", out.strip()[:200], flush=True)
+    if not m:
+        return False
+    cal = m.group(1)
+    now = int(sh("date +%s").strip() or "0") * 1000
+    hour = 3600 * 1000
+    for title, start in [("Reunion de equipo", now + 2 * hour), ("Dentista", now + 26 * hour), ("Cena con amigos", now + 74 * hour)]:
+        out = sh(f"content insert --uri content://com.android.calendar/events --bind calendar_id:i:{cal} "
+                 f"--bind 'title:s:{title}' --bind dtstart:l:{start} --bind dtend:l:{start + hour} "
+                 "--bind eventTimezone:s:UTC")
+        if out.strip():
+            print("event insert:", out.strip()[:200], flush=True)
+    return True
+
+
 def titles(nodes):
     """App names on screen in the drawer, top to bottom."""
     return [n["text"] for n in nodes if n.get("resource-id", "").endswith("/appTitle") and n.get("text")]
@@ -233,7 +277,7 @@ def drawer_to(label):
     """Scrolls the open drawer until the app is on screen; returns its node."""
     seen_first = None
     for _ in range(3):  # back to the top
-        swipe(W // 2, int(H * 0.3), W // 2, int(H * 0.75), 250)
+        swipe(W // 2, int(H * 0.42), W // 2, int(H * 0.85), 250)
     for _ in range(12):
         nodes, _raw = dump()
         n = find(nodes, text=label, rid="appTitle")
@@ -355,8 +399,8 @@ def main():
     swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.3), 300)
     nodes = shot("drawer_scrolled")
     check("drawer: list scrolls up", titles(nodes)[:1] != first[:1], f"{first[:1]} -> {titles(nodes)[:1]}")
-    swipe(W // 2, int(H * 0.3), W // 2, int(H * 0.7), 300)
-    swipe(W // 2, int(H * 0.3), W // 2, int(H * 0.7), 300)
+    swipe(W // 2, int(H * 0.4), W // 2, int(H * 0.85), 300)
+    swipe(W // 2, int(H * 0.4), W // 2, int(H * 0.85), 300)
     nodes, _raw = dump()
     check("drawer: list scrolls back down", titles(nodes)[:1] == first[:1])
     check("drawer: pulling down at the top keeps it open", find(nodes, rid="recyclerView"))
@@ -604,20 +648,17 @@ def main():
           str(scroll and scroll["box"]))
     if scroll and favs:
         l, t, r, b = scroll["box"]
-        cx = W // 3
-        before = [n["text"] for n in favs]
-        swipe(cx, t + int((b - t) * 0.85), cx, t + int((b - t) * 0.25), 400)
-        nodes = shot("home_favourites_scrolled")
-        after = [n["text"] for n in favourites(nodes)]
-        check("home: a long favourites list scrolls", before != after and focus() == PKG, f"{before[:2]} -> {after[:2]}")
-        check("home: scrolling the favourites does not fire a gesture", find(nodes, rid="clock") is not None)
-        favs = favourites(nodes)
+        inside = [n for n in favs if n["box"][1] >= t - 2 and n["box"][3] <= b + 2]
+        check("home: every favourite is in view, no scrolling needed", len(inside) == 4 + extra,
+              f"{len(inside)} of {4 + extra}: {[n['text'] for n in inside]}")
+        columns = sorted({n["box"][0] // 50 for n in inside})
+        print("favourite columns (x/50):", columns, flush=True)
         visible = [n for n in favs if n["box"][1] >= t and n["box"][3] <= b]
         if visible:
             name = visible[0]["text"]
             tap(visible[0])
             time.sleep(2.5)
-            check("home: a favourite in the scrolled list opens", focus() != PKG, f"{name} -> {focus()}")
+            check("home: a favourite in the long list opens", focus() != PKG, f"{name} -> {focus()}")
             home()
         nodes, _raw = dump()
         scroll = find(nodes, rid="homeAppsScroll")
@@ -696,7 +737,39 @@ def main():
         nodes = shot("personalize")
         check("personalize: opens with appearance and gestures",
               find(nodes, text="Apariencia") and find(nodes, text="Deslizar a la izquierda"))
+        check("personalize: the app list has its own options", find(nodes, text="Tamaño") and find(nodes, text="Fondo"))
         back()
+
+    # ------------------------------------------------------------ app list: size and background
+    values = personalize("Tamaño")
+    check("app list: can be set to full screen", values and "Pantalla completa" in values, str(values and values[:12]))
+    nodes = open_drawer()
+    nodes = shot("drawer_full_screen")
+    title = find(nodes, rid="drawerTitle")
+    check("app list: full screen starts at the top", title and title["box"][1] < H * 0.08, str(title and title["box"]))
+    home()
+    values = personalize("Tamaño", "Fondo")
+    check("app list: back to three quarters, on glass", values and "3/4 de pantalla" in values and "Cristal" in values,
+          str(values and values[:12]))
+    nodes = open_drawer()
+    nodes = shot("drawer_sheet_glass")
+    title = find(nodes, rid="drawerTitle")
+    check("app list: the panel leaves the top quarter free", title and H * 0.2 < title["box"][1] < H * 0.35,
+          str(title and title["box"]))
+    check("app list: the panel still lists apps", len(titles(nodes)) >= 8, str(len(titles(nodes))))
+    home()
+    values = personalize("Fondo")
+    check("app list: clear background", values and "Transparente" in values, str(values and values[:12]))
+    nodes = open_drawer()
+    nodes = shot("drawer_sheet_clear")
+    tap((W // 2, int(H * 0.12)))
+    time.sleep(1.5)
+    nodes, _raw = dump()
+    check("app list: a tap above the panel closes it", find(nodes, rid="clock") and not find(nodes, rid="recyclerView"))
+    check("app list: that tap opens nothing", focus() == PKG, focus())
+    values = personalize("Fondo")
+    check("app list: back to the dark background", values and "Oscuro" in values, str(values and values[:12]))
+
     if home_menu("Ajustes", "Settings"):
         time.sleep(2)
         nodes = shot("settings")
@@ -758,6 +831,30 @@ def main():
         time.sleep(1.2)
     nodes = shot("home_calm")
     check("home: favourites can be taken off from home", len(favourites(nodes)) == 4, str(len(favourites(nodes))))
+
+    # ------------------------------------------------------------ the launcher's own agenda
+    made = make_calendar_events()
+    # Leave home and come back so it reads the calendar again
+    open_drawer()
+    home()
+    time.sleep(3)
+    nodes = shot("home_agenda")
+    agenda = find(nodes, rid="homeAgenda")
+    check("agenda: the card is on home", agenda is not None)
+    if made:
+        check("agenda: lists the coming events", find(nodes, contains="Reunion de equipo") and find(nodes, contains="Dentista"),
+              str([n.get("text") for n in nodes if "homeAgenda" in n["anc"] and n.get("text")][:20]))
+    else:
+        print("agenda: no test calendar could be made; events not checked", flush=True)
+    check("agenda: the four favourites stay in view", len(favourites(nodes)) == 4, str(len(favourites(nodes))))
+    row = find(nodes, contains="Reunion de equipo")
+    if row:
+        tap(row)
+        time.sleep(3)
+        check("agenda: tapping an event opens it in the calendar", focus() != PKG, focus())
+        shot("agenda_event_opened")
+        home()
+        time.sleep(1.5)
 
     # The ring around the clock is the battery level and follows it live
     sh("dumpsys battery unplug; dumpsys battery set level 37")

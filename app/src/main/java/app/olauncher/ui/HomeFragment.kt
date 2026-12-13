@@ -57,7 +57,7 @@ import app.olauncher.data.Favorite
 import app.olauncher.data.Favorites
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.FragmentHomeBinding
-import app.olauncher.helper.DayEvent
+import app.olauncher.helper.AgendaEvent
 import app.olauncher.helper.HomeWidgetHost
 import app.olauncher.helper.WidgetFlow
 import app.olauncher.helper.appUsagePermissionGranted
@@ -73,7 +73,8 @@ import app.olauncher.helper.openCameraApp
 import app.olauncher.helper.openDialerApp
 import app.olauncher.helper.setWallpaperFromPhoto
 import app.olauncher.helper.showToast
-import app.olauncher.helper.todayEvents
+import app.olauncher.helper.upcomingEvents
+import app.olauncher.helper.julianDay
 import app.olauncher.listener.OnSwipeTouchListener
 import app.olauncher.listener.ViewSwipeTouchListener
 import java.text.SimpleDateFormat
@@ -81,6 +82,8 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
+import android.content.ContentUris
+import android.provider.CalendarContract
 
 class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListener {
 
@@ -100,7 +103,19 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private var shownWidgetIds: List<Int> = emptyList()
     /** Last level from the battery broadcast, so the ring and the text always agree. */
     private var batteryPercent = -1
-    private var events: List<DayEvent> = emptyList()
+    private var events: List<AgendaEvent> = emptyList()
+    /** Index into [FITS] the favourites are laid out with, and event rows on the agenda (-1: hidden). */
+    private var favFit = 0
+    private var agendaRows = -1
+    /** Measures a favourite's row at a given size, styled like the real ones. */
+    private val scratchText by lazy {
+        TextView(requireContext()).apply {
+            TextViewCompat.setTextAppearance(this, R.style.TextLarge)
+            typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
+            maxLines = 1
+            text = "Ág"
+        }
+    }
     private var eventsLoadedAt = 0L
 
     private val minuteTicker = object : BroadcastReceiver() {
@@ -108,6 +123,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             if (_binding == null) return
             if (isNightNow() != nightShown) populateHomeScreen(true)
             else showNextEvent()
+            binding.homeAgenda.refresh()
             if (System.currentTimeMillis() - eventsLoadedAt > EVENTS_REFRESH_MS) loadEvents()
         }
     }
@@ -152,7 +168,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
         defaultTextColors = binding.date.textColors
         fitSystemBars()
-        binding.root.viewTreeObserver.addOnGlobalLayoutListener(widgetRoomKeeper)
+        binding.root.viewTreeObserver.addOnGlobalLayoutListener(homeFitter)
+        initAgenda()
         initObservers()
         setHomeAlignment(prefs.homeAlignment)
         initSwipeTouchListener()
@@ -192,24 +209,145 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         super.onPause()
     }
 
-    private val widgetRoomKeeper = android.view.ViewTreeObserver.OnGlobalLayoutListener { updateWidgetRoom() }
+    private val homeFitter = android.view.ViewTreeObserver.OnGlobalLayoutListener { fitHome() }
 
     /**
-     * The widget cards get the room left above the favourites: all of it past the names when
-     * they are few, and never so much that fewer than about three favourites stay in view.
+     * Shares the column out, favourites first: every favourite stays in view, at a smaller
+     * size or in two columns when there are many. The agenda gets the room left (up to three
+     * events, then just the week strip, then nothing), and widgets never squeeze the
+     * favourites out. Runs on every layout; it only changes something when the room or
+     * the content changed, so it settles at once.
      */
-    private fun updateWidgetRoom() {
+    private fun fitHome() {
         val binding = _binding ?: return
         val column = binding.homeColumn
         val inner = column.height - column.paddingTop - column.paddingBottom
         if (inner <= 0) return
         val dateTime = if (binding.dateTimeLayout.isVisible) binding.dateTimeLayout.height else 0
         val notice = if (binding.setDefaultLauncher.isVisible) binding.setDefaultLauncher.height else 0
+        val count = homeAppViews.size
+
+        binding.homeWidgetsScroll.maxHeight = maxOf(0, inner - dateTime - notice - favouritesHeight(count, FITS.lastIndex))
+        val room = inner - dateTime - notice - binding.homeWidgetsScroll.height
+
+        val agendaWanted = agendaWanted()
+        val options = sequence {
+            if (agendaWanted) {
+                for (rows in AgendaCardView.MAX_ROWS downTo 1) for (fit in 0..1) yield(rows to fit)
+                for (rows in AgendaCardView.MAX_ROWS downTo 1) yield(rows to 2)
+                for (fit in FITS.indices) yield(0 to fit)
+            }
+            for (fit in FITS.indices) yield(-1 to fit)
+        }
+        val (rows, fit) = options.firstOrNull { (rows, fit) ->
+            val agenda = if (rows < 0) 0 else binding.homeAgenda.heightFor(rows)
+            agenda + favouritesHeight(count, fit) <= room
+        } ?: (-1 to FITS.lastIndex)
+
+        if (rows != agendaRows) {
+            agendaRows = rows
+            binding.homeAgenda.isVisible = rows >= 0
+            if (rows >= 0) binding.homeAgenda.setMaxRows(rows)
+            showNextEvent()
+        }
+        if (fit != favFit) {
+            favFit = fit
+            arrangeFavourites()
+        }
+    }
+
+    private fun agendaWanted(): Boolean =
+        prefs.ringEvents && !isNightNow() && requireContext().hasCalendarPermission()
+
+    /** Height of the favourites list laid out with [FITS] entry [fit]. */
+    private fun favouritesHeight(count: Int, fit: Int): Int {
         val apps = binding.homeAppsLayout
-        var appsContent = apps.paddingTop + apps.paddingBottom
-        for (i in 0 until apps.childCount) appsContent += apps.getChildAt(i).height
-        val reserved = minOf(appsContent, FAVOURITES_ROOM_DP.dpToPx())
-        binding.homeWidgetsScroll.maxHeight = maxOf(0, inner - dateTime - notice - reserved)
+        val frame = apps.paddingTop + apps.paddingBottom
+        if (count == 0) {
+            var content = 0
+            for (i in 0 until apps.childCount) content += apps.getChildAt(i).height
+            return frame + content
+        }
+        val option = FITS[fit]
+        val rows = (count + option.columns - 1) / option.columns
+        return frame + rows * favouriteRowHeight(option)
+    }
+
+    private fun favouriteRowHeight(option: FavouriteFit): Int {
+        scratchText.textSize = option.sp
+        val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        scratchText.measure(unspecified, unspecified)
+        return scratchText.measuredHeight + 2 * favouritePadding(option)
+    }
+
+    private fun favouritePadding(option: FavouriteFit) =
+        (resources.getDimensionPixelSize(R.dimen.home_app_padding_vertical) * option.padding).toInt()
+
+    /** Lays the favourite labels out with the current fit: one column, or two side by side. */
+    private fun arrangeFavourites() {
+        val layout = binding.homeAppsLayout
+        if (homeAppViews.isEmpty()) return
+        val option = FITS[favFit]
+        val padding = favouritePadding(option)
+        homeAppViews.forEach { view ->
+            (view.parent as? ViewGroup)?.removeView(view)
+            view.textSize = option.sp
+            view.setPadding(0, padding, 0, padding)
+        }
+        layout.removeAllViews()
+        if (option.columns == 1) {
+            homeAppViews.forEach {
+                layout.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            }
+            return
+        }
+        // Two columns, read down the first and then the second
+        val perColumn = (homeAppViews.size + 1) / 2
+        val row = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
+        homeAppViews.chunked(perColumn).forEach { chunk ->
+            val col = LinearLayout(requireContext()).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.TOP or prefs.homeAlignment
+            }
+            chunk.forEach {
+                col.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            }
+            row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = 12.dpToPx() })
+        }
+        layout.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
+
+    // ---------------------------------------------------------------- Agenda
+
+    private fun initAgenda() {
+        binding.homeAgenda.onOpen = { openCalendarApp() }
+        binding.homeAgenda.onDay = { millis ->
+            val uri = CalendarContract.CONTENT_URI.buildUpon().appendPath("time").also { ContentUris.appendId(it, millis) }.build()
+            openInCalendar(Intent(Intent.ACTION_VIEW, uri))
+        }
+        binding.homeAgenda.onEvent = { event ->
+            openInCalendar(
+                Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, event.id))
+                    .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, event.begin)
+                    .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, event.end)
+            )
+        }
+    }
+
+    /** Opens [intent] in the calendar app chosen in settings if there is one, else any; the app itself as a last resort. */
+    private fun openInCalendar(intent: Intent) {
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val chosen = prefs.calendarAppPackage
+        val tries = if (chosen.isBlank()) listOf(intent) else listOf(Intent(intent).setPackage(chosen), intent)
+        for (attempt in tries) {
+            try {
+                startActivity(attempt)
+                return
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+        openCalendarApp()
     }
 
     /** The window is edge to edge: keep the home content clear of the navigation and status bars. */
@@ -272,6 +410,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.homeInfo.setTextColor(colors)
         binding.tvScreenTime.setTextColor(colors)
         binding.homeNext.setTextColor(if (night) NIGHT_COLOR else ACCENT)
+        binding.homeAgenda.setColors(if (night) NIGHT_COLOR else ACCENT, colors.defaultColor)
         binding.dayRing.setColor(if (night) NIGHT_COLOR else ACCENT, colors.defaultColor)
         binding.homeCamera.imageTintList = colors
     }
@@ -677,16 +816,18 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val context = context?.applicationContext ?: return
         if (!prefs.ringEvents || !context.hasCalendarPermission()) {
             events = emptyList()
+            binding.homeAgenda.setEvents(emptyList())
             showNextEvent()
             return
         }
         eventsLoadedAt = System.currentTimeMillis()
         val main = Handler(Looper.getMainLooper())
         Thread {
-            val loaded = context.todayEvents()
+            val loaded = context.upcomingEvents(AGENDA_DAYS)
             main.post {
                 if (_binding == null) return@post
                 events = loaded
+                binding.homeAgenda.setEvents(loaded)
                 showNextEvent()
             }
         }.start()
@@ -695,8 +836,11 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     /** "10:30 · Team meeting" for the next event, or "Now · …" while one is on. */
     private fun showNextEvent() {
         val now = System.currentTimeMillis()
-        val next = if (isNightNow()) null else events.firstOrNull { it.end > now }
-        binding.homeNext.isVisible = next != null
+        val today = julianDay(now)
+        val next = if (isNightNow()) null
+        else events.firstOrNull { !it.allDay && it.startDay == today && it.end > now }
+        // The agenda lists it already when it shows events
+        binding.homeNext.isVisible = next != null && agendaRows <= 0
         if (next == null) return
         val title = next.title.ifBlank { "…" }
         binding.homeNext.text = if (next.begin <= now) getString(R.string.event_now, title)
@@ -779,6 +923,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 )
                 homeAppViews.add(view)
             }
+        arrangeFavourites()
         setHomeAlignment()
     }
 
@@ -1178,7 +1323,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     override fun onDestroyView() {
-        _binding?.root?.viewTreeObserver?.removeOnGlobalLayoutListener(widgetRoomKeeper)
+        _binding?.root?.viewTreeObserver?.removeOnGlobalLayoutListener(homeFitter)
         super.onDestroyView()
         homeAppViews.clear()
         shownWidgetIds = emptyList()
@@ -1192,9 +1337,19 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val ACCENT = Color.rgb(0x8A, 0xB4, 0xF8)
         val SHADOW = Color.argb(0x66, 0, 0, 0)
         const val APP_TEXT_SP = 24f
+        const val AGENDA_DAYS = 7
+
+        /** How the favourites can be laid out, from roomiest to most compact. */
+        data class FavouriteFit(val sp: Float, val padding: Float, val columns: Int)
+
+        val FITS = listOf(
+            FavouriteFit(APP_TEXT_SP, 1f, 1),
+            FavouriteFit(21f, 0.7f, 1),
+            FavouriteFit(19f, 0.5f, 1),
+            FavouriteFit(21f, 0.5f, 2),
+            FavouriteFit(18f, 0.4f, 2),
+        )
         const val NIGHT_APPS = 4
-        /** Height always kept for the favourites, about three names */
-        const val FAVOURITES_ROOM_DP = 172
         const val WIDGET_STEP_DP = 40
         const val WIDGET_MIN_DP = 80
         const val WIDGET_MAX_DP = 640

@@ -200,7 +200,7 @@
     <string name="widgets">Widgets</string>
     <string name="home_menu_title">Pantalla principal</string>
     <string name="home_menu_settings">Ajustes</string>
-    <string name="ring_events">Próximo evento del calendario</string>
+    <string name="ring_events">Agenda en inicio</string>
     <string name="all_apps">Todas las apps</string>
     <string name="apps_count">%1$d apps</string>
     <string name="calendar_permission_denied">Sin acceso al calendario, el anillo solo muestra la hora</string>
@@ -222,4 +222,17 @@
     <string name="wallpaper_cosmos">Cosmos</string>
     <string name="choose">Elegir</string>
     <string name="search_apps">Buscar…</string>
+    <string name="drawer_section">Lista de apps</string>
+    <string name="drawer_size">Tamaño</string>
+    <string name="drawer_size_sheet">3/4 de pantalla</string>
+    <string name="drawer_size_full">Pantalla completa</string>
+    <string name="drawer_background">Fondo</string>
+    <string name="drawer_background_dark">Oscuro</string>
+    <string name="drawer_background_glass">Cristal</string>
+    <string name="drawer_background_clear">Transparente</string>
+    <string name="agenda">Agenda</string>
+    <string name="agenda_nothing">Nada en los próximos 7 días</string>
+    <string name="agenda_today">Hoy</string>
+    <string name="agenda_tomorrow">Mañana</string>
+    <string name="agenda_now">Ahora</string>
 </resources><!-- Spanish -->

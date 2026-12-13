@@ -33,6 +33,8 @@ class Prefs(context: Context) {
     private val WIDGET_HEIGHT_PREFIX = "WIDGET_HEIGHT_"
     private val WIDGET_FOLDED_PREFIX = "WIDGET_FOLDED_"
     private val RING_EVENTS = "RING_EVENTS"
+    private val DRAWER_SHEET = "DRAWER_SHEET"
+    private val DRAWER_BACKGROUND = "DRAWER_BACKGROUND"
     private val RING_EVENTS_ASKED = "RING_EVENTS_ASKED"
     private val GESTURE_UP = "GESTURE_UP"
     private val GESTURE_DOWN = "GESTURE_DOWN"
@@ -249,10 +251,20 @@ class Prefs(context: Context) {
         remove(WIDGET_FOLDED_PREFIX + widgetId)
     }
 
-    /** Today's calendar events as dots on the day ring and the next one under the date. */
+    /** The agenda card on home (the week ahead and the next events), from the phone's calendars. */
     var ringEvents: Boolean
         get() = prefs.getBoolean(RING_EVENTS, true)
         set(value) = prefs.edit { putBoolean(RING_EVENTS, value) }
+
+    /** The app list rises as a panel over three quarters of the screen (true) or fills it. */
+    var drawerSheet: Boolean
+        get() = prefs.getBoolean(DRAWER_SHEET, true)
+        set(value) = prefs.edit { putBoolean(DRAWER_SHEET, value) }
+
+    /** Background of the app list: [Constants.DrawerBackground]. */
+    var drawerBackground: Int
+        get() = prefs.getInt(DRAWER_BACKGROUND, Constants.DrawerBackground.DARK)
+        set(value) = prefs.edit { putInt(DRAWER_BACKGROUND, value) }
 
     /** The calendar permission is asked for once from home; after that only from Personalize. */
     var ringEventsAsked: Boolean

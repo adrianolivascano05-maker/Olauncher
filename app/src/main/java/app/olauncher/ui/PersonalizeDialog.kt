@@ -61,6 +61,19 @@ object PersonalizeDialog {
             if (prefs.ringEvents) onRingEventsOn()
             onChanged()
         })
+        list.addView(section(context, R.string.drawer_section))
+        list.addView(row(context, R.string.drawer_size, {
+            context.getString(if (prefs.drawerSheet) R.string.drawer_size_sheet else R.string.drawer_size_full)
+        }) {
+            prefs.drawerSheet = !prefs.drawerSheet
+        })
+        list.addView(row(context, R.string.drawer_background, {
+            context.getString(drawerBackgroundLabel(prefs.drawerBackground))
+        }) {
+            val all = Constants.DrawerBackground.ALL
+            prefs.drawerBackground = all[(all.indexOf(prefs.drawerBackground) + 1) % all.size]
+        })
+
         if (onAddWidget != null) {
             list.addView(row(context, R.string.widgets, { context.getString(R.string.add_widget) }) {
                 dialog.dismiss()
@@ -101,6 +114,13 @@ object PersonalizeDialog {
         val index = options.indexOf(get())
         set(options[(index + 1) % options.size])
         onChanged()
+    }
+
+    @StringRes
+    private fun drawerBackgroundLabel(value: Int): Int = when (value) {
+        Constants.DrawerBackground.GLASS -> R.string.drawer_background_glass
+        Constants.DrawerBackground.CLEAR -> R.string.drawer_background_clear
+        else -> R.string.drawer_background_dark
     }
 
     @StringRes
