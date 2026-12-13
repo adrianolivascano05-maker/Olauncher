@@ -294,7 +294,7 @@
     <string name="agenda_calendars_all">All</string>
     <string name="agenda_calendars_some">%1$d of %2$d</string>
     <string name="agenda_calendars_none">None</string>
-    <string name="agenda_all_day">All-day events</string>
+    <string name="agenda_all_day_events">All-day events</string>
     <string name="agenda_calendars_hint">Choose which calendars show on the home agenda.</string>
     <string name="agenda_calendars_empty">Allow calendar access to choose</string>
     <string name="home_section">Home</string>

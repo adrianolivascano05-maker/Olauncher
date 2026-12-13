@@ -260,7 +260,7 @@
     <string name="agenda_calendars_all">Todos</string>
     <string name="agenda_calendars_some">%1$d de %2$d</string>
     <string name="agenda_calendars_none">Ninguno</string>
-    <string name="agenda_all_day">Eventos de todo el día</string>
+    <string name="agenda_all_day_events">Eventos de todo el día</string>
     <string name="agenda_calendars_hint">Elige qué calendarios salen en la agenda de inicio.</string>
     <string name="agenda_calendars_empty">Da acceso al calendario para elegir</string>
     <string name="home_section">Inicio</string>

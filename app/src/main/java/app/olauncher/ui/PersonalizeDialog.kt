@@ -92,7 +92,7 @@ object PersonalizeDialog {
             }
         }
         list.addView(calendarsRow)
-        list.addView(row(context, R.string.agenda_all_day, { onOff(context, prefs.agendaAllDay) }) {
+        list.addView(row(context, R.string.agenda_all_day_events, { onOff(context, prefs.agendaAllDay) }) {
             prefs.agendaAllDay = !prefs.agendaAllDay
             onChanged()
         })
