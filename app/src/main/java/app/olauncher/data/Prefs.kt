@@ -34,6 +34,7 @@ class Prefs(context: Context) {
     private val WIDGET_FOLDED_PREFIX = "WIDGET_FOLDED_"
     private val RING_EVENTS = "RING_EVENTS"
     private val DRAWER_SHEET = "DRAWER_SHEET"
+    private val ACCENT = "ACCENT"
     private val DRAWER_BACKGROUND = "DRAWER_BACKGROUND"
     private val RING_EVENTS_ASKED = "RING_EVENTS_ASKED"
     private val GESTURE_UP = "GESTURE_UP"
@@ -255,6 +256,11 @@ class Prefs(context: Context) {
     var ringEvents: Boolean
         get() = prefs.getBoolean(RING_EVENTS, true)
         set(value) = prefs.edit { putBoolean(RING_EVENTS, value) }
+
+    /** Index into [Constants.Accent] for the ring, the agenda and the highlights. */
+    var accent: Int
+        get() = prefs.getInt(ACCENT, Constants.Accent.BLUE)
+        set(value) = prefs.edit { putInt(ACCENT, value) }
 
     /** The app list rises as a panel over three quarters of the screen (true) or fills it. */
     var drawerSheet: Boolean

@@ -269,4 +269,22 @@
     <string name="agenda_today">Today</string>
     <string name="agenda_tomorrow">Tomorrow</string>
     <string name="agenda_now">Now</string>
+    <string name="accent">Accent colour</string>
+    <string name="accent_blue">Blue</string>
+    <string name="accent_green">Green</string>
+    <string name="accent_amber">Amber</string>
+    <string name="accent_rose">Rose</string>
+    <string name="accent_lilac">Lilac</string>
+    <string name="accent_white">White</string>
+    <string name="home_info_charging">charging</string>
+    <string name="home_info_charged">charged</string>
+    <string name="home_info_full_in">full in %1$s</string>
+    <string name="home_info_alarm">alarm %1$s</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_hours">%1$d h</string>
+    <string name="duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="agenda_all_day">All day</string>
+    <string name="agenda_open_day">Open in Calendar</string>
+    <string name="agenda_nothing_day">Nothing this day</string>
+    <string name="agenda_new_event">New event</string>
 </resources>

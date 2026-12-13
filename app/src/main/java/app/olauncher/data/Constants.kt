@@ -2,6 +2,29 @@ package app.olauncher.data
 
 object Constants {
 
+    /** Accent colours for the ring, the agenda and the small highlights on home, with their names. */
+    object Accent {
+        const val BLUE = 0
+        val COLORS = listOf(
+            0xFF8AB4F8.toInt(), // blue
+            0xFF81C995.toInt(), // green
+            0xFFFDD663.toInt(), // amber
+            0xFFF28B82.toInt(), // rose
+            0xFFC58AF9.toInt(), // lilac
+            0xFFE8EAED.toInt(), // white
+        )
+        val NAMES = listOf(
+            app.olauncher.R.string.accent_blue,
+            app.olauncher.R.string.accent_green,
+            app.olauncher.R.string.accent_amber,
+            app.olauncher.R.string.accent_rose,
+            app.olauncher.R.string.accent_lilac,
+            app.olauncher.R.string.accent_white,
+        )
+
+        fun color(index: Int): Int = COLORS[index.coerceIn(0, COLORS.lastIndex)]
+    }
+
     /** Background of the app list */
     object DrawerBackground {
         const val DARK = 0

@@ -26,8 +26,12 @@ import java.util.Locale
 /**
  * The launcher's own agenda, in place of the Calendar widget: a strip with today and the
  * next six days (a dot under each day that has something), then the next few events.
- * Every size is fixed, so [heightFor] knows the card's height for a number of event rows
- * without measuring, and the home screen can give the favourites priority.
+ *
+ * Tapping a day unfolds the card in place with everything on that day, and a way to add an
+ * event or open the day in Calendar; tapping it again folds it. A long press on a day starts
+ * a new event on it. Folded, every size is fixed, so [heightFor] knows the card's height for
+ * a number of event rows without measuring, and the home screen can give the favourites
+ * priority; unfolded, the home screen lends it the favourites' room ([setUnfoldedRoom]).
  */
 class AgendaCardView @JvmOverloads constructor(
     context: Context,
@@ -37,18 +41,29 @@ class AgendaCardView @JvmOverloads constructor(
     var onDay: ((Long) -> Unit)? = null
     var onEvent: ((AgendaEvent) -> Unit)? = null
     var onOpen: (() -> Unit)? = null
+    var onNewEvent: ((Long) -> Unit)? = null
+    var onUnfoldChanged: ((Boolean) -> Unit)? = null
 
     private val density = resources.displayMetrics.density
     private fun dp(v: Int) = (v * density).toInt()
 
     private val strip = LinearLayout(context).apply { orientation = HORIZONTAL }
     private val rows = LinearLayout(context).apply { orientation = VERTICAL }
+    private val rowsScroll = MaxHeightScrollView(context).apply {
+        isVerticalScrollBarEnabled = false
+        overScrollMode = OVER_SCROLL_NEVER
+        addView(rows, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+    }
 
     private var events: List<AgendaEvent> = emptyList()
     private var maxRows = MAX_ROWS
     private var accent = Color.rgb(0x8A, 0xB4, 0xF8)
     private var ink = Color.WHITE
     private var shownDay = -1
+
+    /** The day unfolded, as a Julian day number, or null while folded. */
+    private var openDay: Int? = null
+    val unfolded: Boolean get() = openDay != null
 
     init {
         orientation = VERTICAL
@@ -59,8 +74,8 @@ class AgendaCardView @JvmOverloads constructor(
             setStroke(dp(1).coerceAtLeast(1), Color.argb(0x1A, 0xFF, 0xFF, 0xFF))
         }
         addView(strip, LayoutParams(LayoutParams.MATCH_PARENT, dp(STRIP_DP)))
-        addView(rows, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(GAP_DP) })
-        setOnClickListener { press(it); onOpen?.invoke() }
+        addView(rowsScroll, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(GAP_DP) })
+        setOnClickListener { press(it); if (unfolded) fold() else onOpen?.invoke() }
         contentDescription = context.getString(R.string.agenda)
         rebuild()
     }
@@ -87,15 +102,38 @@ class AgendaCardView @JvmOverloads constructor(
         rebuild()
     }
 
-    /** How many event rows to show (0 leaves only the strip). */
+    /** How many event rows to show while folded (0 leaves only the strip). */
     fun setMaxRows(count: Int) {
         val clamped = count.coerceIn(0, MAX_ROWS)
         if (clamped == maxRows) return
         maxRows = clamped
-        rebuild()
+        if (!unfolded) rebuild()
     }
 
-    /** The card's full height, margins included, with at most [rowCount] event rows. */
+    /** Height the unfolded list may take before it scrolls. */
+    fun setUnfoldedRoom(px: Int) {
+        rowsScroll.maxHeight = if (unfolded) maxOf(px, dp(ROW_DP)) else MaxHeightScrollView.NO_LIMIT
+    }
+
+    /** Folds the card back to the next few events. */
+    fun fold() {
+        if (!unfolded) return
+        openDay = null
+        rowsScroll.maxHeight = MaxHeightScrollView.NO_LIMIT
+        rowsScroll.scrollTo(0, 0)
+        rebuild()
+        onUnfoldChanged?.invoke(false)
+    }
+
+    private fun unfold(day: Int) {
+        val was = unfolded
+        openDay = day
+        rowsScroll.scrollTo(0, 0)
+        rebuild()
+        if (!was) onUnfoldChanged?.invoke(true)
+    }
+
+    /** The card's full height, margins included, folded with at most [rowCount] event rows. */
     fun heightFor(rowCount: Int): Int {
         val shown = shownRows(rowCount.coerceIn(0, MAX_ROWS))
         val lp = layoutParams as? MarginLayoutParams
@@ -119,13 +157,25 @@ class AgendaCardView @JvmOverloads constructor(
     private fun rebuild() {
         val now = System.currentTimeMillis()
         val today = julianDay(now)
+        // A new day folds the card: the day it showed has moved along the strip
+        if (openDay != null && shownDay != today) {
+            openDay = null
+            rowsScroll.maxHeight = MaxHeightScrollView.NO_LIMIT
+            post { onUnfoldChanged?.invoke(false) }
+        }
         shownDay = today
         buildStrip(today)
 
         rows.removeAllViews()
+        val day = openDay
+        if (day != null) {
+            buildDay(day, today, now)
+            rowsScroll.visibility = View.VISIBLE
+            return
+        }
         val list = upcoming()
         val count = shownRows(maxRows)
-        rows.visibility = if (count > 0) View.VISIBLE else View.GONE
+        rowsScroll.visibility = if (count > 0) View.VISIBLE else View.GONE
         if (count == 0) return
         if (list.isEmpty()) {
             rows.addView(row(null, context.getString(R.string.agenda_nothing), "", faded = true))
@@ -136,6 +186,44 @@ class AgendaCardView @JvmOverloads constructor(
         }
     }
 
+    /** Everything on [day], then a row to add an event or open the day in Calendar. */
+    private fun buildDay(day: Int, today: Int, now: Long) {
+        val dayEvents = events.filter { day in it.startDay..it.endDay }
+            .sortedWith(compareBy({ !it.allDay }, { it.begin }))
+        if (dayEvents.isEmpty()) {
+            rows.addView(row(null, context.getString(R.string.agenda_nothing_day), "", faded = true))
+        }
+        dayEvents.forEach { event ->
+            val label = when {
+                event.allDay -> context.getString(R.string.agenda_all_day)
+                day == today && event.begin <= now && event.end > now -> context.getString(R.string.agenda_now)
+                else -> DateFormat.getTimeFormat(context).format(Date(event.begin))
+            }
+            val past = !event.allDay && event.end <= now
+            rows.addView(row(event, label, event.title.ifBlank { "…" }, faded = past))
+        }
+        val start = dayStartMillis(day)
+        rows.addView(LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(action("＋ " + context.getString(R.string.agenda_new_event)) { onNewEvent?.invoke(start) },
+                LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
+            addView(action(context.getString(R.string.agenda_open_day) + "  ›") { onDay?.invoke(start) }.apply {
+                gravity = Gravity.CENTER_VERTICAL or Gravity.END
+            }, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
+        }, LayoutParams(LayoutParams.MATCH_PARENT, dp(ROW_DP + 6)))
+    }
+
+    private fun action(text: String, onTap: () -> Unit) = TextView(context).apply {
+        this.text = text
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        setTextColor(accent)
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(6), 0, dp(6), 0)
+        background = ripple()
+        setOnClickListener { press(it); onTap() }
+    }
+
     private fun buildStrip(today: Int) {
         strip.removeAllViews()
         val letter = SimpleDateFormat("EEEEE", Locale.getDefault())
@@ -143,19 +231,29 @@ class AgendaCardView @JvmOverloads constructor(
         for (i in 0 until 7) {
             val day = today + i
             val start = dayStartMillis(day)
+            val open = day == openDay
             val cell = LinearLayout(context).apply {
                 orientation = VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
                 isClickable = true
+                isLongClickable = true
                 background = ripple()
                 contentDescription = DateFormat.format("EEEE d", Date(start))
-                setOnClickListener { press(it); onDay?.invoke(start) }
+                setOnClickListener {
+                    press(it)
+                    if (openDay == day) fold() else unfold(day)
+                }
+                setOnLongClickListener {
+                    it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    onNewEvent?.invoke(start)
+                    true
+                }
             }
             cell.addView(TextView(context).apply {
                 text = letter.format(Date(start)).uppercase(Locale.getDefault())
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
-                setTextColor(ink)
-                alpha = 0.6f
+                setTextColor(if (open) accent else ink)
+                alpha = if (open) 1f else 0.6f
                 gravity = Gravity.CENTER
                 includeFontPadding = false
             }, LayoutParams(LayoutParams.WRAP_CONTENT, dp(14)))
@@ -165,15 +263,28 @@ class AgendaCardView @JvmOverloads constructor(
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                     gravity = Gravity.CENTER
                     includeFontPadding = false
-                    if (i == 0) {
-                        setTextColor(Color.rgb(0x20, 0x21, 0x24))
-                        typeface = Typeface.DEFAULT_BOLD
-                        background = GradientDrawable().apply {
-                            shape = GradientDrawable.OVAL
-                            setColor(accent)
+                    when {
+                        i == 0 -> {
+                            setTextColor(Color.rgb(0x20, 0x21, 0x24))
+                            typeface = Typeface.DEFAULT_BOLD
+                            background = GradientDrawable().apply {
+                                shape = GradientDrawable.OVAL
+                                setColor(accent)
+                                if (open) setStroke(dp(2), ink)
+                            }
                         }
-                    } else {
-                        setTextColor(ink)
+
+                        open -> {
+                            setTextColor(accent)
+                            typeface = Typeface.DEFAULT_BOLD
+                            background = GradientDrawable().apply {
+                                shape = GradientDrawable.OVAL
+                                setColor(Color.TRANSPARENT)
+                                setStroke(dp(2), accent)
+                            }
+                        }
+
+                        else -> setTextColor(ink)
                     }
                 }, FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
             }, LayoutParams(LayoutParams.WRAP_CONTENT, dp(28)))
@@ -200,13 +311,14 @@ class AgendaCardView @JvmOverloads constructor(
             } else {
                 setOnClickListener { press(it); onOpen?.invoke() }
             }
+            val empty = event == null
             addView(TextView(context).apply {
                 text = whenText
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                setTextColor(if (faded) ink else accent)
+                setTextColor(if (empty) ink else accent)
                 alpha = if (faded) 0.6f else 1f
                 maxLines = 1
-                minWidth = dp(if (faded) 0 else 52)
+                minWidth = dp(if (empty) 0 else 52)
                 setPadding(0, 0, dp(10), 0)
                 importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
             }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
@@ -214,6 +326,7 @@ class AgendaCardView @JvmOverloads constructor(
                 text = title
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 setTextColor(ink)
+                alpha = if (faded && !empty) 0.6f else 1f
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
                 importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO

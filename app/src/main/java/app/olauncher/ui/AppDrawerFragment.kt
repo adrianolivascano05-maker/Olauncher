@@ -26,7 +26,6 @@ import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import androidx.recyclerview.widget.RecyclerView.Recycler
 import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppModel
@@ -51,11 +50,10 @@ import java.text.Normalizer
 import kotlin.math.abs
 import android.content.res.Configuration
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.InsetDrawable
-import android.graphics.drawable.LayerDrawable
 import androidx.core.graphics.ColorUtils
+import android.view.VelocityTracker
+import android.view.animation.OvershootInterpolator
+import androidx.recyclerview.widget.DefaultItemAnimator
 
 class AppDrawerFragment : BaseFragment() {
 
@@ -65,6 +63,15 @@ class AppDrawerFragment : BaseFragment() {
     private var searchTextView: TextView? = null
     private var cachedIsCjkKeyboard: Boolean? = null
     private var blurAnimator: ValueAnimator? = null
+
+    /** The background, and where the panel starts: it follows the finger when pulled down. */
+    private var sheetBackground: SheetBackground? = null
+    private var sheetTop = 0
+    private var dragStartY = 0f
+    private var dragging = false
+    private var velocity: VelocityTracker? = null
+    private var settle: ValueAnimator? = null
+    private var leaving = false
 
     private var flag = Constants.FLAG_LAUNCH_APP
     private var canRename = false
@@ -213,23 +220,11 @@ class AppDrawerFragment : BaseFragment() {
             appLongClickListener = { showAppMenu(it) },
         )
 
-        linearLayoutManager = object : LinearLayoutManager(requireContext()) {
-            override fun scrollVerticallyBy(
-                dx: Int,
-                recycler: Recycler,
-                state: RecyclerView.State,
-            ): Int {
-                val scrollRange = super.scrollVerticallyBy(dx, recycler, state)
-                val overScroll = dx - scrollRange
-                // Pulling down at the top closes a drawer that came up from below; one that slid in
-                // from the side leaves the way it came, with a swipe to the right
-                if (!openedSideways && overScroll < -10 && binding.recyclerView.scrollState == RecyclerView.SCROLL_STATE_DRAGGING)
-                    checkMessageAndExit()
-                return scrollRange
-            }
-        }
+        linearLayoutManager = LinearLayoutManager(requireContext())
 
         binding.recyclerView.layoutManager = linearLayoutManager
+        // Pulling down at the top of the list takes the panel down with the finger
+        binding.recyclerView.addOnItemTouchListener(pullDownToClose())
         binding.recyclerView.addOnItemTouchListener(swipeRightToClose())
         binding.recyclerView.adapter = adapter
         binding.recyclerView.addOnScrollListener(getRecyclerViewOnScrollListener())
@@ -237,8 +232,7 @@ class AppDrawerFragment : BaseFragment() {
         if (requireContext().isEinkDisplay())
             binding.recyclerView.overScrollMode = View.OVER_SCROLL_NEVER
         else if (requireContext().isSystemAnimationsDisabled().not())
-            binding.recyclerView.layoutAnimation =
-                AnimationUtils.loadLayoutAnimation(requireContext(), R.anim.layout_anim_from_bottom)
+            cascadeIn()
     }
 
     private fun showAppInfo(appModel: AppModel) {
@@ -454,6 +448,156 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     /**
+     * The rows come in one after another as the list opens. The list is filtered off the main
+     * thread, so it can arrive after the first frame: the cascade starts with the first rows.
+     * After that, searching animates rows in and out instead of swapping them at once.
+     */
+    private fun cascadeIn() {
+        val list = binding.recyclerView
+        list.layoutAnimation = AnimationUtils.loadLayoutAnimation(requireContext(), R.anim.layout_anim_from_bottom)
+        adapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
+            private var done = false
+
+            private fun arrived() {
+                if (done || adapter.itemCount == 0) return
+                done = true
+                list.scheduleLayoutAnimation()
+                list.postDelayed({
+                    if (_binding == null) return@postDelayed
+                    list.itemAnimator = DefaultItemAnimator().apply {
+                        addDuration = 140
+                        removeDuration = 140
+                        moveDuration = 160
+                        supportsChangeAnimations = false
+                    }
+                }, CASCADE_SETTLE_MS)
+            }
+
+            override fun onChanged() = arrived()
+            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) = arrived()
+        })
+        if (adapter.itemCount > 0) list.scheduleLayoutAnimation()
+    }
+
+    /**
+     * At the top of the list, a downward drag is the panel's: it follows the finger, and the
+     * list does not scroll or open the row it started on.
+     */
+    private fun pullDownToClose(): RecyclerView.OnItemTouchListener {
+        val slop = ViewConfiguration.get(requireContext()).scaledTouchSlop
+        return object : RecyclerView.OnItemTouchListener {
+            private var downX = 0f
+            private var downY = 0f
+            private var atTop = false
+
+            override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        downX = e.rawX
+                        downY = e.rawY
+                        atTop = !rv.canScrollVertically(-1)
+                        if (settle?.isRunning == true) {
+                            // Caught mid-way back up: hold it from here
+                            beginDrag(e)
+                            return true
+                        }
+                    }
+
+                    MotionEvent.ACTION_MOVE -> {
+                        val dy = e.rawY - downY
+                        if (atTop && !leaving && dy > slop && dy > abs(e.rawX - downX) * 1.2f) {
+                            beginDrag(e)
+                            return true
+                        }
+                    }
+                }
+                return false
+            }
+
+            override fun onTouchEvent(rv: RecyclerView, e: MotionEvent) {
+                dragTo(e)
+            }
+
+            override fun onRequestDisallowInterceptTouchEvent(disallowIntercept: Boolean) = Unit
+        }
+    }
+
+    private fun beginDrag(e: MotionEvent) {
+        settle?.cancel()
+        dragging = true
+        dragStartY = e.rawY - (sheetBackground?.offset ?: 0f)
+        velocity?.recycle()
+        velocity = VelocityTracker.obtain()
+        track(e)
+        binding.search.hideKeyboard()
+    }
+
+    private fun track(e: MotionEvent) {
+        val copy = MotionEvent.obtain(e)
+        copy.setLocation(e.rawX, e.rawY)
+        velocity?.addMovement(copy)
+        copy.recycle()
+    }
+
+    /** Moves the panel with the finger; on release it goes away or springs back. */
+    private fun dragTo(e: MotionEvent) {
+        if (!dragging || _binding == null) return
+        when (e.actionMasked) {
+            MotionEvent.ACTION_MOVE -> {
+                track(e)
+                setSheetOffset((e.rawY - dragStartY).coerceAtLeast(0f))
+            }
+
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                track(e)
+                velocity?.computeCurrentVelocity(1000)
+                val speed = velocity?.yVelocity ?: 0f
+                velocity?.recycle()
+                velocity = null
+                dragging = false
+                val offset = sheetBackground?.offset ?: 0f
+                val height = (binding.root.height - sheetTop).coerceAtLeast(1)
+                val flungDown = speed > FLING_DP_PER_S * resources.displayMetrics.density
+                val flungUp = speed < -FLING_DP_PER_S * resources.displayMetrics.density
+                val close = e.actionMasked == MotionEvent.ACTION_UP &&
+                    !flungUp && (flungDown || offset > height * CLOSE_FRACTION)
+                if (close) slideAway(offset, height) else springBack(offset)
+            }
+        }
+    }
+
+    private fun setSheetOffset(offset: Float) {
+        val binding = _binding ?: return
+        sheetBackground?.offset = offset
+        for (i in 0 until binding.root.childCount) binding.root.getChildAt(i).translationY = offset
+    }
+
+    private fun springBack(from: Float) {
+        if (from == 0f) return
+        settle = ValueAnimator.ofFloat(from, 0f).apply {
+            duration = SPRING_MS
+            interpolator = OvershootInterpolator(0.8f)
+            addUpdateListener { setSheetOffset(it.animatedValue as Float) }
+            start()
+        }
+    }
+
+    private fun slideAway(from: Float, height: Int) {
+        leaving = true
+        settle = ValueAnimator.ofFloat(from, height.toFloat() + 24.dpToPx()).apply {
+            duration = (SLIDE_MS * (1f - from / height).coerceIn(0.4f, 1f)).toLong()
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { setSheetOffset(it.animatedValue as Float) }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    if (_binding != null) checkMessageAndExit()
+                }
+            })
+            start()
+        }
+    }
+
+    /**
      * A swipe to the right anywhere on the list closes the drawer, the way it came in. A sideways
      * drag is taken away from the row under the finger, so it never also opens that app.
      */
@@ -600,33 +744,49 @@ class AppDrawerFragment : BaseFragment() {
         }
         val panelColor = ColorUtils.setAlphaComponent(base, panelAlpha)
         val top = if (sheet) (metrics.heightPixels * SHEET_TOP_FRACTION).toInt() else 0
-        val radius = 28f * metrics.density
-        val panel = GradientDrawable().apply {
-            setColor(panelColor)
-            if (sheet) cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
-        }
-        binding.root.background = if (!sheet) panel else {
-            val handleWidth = 36.dpToPx()
-            val handle = GradientDrawable().apply {
-                cornerRadius = 2f * metrics.density
-                setColor(ColorUtils.setAlphaComponent(if (night) Color.WHITE else Color.BLACK, 0x55))
-            }
-            val side = (metrics.widthPixels - handleWidth) / 2
-            LayerDrawable(arrayOf(ColorDrawable(Color.argb(veilAlpha, 0, 0, 0)), InsetDrawable(panel, 0, top, 0, 0), handle)).apply {
-                // A small grab handle at the top of the panel
-                setLayerInset(2, side, top + 10.dpToPx(), side, 0)
-                setLayerGravity(2, android.view.Gravity.TOP)
-                setLayerHeight(2, 4.dpToPx())
-            }
-        }
+        sheetTop = top
+        sheetBackground = SheetBackground(
+            top = top,
+            radius = 28f * metrics.density,
+            panelColor = panelColor,
+            veilColor = Color.argb(veilAlpha, 0, 0, 0),
+            handleColor = ColorUtils.setAlphaComponent(if (night) Color.WHITE else Color.BLACK, 0x55),
+            handleWidth = 36f * metrics.density,
+            handleHeight = 4f * metrics.density,
+            handleGap = 10f * metrics.density,
+        )
+        binding.root.background = sheetBackground
         binding.root.updatePadding(top = top)
-        if (sheet) {
-            // The strip above the panel is empty: a tap there puts the list away
-            binding.root.setOnTouchListener { _, event ->
-                if (event.y >= top) return@setOnTouchListener false
-                if (event.actionMasked == MotionEvent.ACTION_UP) closeDrawer()
-                true
+        // A tap above the panel puts the list away; a drag down from the title or the handle
+        // takes the panel down with the finger
+        val slop = ViewConfiguration.get(context).scaledTouchSlop
+        var downX = 0f
+        var downY = 0f
+        var above = false
+        binding.root.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.rawX
+                    downY = event.rawY
+                    above = event.y < top + (sheetBackground?.offset ?: 0f)
+                    if (!above && settle?.isRunning == true) beginDrag(event)
+                }
+
+                MotionEvent.ACTION_MOVE -> {
+                    val dy = event.rawY - downY
+                    if (!dragging && !above && !leaving && dy > slop && dy > abs(event.rawX - downX) * 1.2f)
+                        beginDrag(event)
+                    dragTo(event)
+                }
+
+                MotionEvent.ACTION_UP -> {
+                    if (dragging) dragTo(event)
+                    else if (above && abs(event.rawY - downY) < slop * 2) closeDrawer()
+                }
+
+                MotionEvent.ACTION_CANCEL -> dragTo(event)
             }
+            true
         }
     }
 
@@ -671,6 +831,10 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     override fun onDestroyView() {
+        settle?.cancel()
+        velocity?.recycle()
+        velocity = null
+        sheetBackground = null
         super.onDestroyView()
         searchTextView = null
         _binding = null
@@ -682,5 +846,11 @@ class AppDrawerFragment : BaseFragment() {
         private const val RENAME_DELAY_MS = 320L
         /** Share of the screen left above the panel */
         private const val SHEET_TOP_FRACTION = 0.25f
+        /** Pulled down past this share of the panel, it goes away on release */
+        private const val CLOSE_FRACTION = 0.28f
+        private const val FLING_DP_PER_S = 900
+        private const val SPRING_MS = 320L
+        private const val SLIDE_MS = 240L
+        private const val CASCADE_SETTLE_MS = 700L
     }
 }

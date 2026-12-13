@@ -23,7 +23,9 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.animation.DecelerateInterpolator
@@ -42,6 +44,7 @@ import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.activity.OnBackPressedCallback
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.core.widget.TextViewCompat
@@ -103,6 +106,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private var shownWidgetIds: List<Int> = emptyList()
     /** Last level from the battery broadcast, so the ring and the text always agree. */
     private var batteryPercent = -1
+    private var batteryCharging = false
     private var events: List<AgendaEvent> = emptyList()
     /** Index into [FITS] the favourites are laid out with, and event rows on the agenda (-1: hidden). */
     private var favFit = 0
@@ -124,6 +128,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             if (isNightNow() != nightShown) populateHomeScreen(true)
             else showNextEvent()
             binding.homeAgenda.refresh()
+            binding.homeInfo.text = homeInfoText()
             if (System.currentTimeMillis() - eventsLoadedAt > EVENTS_REFRESH_MS) loadEvents()
         }
     }
@@ -196,6 +201,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     override fun onPause() {
+        _binding?.homeAgenda?.fold()
         try {
             requireContext().unregisterReceiver(minuteTicker)
         } catch (e: IllegalArgumentException) {
@@ -210,6 +216,13 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private val homeFitter = android.view.ViewTreeObserver.OnGlobalLayoutListener { fitHome() }
+
+    /** Back folds the agenda while a day is unfolded. */
+    private val agendaBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            _binding?.homeAgenda?.fold()
+        }
+    }
 
     /**
      * Shares the column out, favourites first: every favourite stays in view, at a smaller
@@ -226,6 +239,17 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val dateTime = if (binding.dateTimeLayout.isVisible) binding.dateTimeLayout.height else 0
         val notice = if (binding.setDefaultLauncher.isVisible) binding.setDefaultLauncher.height else 0
         val count = homeAppViews.size
+
+        val agendaCard = binding.homeAgenda
+        if (agendaCard.unfolded) {
+            if (!agendaWanted() || !agendaCard.isVisible) {
+                agendaCard.fold()
+                return
+            }
+            // Unfolded, the day takes the room the widgets and favourites leave it
+            agendaCard.setUnfoldedRoom(inner - dateTime - notice - agendaCard.heightFor(0) - 12.dpToPx())
+            return
+        }
 
         binding.homeWidgetsScroll.maxHeight = maxOf(0, inner - dateTime - notice - favouritesHeight(count, FITS.lastIndex))
         val room = inner - dateTime - notice - binding.homeWidgetsScroll.height
@@ -303,10 +327,14 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
         // Two columns, read down the first and then the second
         val perColumn = (homeAppViews.size + 1) / 2
-        val row = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
+        val row = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            clipChildren = false
+        }
         homeAppViews.chunked(perColumn).forEach { chunk ->
             val col = LinearLayout(requireContext()).apply {
                 orientation = LinearLayout.VERTICAL
+                clipChildren = false
                 gravity = Gravity.TOP or prefs.homeAlignment
             }
             chunk.forEach {
@@ -320,7 +348,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     // ---------------------------------------------------------------- Agenda
 
     private fun initAgenda() {
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, agendaBack)
         binding.homeAgenda.onOpen = { openCalendarApp() }
+        binding.homeAgenda.onNewEvent = { dayStart -> openInCalendar(newEventIntent(dayStart)) }
+        binding.homeAgenda.onUnfoldChanged = { unfolded -> showAgendaUnfolded(unfolded) }
         binding.homeAgenda.onDay = { millis ->
             val uri = CalendarContract.CONTENT_URI.buildUpon().appendPath("time").also { ContentUris.appendId(it, millis) }.build()
             openInCalendar(Intent(Intent.ACTION_VIEW, uri))
@@ -332,6 +363,41 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                     .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, event.end)
             )
         }
+    }
+
+    /** While a day is unfolded the widgets and favourites step aside; they come back as it folds. */
+    private fun showAgendaUnfolded(unfolded: Boolean) {
+        val binding = _binding ?: return
+        agendaBack.isEnabled = unfolded
+        if (isResumed) {
+            // The card grows and shrinks as a whole; its rows are rebuilt and would only flicker
+            TransitionManager.beginDelayedTransition(
+                binding.homeColumn, homeTransition(280).apply { excludeChildren(binding.homeAgenda, true) }
+            )
+        }
+        binding.homeWidgetsScroll.isVisible = !unfolded
+        binding.homeAppsScroll.isVisible = !unfolded
+        if (unfolded) binding.homeAgenda.setUnfoldedRoom(binding.homeAppsScroll.height + binding.homeWidgetsScroll.height)
+    }
+
+    /** A new event on [dayStart]: at the next full hour today, at 9:00 on other days, an hour long. */
+    private fun newEventIntent(dayStart: Long): Intent {
+        val now = Calendar.getInstance()
+        val begin = Calendar.getInstance().apply { timeInMillis = dayStart }
+        if (julianDay(dayStart) == julianDay(now.timeInMillis)) {
+            begin.timeInMillis = now.timeInMillis
+            begin.add(Calendar.HOUR_OF_DAY, 1)
+            begin.set(Calendar.MINUTE, 0)
+        } else {
+            begin.set(Calendar.HOUR_OF_DAY, 9)
+            begin.set(Calendar.MINUTE, 0)
+        }
+        begin.set(Calendar.SECOND, 0)
+        begin.set(Calendar.MILLISECOND, 0)
+        val start = begin.timeInMillis
+        return Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
+            .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
+            .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, start + HOUR_MS)
     }
 
     /** Opens [intent] in the calendar app chosen in settings if there is one, else any; the app itself as a last resort. */
@@ -409,9 +475,11 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.date.setTextColor(colors)
         binding.homeInfo.setTextColor(colors)
         binding.tvScreenTime.setTextColor(colors)
-        binding.homeNext.setTextColor(if (night) NIGHT_COLOR else ACCENT)
-        binding.homeAgenda.setColors(if (night) NIGHT_COLOR else ACCENT, colors.defaultColor)
-        binding.dayRing.setColor(if (night) NIGHT_COLOR else ACCENT, colors.defaultColor)
+        val accent = if (night) NIGHT_COLOR else Constants.Accent.color(prefs.accent)
+        binding.homeNext.setTextColor(accent)
+        binding.homeAgenda.setColors(accent, colors.defaultColor)
+        binding.dayRing.setColor(accent, colors.defaultColor)
+        binding.setDefaultLauncher.setTextColor(Constants.Accent.color(prefs.accent))
         binding.homeCamera.imageTintList = colors
     }
 
@@ -777,28 +845,46 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         // On a charger (cable, USB, wireless) counts as charging, whatever the status says
         val charging = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
         batteryPercent = percent
+        batteryCharging = charging
         binding.dayRing.setBattery(percent, charging)
     }
 
-    /** Battery and the next alarm if it rings within a day, or the night-mode notice. */
+    /**
+     * Battery (and, on the charger, how long until it is full), then the next alarm if it rings
+     * within a day; or the night-mode notice.
+     */
     private fun homeInfoText(): String {
         val context = requireContext()
         if (isNightNow()) return getString(R.string.home_info_night)
+        val manager = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
         val battery = batteryPercent.takeIf { it >= 0 }
-            ?: (context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager)
-                .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            ?: manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        if (battery <= 0) return ""
+        val parts = mutableListOf(getString(R.string.home_info_battery, battery))
+        if (batteryCharging) parts.add(chargeText(manager, battery))
         val next = (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).nextAlarmClock
-        val inADay = next != null && next.triggerTime - System.currentTimeMillis() < 24 * 60 * 60 * 1000L
-        return when {
-            battery <= 0 -> ""
-            inADay -> getString(
-                R.string.home_info_battery_alarm,
-                battery,
-                android.text.format.DateFormat.getTimeFormat(context).format(Date(next!!.triggerTime))
+        if (next != null && next.triggerTime - System.currentTimeMillis() < 24 * 60 * 60 * 1000L)
+            parts.add(
+                getString(
+                    R.string.home_info_alarm,
+                    android.text.format.DateFormat.getTimeFormat(context).format(Date(next.triggerTime))
+                )
             )
+        return parts.joinToString(" · ")
+    }
 
-            else -> getString(R.string.home_info_battery, battery)
+    /** "llena en 35 min" when Android knows, else "cargando"; "cargada" at 100 %. */
+    private fun chargeText(manager: BatteryManager, battery: Int): String {
+        if (battery >= 100) return getString(R.string.home_info_charged)
+        val remaining = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) manager.computeChargeTimeRemaining() else -1L
+        if (remaining <= 0) return getString(R.string.home_info_charging)
+        val minutes = ((remaining + 59_999) / 60_000).toInt().coerceAtLeast(1)
+        val duration = when {
+            minutes < 60 -> getString(R.string.duration_minutes, minutes)
+            minutes % 60 == 0 -> getString(R.string.duration_hours, minutes / 60)
+            else -> getString(R.string.duration_hours_minutes, minutes / 60, minutes % 60)
         }
+        return getString(R.string.home_info_full_in, duration)
     }
 
     /** Asks for calendar access once, so the next event can show under the date. */
@@ -916,7 +1002,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                     setOnClickListener(this@HomeFragment)
                     setOnLongClickListener(this@HomeFragment)
                 }
-                view.setOnTouchListener(getViewSwipeTouchListener(context, view))
+                view.setOnTouchListener(favouriteTouchListener(context, view))
                 layout.addView(
                     view,
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -950,9 +1036,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         else launchApp(favorite.label, favorite.packageName, favorite.activityClassName, favorite.user)
     }
 
-    private fun showFavoriteMenu(view: View, index: Int) {
+    private fun showFavoriteMenu(view: View, index: Int, haptic: Boolean = true) {
         val favorite = favorites.getOrNull(index) ?: return
-        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        if (haptic) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         val actions = mutableListOf<MenuAction>()
         if (index > 0) actions.add(MenuAction(getString(R.string.move_up)) { moveFavorite(index, -1) })
         if (index < favorites.size - 1) actions.add(MenuAction(getString(R.string.move_down)) { moveFavorite(index, 1) })
@@ -1283,12 +1369,21 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
             override fun onClick() {
                 super.onClick()
+                // A tap on empty home folds the agenda first
+                if (_binding?.homeAgenda?.unfolded == true) {
+                    binding.homeAgenda.fold()
+                    return
+                }
                 viewModel.checkForMessages.call()
             }
         }
     }
 
-    private fun getViewSwipeTouchListener(context: Context, view: View): View.OnTouchListener {
+    private fun getViewSwipeTouchListener(
+        context: Context,
+        view: View,
+        onLong: (View) -> Unit = { textOnLongClick(it) },
+    ): View.OnTouchListener {
         return object : ViewSwipeTouchListener(context, view) {
             override fun onSwipeLeft() {
                 super.onSwipeLeft()
@@ -1312,7 +1407,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
             override fun onLongClick(view: View) {
                 super.onLongClick(view)
-                textOnLongClick(view)
+                onLong(view)
             }
 
             override fun onClick(view: View) {
@@ -1320,6 +1415,182 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 textOnClick(view)
             }
         }
+    }
+
+    // ---------------------------------------------------------------- Favourites: lift and drag
+
+    private var liftedView: View? = null
+    private var favDragging = false
+    private var favFingerDown = false
+    private var favLastX = 0f
+    private var favLastY = 0f
+    private var favStartX = 0f
+    private var favStartY = 0f
+    private var favFrom = 0
+    private var favTarget = 0
+    private var favTwoColumns = false
+    private var favSlots: List<android.graphics.Point> = emptyList()
+
+    /**
+     * A favourite answers a long press by lifting under the finger. Let go and its menu opens;
+     * move it and it follows the finger while the others make room, and it is dropped where
+     * it is let go.
+     */
+    private fun favouriteTouchListener(context: Context, view: View): View.OnTouchListener {
+        val gestures = getViewSwipeTouchListener(context, view) { liftFavourite(it) }
+        return View.OnTouchListener { v, e ->
+            favLastX = e.rawX
+            favLastY = e.rawY
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> favFingerDown = true
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> favFingerDown = false
+            }
+            if (liftedView !== v) return@OnTouchListener gestures.onTouch(v, e)
+            when (e.actionMasked) {
+                MotionEvent.ACTION_MOVE -> {
+                    if (!favDragging && kotlin.math.hypot(e.rawX - favStartX, e.rawY - favStartY) > favSlop())
+                        startFavouriteDrag(v)
+                    if (favDragging) moveFavourite(v, e)
+                }
+
+                MotionEvent.ACTION_UP -> {
+                    // The gesture detector would otherwise still wait for this touch to end
+                    val cancel = MotionEvent.obtain(e).apply { action = MotionEvent.ACTION_CANCEL }
+                    gestures.onTouch(v, cancel)
+                    cancel.recycle()
+                    if (favDragging) dropFavourite(v, cancel = false)
+                    else {
+                        settleFavourite(v)
+                        (v.tag as? Int)?.let { showFavoriteMenu(v, it, haptic = false) }
+                    }
+                }
+
+                MotionEvent.ACTION_CANCEL -> {
+                    gestures.onTouch(v, e)
+                    if (favDragging) dropFavourite(v, cancel = true) else settleFavourite(v)
+                }
+            }
+            true
+        }
+    }
+
+    private fun favSlop() = ViewConfiguration.get(requireContext()).scaledTouchSlop.toFloat()
+
+    private fun liftFavourite(view: View) {
+        val index = view.tag as? Int ?: return
+        // Let go before the press counted as long: just the menu
+        if (!favFingerDown || _binding == null) {
+            showFavoriteMenu(view, index)
+            return
+        }
+        liftedView = view
+        favDragging = false
+        favStartX = favLastX
+        favStartY = favLastY
+        view.parent?.requestDisallowInterceptTouchEvent(true)
+        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        view.pivotX = when (prefs.homeAlignment and Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK) {
+            Gravity.END, Gravity.RIGHT -> view.width.toFloat()
+            Gravity.CENTER_HORIZONTAL -> view.width / 2f
+            else -> 0f
+        }
+        view.pivotY = view.height / 2f
+        view.animate().scaleX(LIFT_SCALE).scaleY(LIFT_SCALE).setDuration(LIFT_MS)
+            .setInterpolator(android.view.animation.OvershootInterpolator(2f)).start()
+    }
+
+    /** Back to its place, full size, and nothing lifted any more. */
+    private fun settleFavourite(view: View) {
+        liftedView = null
+        favDragging = false
+        view.animate().scaleX(1f).scaleY(1f).translationX(0f).translationY(0f).translationZ(0f)
+            .setDuration(LIFT_MS).setInterpolator(DecelerateInterpolator()).start()
+        (view.parent as? View)?.translationZ = 0f
+    }
+
+    private fun startFavouriteDrag(view: View) {
+        val from = homeAppViews.indexOfFirst { it === view }
+        if (from < 0) return
+        favDragging = true
+        favFrom = from
+        favTarget = from
+        favTwoColumns = FITS[favFit].columns == 2
+        favStartX = favLastX
+        favStartY = favLastY
+        val location = IntArray(2)
+        favSlots = homeAppViews.map { v ->
+            (v.parent as View).getLocationOnScreen(location)
+            android.graphics.Point(location[0] + v.left, location[1] + v.top)
+        }
+        view.translationZ = 8f * resources.displayMetrics.density
+        // In two columns it may cross into the other column: draw its column on top
+        if (favTwoColumns) (view.parent as? View)?.translationZ = 1f
+    }
+
+    private fun moveFavourite(view: View, e: MotionEvent) {
+        val slots = favSlots
+        if (slots.size != homeAppViews.size) return
+        val own = slots[favFrom]
+        val minY = slots.minOf { it.y } - own.y
+        val maxY = slots.maxOf { it.y } - own.y
+        val minX = slots.minOf { it.x } - own.x
+        val maxX = slots.maxOf { it.x } - own.x
+        val dx = if (favTwoColumns) (e.rawX - favStartX).coerceIn(minX.toFloat(), maxX.toFloat()) else 0f
+        val dy = (e.rawY - favStartY).coerceIn(minY.toFloat(), maxY.toFloat())
+        view.translationX = dx
+        view.translationY = dy
+        val x = own.x + dx
+        val y = own.y + dy
+        val target = slots.indices.minByOrNull { i ->
+            val sx = if (favTwoColumns) slots[i].x - x else 0f
+            val sy = slots[i].y - y
+            sx * sx + sy * sy
+        } ?: favFrom
+        if (target == favTarget) return
+        favTarget = target
+        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        homeAppViews.forEachIndexed { i, other ->
+            if (i == favFrom) return@forEachIndexed
+            val slot = slots[shiftedIndex(i, favFrom, target)]
+            other.animate()
+                .translationX(if (favTwoColumns) (slot.x - slots[i].x).toFloat() else 0f)
+                .translationY((slot.y - slots[i].y).toFloat())
+                .setDuration(FAV_SHIFT_MS).setInterpolator(DecelerateInterpolator()).start()
+        }
+    }
+
+    /** Where favourite [i] ends up when the one at [from] moves to [to]. */
+    private fun shiftedIndex(i: Int, from: Int, to: Int) = when {
+        from < to && i in (from + 1)..to -> i - 1
+        from > to && i in to until from -> i + 1
+        else -> i
+    }
+
+    private fun dropFavourite(view: View, cancel: Boolean) {
+        val from = favFrom
+        val to = favTarget
+        val slots = favSlots
+        liftedView = null
+        favDragging = false
+        if (cancel || from == to || slots.size != homeAppViews.size) {
+            homeAppViews.forEach { it.animate().translationX(0f).translationY(0f).setDuration(FAV_SHIFT_MS).start() }
+            settleFavourite(view)
+            return
+        }
+        val fromTag = homeAppViews[from].tag as? Int
+        val toTag = homeAppViews[to].tag as? Int
+        view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        view.animate()
+            .translationX(if (favTwoColumns) (slots[to].x - slots[from].x).toFloat() else 0f)
+            .translationY((slots[to].y - slots[from].y).toFloat())
+            .scaleX(1f).scaleY(1f)
+            .setDuration(FAV_SHIFT_MS).setInterpolator(DecelerateInterpolator())
+            .withEndAction {
+                if (_binding == null) return@withEndAction
+                if (fromTag != null && toTag != null) Favorites.moveTo(prefs, fromTag, toTag)
+                populateFavorites(isNightNow())
+                applyNightColors(isNightNow())
+            }.start()
     }
 
     override fun onDestroyView() {
@@ -1333,11 +1604,13 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private companion object {
         /** Warm amber for night mode, easy on the eyes in the dark */
         val NIGHT_COLOR = Color.rgb(0xD9, 0xB0, 0x86)
-        /** Google blue, for the ring and the next event, as in the design */
-        val ACCENT = Color.rgb(0x8A, 0xB4, 0xF8)
         val SHADOW = Color.argb(0x66, 0, 0, 0)
         const val APP_TEXT_SP = 24f
         const val AGENDA_DAYS = 7
+        const val HOUR_MS = 60 * 60 * 1000L
+        const val LIFT_SCALE = 1.08f
+        const val LIFT_MS = 160L
+        const val FAV_SHIFT_MS = 150L
 
         /** How the favourites can be laid out, from roomiest to most compact. */
         data class FavouriteFit(val sp: Float, val padding: Float, val columns: Int)

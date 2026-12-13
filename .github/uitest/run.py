@@ -210,8 +210,53 @@ def personalize(*taps):
     return values
 
 
+def row_value(nodes, label):
+    """The value shown right of a Personalize row's label."""
+    for i, n in enumerate(nodes):
+        if n.get("text") == label:
+            return next((m.get("text") for m in nodes[i + 1:i + 4] if m.get("text")), None)
+    return None
+
+
+def set_night_mode_off():
+    """Night mode follows the clock, and the emulator's clock may well be in the night:
+    switch it off so every run sees the daytime home screen. True when it reads No."""
+    label = "Modo noche (23:00 – 7:00)"
+    if not home_menu("Personalizar inicio", "Personalizar", "Personalize home", "Personalize"):
+        return False
+    time.sleep(1.5)
+    nodes, _raw = dump()
+    if row_value(nodes, label) == "Sí":
+        tap_text(nodes, label)
+        time.sleep(0.8)
+        nodes, _raw = dump()
+    value = row_value(nodes, label)
+    back()
+    time.sleep(1)
+    return value == "No"
+
+
+def touch(action, x, y):
+    sh(f"input motionevent {action} {int(x)} {int(y)}")
+
+
+def hold_and_drag(x1, y1, x2, y2, hold=1.3, steps=8, shot_name=None):
+    """Press, hold until the long press counts, move in steps, let go."""
+    touch("DOWN", x1, y1)
+    time.sleep(hold)
+    for i in range(1, steps + 1):
+        touch("MOVE", x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps)
+        time.sleep(0.05)
+    time.sleep(0.4)
+    if shot_name:
+        open(f"{OUT}/{shot_name}.png", "wb").write(adb("exec-out", "screencap", "-p").stdout)
+    touch("UP", x2, y2)
+    time.sleep(1.5)
+
+
 def make_calendar_events():
-    """A local calendar with three events in the week ahead; False when the provider says no."""
+    """A local calendar with three events in the week ahead. Returns when the first one
+    starts (ms), or 0 when the provider says no."""
     sh(f"pm grant {PKG} android.permission.READ_CALENDAR")
     acct = "caller_is_syncadapter=true&account_name=prueba&account_type=LOCAL"
     sh(f"content insert --uri 'content://com.android.calendar/calendars?{acct}' "
@@ -223,7 +268,7 @@ def make_calendar_events():
     m = re.search(r"_id=(\d+), account_name=prueba", out)
     print("calendar:", out.strip()[:200], flush=True)
     if not m:
-        return False
+        return 0
     cal = m.group(1)
     now = int(sh("date +%s").strip() or "0") * 1000
     hour = 3600 * 1000
@@ -233,7 +278,7 @@ def make_calendar_events():
                  "--bind eventTimezone:s:UTC")
         if out.strip():
             print("event insert:", out.strip()[:200], flush=True)
-    return True
+    return now + 2 * hour
 
 
 def titles(nodes):
@@ -276,8 +321,9 @@ def open_drawer():
 def drawer_to(label):
     """Scrolls the open drawer until the app is on screen; returns its node."""
     seen_first = None
-    for _ in range(3):  # back to the top
-        swipe(W // 2, int(H * 0.42), W // 2, int(H * 0.85), 250)
+    # Back to the top by opening the list again: pulling down at the top would close it
+    home()
+    open_drawer()
     for _ in range(12):
         nodes, _raw = dump()
         n = find(nodes, text=label, rid="appTitle")
@@ -383,6 +429,8 @@ def main():
         back()
         home()
         answer_dialogs("first")
+    check("setup: night mode off for the run", set_night_mode_off())
+    home()
     nodes = shot("home_first")
     check("home: clock on screen", find(nodes, rid="clock"))
     check("home: empty favourites explain themselves", find(nodes, contains="Desliza a la izquierda"))
@@ -399,11 +447,31 @@ def main():
     swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.3), 300)
     nodes = shot("drawer_scrolled")
     check("drawer: list scrolls up", titles(nodes)[:1] != first[:1], f"{first[:1]} -> {titles(nodes)[:1]}")
-    swipe(W // 2, int(H * 0.4), W // 2, int(H * 0.85), 300)
-    swipe(W // 2, int(H * 0.4), W // 2, int(H * 0.85), 300)
+    for _ in range(3):
+        nodes, _raw = dump()
+        if titles(nodes)[:1] == first[:1]:
+            break
+        swipe(W // 2, int(H * 0.4), W // 2, int(H * 0.8), 300)
     nodes, _raw = dump()
     check("drawer: list scrolls back down", titles(nodes)[:1] == first[:1])
-    check("drawer: pulling down at the top keeps it open", find(nodes, rid="recyclerView"))
+    title_top = find(nodes, rid="drawerTitle")
+    title_top = title_top["box"][1] if title_top else 0
+
+    # At the top, the panel follows the finger: a short pull springs back, a long one closes it
+    swipe(W // 2, int(H * 0.42), W // 2, int(H * 0.5), 700)
+    nodes = shot("drawer_short_pull")
+    title = find(nodes, rid="drawerTitle")
+    check("drawer: a short pull at the top springs back", find(nodes, rid="recyclerView") and title
+          and abs(title["box"][1] - title_top) < 12, f"{title_top} -> {title and title['box']}")
+    proc = subprocess.Popen(["adb", "shell", f"input swipe {W // 2} {int(H * 0.4)} {W // 2} {int(H * 0.92)} 2400"])
+    time.sleep(1.6)
+    open(f"{OUT}/drawer_pulled_down.png", "wb").write(adb("exec-out", "screencap", "-p").stdout)
+    proc.wait(timeout=30)
+    time.sleep(1.5)
+    nodes = shot("drawer_after_long_pull")
+    check("drawer: a long pull down at the top closes it", find(nodes, rid="clock") and not find(nodes, rid="recyclerView"))
+    check("drawer: that pull opens nothing", focus() == PKG, focus())
+    nodes = open_drawer()
 
     # Letter index: drag down it, with a picture while the finger is on it
     index = find(nodes, rid="letterIndex")
@@ -536,6 +604,21 @@ def main():
         nodes, _raw = dump()
         now = [n["text"] for n in favourites(nodes)]
         check("home: Bajar moves the favourite down", len(now) > 1 and now[1] == favs[0]["text"], str(now))
+
+        # Hold a favourite and drag it two places down
+        favs = favourites(nodes)
+        if len(favs) >= 3:
+            before = [n["text"] for n in favs]
+            x1, y1 = center(favs[0])
+            x1 = favs[0]["box"][0] + 40
+            _x, y2 = center(favs[2])
+            hold_and_drag(x1, y1, x1, y2 + 10, shot_name="home_favourite_dragging")
+            nodes = shot("home_favourite_dropped")
+            now = [n["text"] for n in favourites(nodes)]
+            want = before[1:3] + before[:1] + before[3:]
+            check("home: a favourite dragged two places down lands there", now == want, f"{before} -> {now}")
+            check("home: dragging opens nothing", focus() == PKG, focus())
+            nodes, _raw = dump()
         tap(favourites(nodes)[0])
         time.sleep(2.5)
         check("home: tapping a favourite opens it", focus() != PKG, focus())
@@ -834,6 +917,7 @@ def main():
 
     # ------------------------------------------------------------ the launcher's own agenda
     made = make_calendar_events()
+    shown_day = time.gmtime(made / 1000).tm_mday if made else None
     # Leave home and come back so it reads the calendar again
     open_drawer()
     home()
@@ -847,6 +931,36 @@ def main():
     else:
         print("agenda: no test calendar could be made; events not checked", flush=True)
     check("agenda: the four favourites stay in view", len(favourites(nodes)) == 4, str(len(favourites(nodes))))
+    cells = [n for n in nodes if "homeAgenda" in n["anc"] and re.search(r" \d{1,2}$", n.get("content-desc", ""))]
+    check("agenda: the week strip has seven days", len(cells) == 7, str([n.get("content-desc") for n in cells]))
+    cell = next((n for n in cells if shown_day and n["content-desc"].endswith(f" {shown_day}")), None)
+    if cell:
+        tap(cell)
+        time.sleep(1)
+        nodes = shot("agenda_day_unfolded")
+        check("agenda: a tap on a day unfolds it", find(nodes, contains="Reunion de equipo")
+              and find(nodes, contains="Nuevo evento") and find(nodes, contains="Abrir en Calendar"))
+        check("agenda: the favourites step aside while it is unfolded", len(favourites(nodes)) == 0,
+              str(len(favourites(nodes))))
+        tap(cell)
+        time.sleep(1)
+        nodes, _raw = dump()
+        check("agenda: a second tap folds it", len(favourites(nodes)) == 4 and not find(nodes, contains="Nuevo evento"),
+              str(len(favourites(nodes))))
+        tap(cell)
+        time.sleep(1)
+        back()
+        nodes, _raw = dump()
+        check("agenda: back folds it too, and stays home", find(nodes, rid="clock") and len(favourites(nodes)) == 4
+              and not find(nodes, contains="Nuevo evento"), str(len(favourites(nodes))))
+    if len(cells) == 7:
+        long_press(cells[3])
+        time.sleep(2)
+        check("agenda: long press on a day starts a new event", focus() != PKG, focus())
+        shot("agenda_new_event")
+        home()
+        time.sleep(1.5)
+    nodes, _raw = dump()
     row = find(nodes, contains="Reunion de equipo")
     if row:
         tap(row)
@@ -876,8 +990,28 @@ def main():
     ring = find(nodes, rid="dayRing")
     check("battery ring: follows a change without reopening home",
           ring is not None and ring.get("content-desc", "").startswith("12"), ring.get("content-desc", "") if ring else "no ring")
+    # On the charger: the ring fills again and the text says how it goes
+    sh("dumpsys battery set level 60; dumpsys battery set status 2; dumpsys battery set ac 1")
+    time.sleep(1.2)
+    open(f"{OUT}/battery_plugged_in.png", "wb").write(adb("exec-out", "screencap", "-p").stdout)
+    time.sleep(2)
+    nodes = shot("battery_charging")
+    info = find(nodes, rid="homeInfo")
+    text = info.get("text", "") if info else ""
+    check("charging: the text says it is charging", "cargando" in text or "llena en" in text, text)
+    ring = find(nodes, rid="dayRing")
+    check("charging: the ring shows the new level", ring is not None and ring.get("content-desc", "").startswith("60"),
+          ring.get("content-desc", "") if ring else "no ring")
     sh("dumpsys battery reset")
     time.sleep(1.5)
+
+    # Accent colour: a tap on the row moves to the next colour
+    values = personalize("Color de acento")
+    check("accent: can be changed", values and "● Verde" in values, str(values and values[-12:]))
+    home()
+    shot("home_accent_green")
+    values = personalize(*["Color de acento"] * 5)
+    check("accent: comes round to blue again", values and "● Azul" in values, str(values and values[-12:]))
     # Gestures on the free space of that calm home screen
     home()
     x, y = empty_spot()

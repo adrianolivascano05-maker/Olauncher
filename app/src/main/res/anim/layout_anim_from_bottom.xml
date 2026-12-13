@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 12 % of the 260 ms row animation: each row starts about 30 ms after the one above -->
 <layoutAnimation xmlns:android="http://schemas.android.com/apk/res/android"
     android:animation="@anim/item_anim_from_bottom"
     android:animationOrder="normal"
-    android:delay="6%" />
+    android:delay="12%" />

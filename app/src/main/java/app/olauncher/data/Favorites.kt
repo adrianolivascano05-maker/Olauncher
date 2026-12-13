@@ -113,6 +113,15 @@ object Favorites {
         save(prefs, list)
     }
 
+    /** Moves the favourite at [from] to [to], the others shifting to make room. */
+    fun moveTo(prefs: Prefs, from: Int, to: Int) {
+        val list = load(prefs)
+        if (from !in list.indices || to !in list.indices || from == to) return
+        val item = list.removeAt(from)
+        list.add(to, item)
+        save(prefs, list)
+    }
+
     fun rename(prefs: Prefs, index: Int, label: String) {
         val list = load(prefs)
         if (index !in list.indices || label.isBlank()) return

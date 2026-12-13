@@ -235,4 +235,22 @@
     <string name="agenda_today">Hoy</string>
     <string name="agenda_tomorrow">Mañana</string>
     <string name="agenda_now">Ahora</string>
+    <string name="accent">Color de acento</string>
+    <string name="accent_blue">Azul</string>
+    <string name="accent_green">Verde</string>
+    <string name="accent_amber">Ámbar</string>
+    <string name="accent_rose">Rosa</string>
+    <string name="accent_lilac">Lila</string>
+    <string name="accent_white">Blanco</string>
+    <string name="home_info_charging">cargando</string>
+    <string name="home_info_charged">cargada</string>
+    <string name="home_info_full_in">llena en %1$s</string>
+    <string name="home_info_alarm">alarma %1$s</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_hours">%1$d h</string>
+    <string name="duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="agenda_all_day">Todo el día</string>
+    <string name="agenda_open_day">Abrir en Calendar</string>
+    <string name="agenda_nothing_day">Nada este día</string>
+    <string name="agenda_new_event">Nuevo evento</string>
 </resources><!-- Spanish -->

@@ -56,6 +56,11 @@ object PersonalizeDialog {
             prefs.nightMode = !prefs.nightMode
             onChanged()
         })
+        list.addView(row(context, R.string.accent, { "● " + context.getString(Constants.Accent.NAMES[prefs.accent.coerceIn(0, Constants.Accent.NAMES.lastIndex)]) },
+            tint = { Constants.Accent.color(prefs.accent) }) {
+            prefs.accent = (prefs.accent + 1) % Constants.Accent.COLORS.size
+            onChanged()
+        })
         list.addView(row(context, R.string.ring_events, { onOff(context, prefs.ringEvents) }) {
             prefs.ringEvents = !prefs.ringEvents
             if (prefs.ringEvents) onRingEventsOn()
@@ -146,7 +151,13 @@ object PersonalizeDialog {
         }
 
     /** Label on the left, current value on the right; a tap runs [onTap] and refreshes the value. */
-    private fun row(context: Context, @StringRes label: Int, value: () -> String, onTap: () -> Unit) =
+    private fun row(
+        context: Context,
+        @StringRes label: Int,
+        value: () -> String,
+        tint: (() -> Int)? = null,
+        onTap: () -> Unit,
+    ) =
         LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -157,12 +168,14 @@ object PersonalizeDialog {
 
             val labelView = text(context, R.style.TextSmall, context.getString(label))
             val valueView = text(context, R.style.TextSmallBold, value())
+            tint?.let { valueView.setTextColor(it()) }
             addView(labelView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(valueView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             setOnClickListener {
                 it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                 onTap()
                 valueView.text = value()
+                tint?.let { valueView.setTextColor(it()) }
             }
         }
 
