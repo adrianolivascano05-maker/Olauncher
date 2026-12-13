@@ -235,7 +235,7 @@ class AppDrawerFragment : BaseFragment() {
                 letterAt = { position ->
                     adapter.currentList.getOrNull(position)?.takeIf { it.appPackage.isNotEmpty() }?.let { indexLetter(it.appLabel) }
                 },
-                shown = { flag == Constants.FLAG_LAUNCH_APP && _binding?.search?.query.isNullOrEmpty() },
+                shown = { prefs.drawerLetters && flag == Constants.FLAG_LAUNCH_APP && _binding?.search?.query.isNullOrEmpty() },
                 color = Constants.Accent.color(prefs.accent),
                 typeface = requireContext().manrope(R.font.manrope_semibold),
                 density = resources.displayMetrics.density,

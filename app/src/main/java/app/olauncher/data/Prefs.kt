@@ -35,6 +35,11 @@ class Prefs(context: Context) {
     private val RING_EVENTS = "HOME_AGENDA"
     private val DRAWER_SHEET = "DRAWER_SHEET_V2"
     private val DRAWER_ICONS = "DRAWER_ICONS"
+    private val DRAWER_LETTERS = "DRAWER_LETTERS"
+    private val HOME_ICONS = "HOME_ICONS"
+    private val CLOCK_RING = "CLOCK_RING"
+    private val AGENDA_ALL_DAY = "AGENDA_ALL_DAY"
+    private val AGENDA_HIDDEN_CALENDARS = "AGENDA_HIDDEN_CALENDARS"
     private val ACCENT = "ACCENT"
     private val DRAWER_BACKGROUND = "DRAWER_BACKGROUND"
     private val RING_EVENTS_ASKED = "RING_EVENTS_ASKED"
@@ -276,6 +281,31 @@ class Prefs(context: Context) {
     var drawerIcons: Boolean
         get() = prefs.getBoolean(DRAWER_ICONS, true)
         set(value) = prefs.edit { putBoolean(DRAWER_ICONS, value) }
+
+    /** Small letters (A, B, C…) over the first app of each letter in the list. */
+    var drawerLetters: Boolean
+        get() = prefs.getBoolean(DRAWER_LETTERS, true)
+        set(value) = prefs.edit { putBoolean(DRAWER_LETTERS, value) }
+
+    /** Each favourite's icon beside its name on home. */
+    var homeIcons: Boolean
+        get() = prefs.getBoolean(HOME_ICONS, false)
+        set(value) = prefs.edit { putBoolean(HOME_ICONS, value) }
+
+    /** The battery ring around the clock. */
+    var clockRing: Boolean
+        get() = prefs.getBoolean(CLOCK_RING, true)
+        set(value) = prefs.edit { putBoolean(CLOCK_RING, value) }
+
+    /** All-day events (birthdays, holidays…) on the home agenda. */
+    var agendaAllDay: Boolean
+        get() = prefs.getBoolean(AGENDA_ALL_DAY, true)
+        set(value) = prefs.edit { putBoolean(AGENDA_ALL_DAY, value) }
+
+    /** Calendar ids (as text) the home agenda leaves out; empty shows every visible calendar. */
+    var agendaHiddenCalendars: Set<String>
+        get() = prefs.getStringSet(AGENDA_HIDDEN_CALENDARS, emptySet())?.toSet() ?: emptySet()
+        set(value) = prefs.edit { putStringSet(AGENDA_HIDDEN_CALENDARS, value.toSet()) }
 
     /** Background of the app list: [Constants.DrawerBackground]. */
     var drawerBackground: Int

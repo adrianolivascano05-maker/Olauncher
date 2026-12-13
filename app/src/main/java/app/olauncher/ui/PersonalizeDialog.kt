@@ -14,6 +14,8 @@ import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.helper.OlDialog
 import app.olauncher.helper.dpToPx
+import app.olauncher.helper.hasCalendarPermission
+import app.olauncher.helper.visibleCalendars
 
 /**
  * One blurred sheet with the home-screen choices: wallpaper photo, how much to dim it,
@@ -61,11 +63,40 @@ object PersonalizeDialog {
             prefs.accent = (prefs.accent + 1) % Constants.Accent.COLORS.size
             onChanged()
         })
+
+        list.addView(section(context, R.string.home_section))
+        list.addView(row(context, R.string.home_icons, { onOff(context, prefs.homeIcons) }) {
+            prefs.homeIcons = !prefs.homeIcons
+            onChanged()
+        })
+        list.addView(row(context, R.string.clock_ring, { onOff(context, prefs.clockRing) }) {
+            prefs.clockRing = !prefs.clockRing
+            onChanged()
+        })
+
+        list.addView(section(context, R.string.agenda_section))
         list.addView(row(context, R.string.ring_events, { onOff(context, prefs.ringEvents) }) {
             prefs.ringEvents = !prefs.ringEvents
             if (prefs.ringEvents) onRingEventsOn()
             onChanged()
         })
+        lateinit var calendarsRow: LinearLayout
+        calendarsRow = row(context, R.string.agenda_calendars, { calendarsLabel(context, prefs) }) {
+            if (!context.hasCalendarPermission()) {
+                onRingEventsOn()
+                return@row
+            }
+            CalendarChooser.show(context) {
+                onChanged()
+                refreshValue(calendarsRow, calendarsLabel(context, prefs))
+            }
+        }
+        list.addView(calendarsRow)
+        list.addView(row(context, R.string.agenda_all_day, { onOff(context, prefs.agendaAllDay) }) {
+            prefs.agendaAllDay = !prefs.agendaAllDay
+            onChanged()
+        })
+
         list.addView(section(context, R.string.drawer_section))
         list.addView(row(context, R.string.drawer_size, {
             context.getString(if (prefs.drawerSheet) R.string.drawer_size_sheet else R.string.drawer_size_full)
@@ -74,6 +105,9 @@ object PersonalizeDialog {
         })
         list.addView(row(context, R.string.drawer_icons, { onOff(context, prefs.drawerIcons) }) {
             prefs.drawerIcons = !prefs.drawerIcons
+        })
+        list.addView(row(context, R.string.drawer_letters, { onOff(context, prefs.drawerLetters) }) {
+            prefs.drawerLetters = !prefs.drawerLetters
         })
         list.addView(row(context, R.string.drawer_background, {
             context.getString(drawerBackgroundLabel(prefs.drawerBackground))
@@ -146,6 +180,23 @@ object PersonalizeDialog {
         Constants.Gesture.CALENDAR -> R.string.gesture_calendar
         Constants.Gesture.APP -> R.string.gesture_app
         else -> R.string.gesture_none
+    }
+
+    /** "Todos", "2 de 3", or "Ninguno" for the calendars the agenda shows. */
+    private fun calendarsLabel(context: Context, prefs: Prefs): String {
+        if (!context.hasCalendarPermission()) return context.getString(R.string.agenda_calendars_all)
+        val all = context.visibleCalendars()
+        val shown = all.count { it.id.toString() !in prefs.agendaHiddenCalendars }
+        return when {
+            all.isEmpty() || shown == all.size -> context.getString(R.string.agenda_calendars_all)
+            shown == 0 -> context.getString(R.string.agenda_calendars_none)
+            else -> context.getString(R.string.agenda_calendars_some, shown, all.size)
+        }
+    }
+
+    /** Sets the value text of a row made by [row]. */
+    private fun refreshValue(row: LinearLayout, value: String) {
+        (row.getChildAt(1) as? TextView)?.text = value
     }
 
     private fun onOff(context: Context, on: Boolean) =

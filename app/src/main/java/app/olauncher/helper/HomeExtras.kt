@@ -49,6 +49,36 @@ data class AgendaEvent(
     val color: Int = 0,
 )
 
+/** A calendar the phone shows (Calendar app's visible ones), for choosing what the agenda lists. */
+data class CalendarInfo(val id: Long, val name: String, val account: String, val color: Int)
+
+/** The calendars shown in the Calendar app, grouped by account. Empty without calendar access. */
+fun Context.visibleCalendars(): List<CalendarInfo> {
+    if (!hasCalendarPermission()) return emptyList()
+    val list = mutableListOf<CalendarInfo>()
+    try {
+        contentResolver.query(
+            CalendarContract.Calendars.CONTENT_URI,
+            arrayOf(
+                CalendarContract.Calendars._ID,
+                CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
+                CalendarContract.Calendars.ACCOUNT_NAME,
+                CalendarContract.Calendars.CALENDAR_COLOR,
+            ),
+            "${CalendarContract.Calendars.VISIBLE} = 1", null,
+            "${CalendarContract.Calendars.ACCOUNT_NAME} ASC, ${CalendarContract.Calendars.CALENDAR_DISPLAY_NAME} ASC"
+        )?.use { c ->
+            while (c.moveToNext()) {
+                val color = if (c.isNull(3)) 0 else c.getInt(3) or 0xFF000000.toInt()
+                list.add(CalendarInfo(c.getLong(0), c.getString(1).orEmpty(), c.getString(2).orEmpty(), color))
+            }
+        }
+    } catch (e: Exception) {
+        e.printStackTrace()
+    }
+    return list
+}
+
 fun Context.hasCalendarPermission(): Boolean =
     ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
 
@@ -72,7 +102,11 @@ fun dayStartMillis(day: Int): Long = Calendar.getInstance().apply {
  * Events from today through the next [days] − 1 days, earliest first, declined ones left
  * out. Empty without calendar access.
  */
-fun Context.upcomingEvents(days: Int = 7): List<AgendaEvent> {
+fun Context.upcomingEvents(
+    days: Int = 7,
+    hiddenCalendars: Set<String> = emptySet(),
+    allDay: Boolean = true,
+): List<AgendaEvent> {
     if (!hasCalendarPermission()) return emptyList()
     val today = julianDay(System.currentTimeMillis())
     val lastDay = today + days - 1
@@ -93,6 +127,7 @@ fun Context.upcomingEvents(days: Int = 7): List<AgendaEvent> {
         CalendarContract.Instances.START_DAY,
         CalendarContract.Instances.END_DAY,
         CalendarContract.Instances.DISPLAY_COLOR,
+        CalendarContract.Instances.CALENDAR_ID,
     )
     val events = mutableListOf<AgendaEvent>()
     try {
@@ -103,18 +138,20 @@ fun Context.upcomingEvents(days: Int = 7): List<AgendaEvent> {
         )?.use { c ->
             while (c.moveToNext()) {
                 if (c.getInt(5) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED) continue
-                val allDay = c.getInt(4) == 1
+                if (c.getLong(9).toString() in hiddenCalendars) continue
+                val isAllDay = c.getInt(4) == 1
+                if (isAllDay && !allDay) continue
                 val begin = c.getLong(2)
                 val end = c.getLong(3)
                 var startDay = c.getInt(6)
                 var endDay = c.getInt(7)
-                if (!allDay) {
+                if (!isAllDay) {
                     startDay = julianDay(begin)
                     endDay = julianDay(maxOf(begin, end - 1))
                 }
                 if (endDay < today || startDay > lastDay) continue
                 val color = if (c.isNull(8)) 0 else c.getInt(8) or 0xFF000000.toInt()
-                events.add(AgendaEvent(c.getLong(0), c.getString(1).orEmpty(), begin, end, allDay, startDay, endDay, color))
+                events.add(AgendaEvent(c.getLong(0), c.getString(1).orEmpty(), begin, end, isAllDay, startDay, endDay, color))
             }
         }
     } catch (e: Exception) {

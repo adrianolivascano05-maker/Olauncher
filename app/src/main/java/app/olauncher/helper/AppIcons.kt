@@ -26,11 +26,22 @@ object AppIcons {
         else -> "${app.appPackage}//${app.user}"
     }
 
-    fun cached(app: AppModel): Drawable? = cache.get(key(app))?.constantState?.newDrawable()?.mutate()
+    fun cached(app: AppModel): Drawable? = cached(key(app))
 
     /** Hands the icon to [onLoaded] on the main thread; nothing if the app has none to show. */
     fun load(context: Context, app: AppModel, onLoaded: (Drawable) -> Unit) {
-        val key = key(app)
+        load(context, key(app), app.appPackage, (app as? AppModel.App)?.activityClassName, app.user, onLoaded)
+    }
+
+    /** The same for an app known by package, activity and profile (a favourite on home). */
+    fun load(
+        context: Context,
+        key: String,
+        pkg: String,
+        activity: String?,
+        user: UserHandle,
+        onLoaded: (Drawable) -> Unit,
+    ) {
         cache.get(key)?.let { icon ->
             onLoaded(icon.constantState?.newDrawable()?.mutate() ?: icon)
             return
@@ -38,7 +49,7 @@ object AppIcons {
         val appContext = context.applicationContext
         loader.execute {
             val icon = try {
-                resolve(appContext, app.appPackage, (app as? AppModel.App)?.activityClassName, app.user)
+                resolve(appContext, pkg, activity, user)
             } catch (e: Exception) {
                 null
             } ?: return@execute
@@ -46,6 +57,8 @@ object AppIcons {
             main.post { onLoaded(icon.constantState?.newDrawable()?.mutate() ?: icon) }
         }
     }
+
+    fun cached(key: String): Drawable? = cache.get(key)?.constantState?.newDrawable()?.mutate()
 
     fun clear() = cache.evictAll()
 

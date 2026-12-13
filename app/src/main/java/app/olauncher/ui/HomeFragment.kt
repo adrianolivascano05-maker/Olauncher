@@ -65,6 +65,13 @@ import app.olauncher.helper.appUsagePermissionGranted
 import app.olauncher.helper.dpToPx
 import app.olauncher.helper.expandNotificationDrawer
 import app.olauncher.helper.getUserHandleFromString
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
+import app.olauncher.helper.AppIcons
+import app.olauncher.helper.createDialog
 import app.olauncher.helper.hasCalendarPermission
 import app.olauncher.helper.isPackageInstalled
 import app.olauncher.helper.isSystemAnimationsDisabled
@@ -324,6 +331,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             (view.parent as? ViewGroup)?.removeView(view)
             view.textSize = option.sp
             view.setPadding(0, padding, 0, padding)
+            favouriteIcon(view)?.let { putFavouriteIcon(view, it) }
         }
         layout.removeAllViews()
         if (option.columns == 1) {
@@ -772,6 +780,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.dateTimeLayout.isVisible = prefs.dateTimeVisibility != Constants.DateTime.OFF
         binding.clock.isVisible = Constants.DateTime.isTimeVisible(prefs.dateTimeVisibility)
         binding.date.isVisible = Constants.DateTime.isDateVisible(prefs.dateTimeVisibility)
+        // The clock keeps its place without the ring, so nothing around it moves
+        binding.dayRing.visibility = if (prefs.clockRing) View.VISIBLE else View.INVISIBLE
 
         val dateFormat = SimpleDateFormat("EEEE d MMM", Locale.getDefault())
         binding.date.text = dateFormat.format(Date()).replace(".", "")
@@ -849,7 +859,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         eventsLoadedAt = System.currentTimeMillis()
         val main = Handler(Looper.getMainLooper())
         Thread {
-            val loaded = context.upcomingEvents(AGENDA_DAYS)
+            val loaded = context.upcomingEvents(AGENDA_DAYS, prefs.agendaHiddenCalendars, prefs.agendaAllDay)
             main.post {
                 if (_binding == null) return@post
                 events = loaded
@@ -939,6 +949,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                     setOnLongClickListener(this@HomeFragment)
                 }
                 view.setOnTouchListener(favouriteTouchListener(context, view))
+                if (prefs.homeIcons) showFavouriteIcon(view, favorite)
                 layout.addView(
                     view,
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -947,6 +958,38 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             }
         arrangeFavourites()
         setHomeAlignment()
+    }
+
+    /** The app's icon beside a favourite's name; an empty square holds its place until it loads. */
+    private fun showFavouriteIcon(view: TextView, favorite: Favorite) {
+        val context = requireContext()
+        val key = if (favorite.isShortcut) "${favorite.packageName}//${favorite.user}"
+        else "${favorite.packageName}/${favorite.activityClassName}/${favorite.user}"
+        putFavouriteIcon(view, AppIcons.cached(key) ?: ColorDrawable(Color.TRANSPARENT))
+        val user = try {
+            getUserHandleFromString(context, favorite.user)
+        } catch (e: Exception) {
+            return
+        }
+        AppIcons.load(context, key, favorite.packageName, favorite.activityClassName, user) { icon ->
+            // Only while the view is still on home: a refresh builds new ones
+            if (homeAppViews.contains(view)) putFavouriteIcon(view, icon)
+        }
+    }
+
+    private fun favouriteIcon(view: TextView): Drawable? =
+        view.compoundDrawablesRelative[0] ?: view.compoundDrawablesRelative[2]
+
+    /** Sized to the name, at the side the names are aligned to. */
+    private fun putFavouriteIcon(view: TextView, icon: Drawable) {
+        val size = (view.textSize * 1.1f).toInt()
+        icon.setBounds(0, 0, size, size)
+        view.compoundDrawablePadding = (view.textSize * 0.6f).toInt()
+        val atEnd = (prefs.homeAlignment and Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK).let {
+            it == Gravity.END || it == Gravity.RIGHT
+        }
+        if (atEnd) view.setCompoundDrawablesRelative(null, null, icon, null)
+        else view.setCompoundDrawablesRelative(icon, null, null, null)
     }
 
     private fun isAvailable(favorite: Favorite): Boolean {
@@ -978,6 +1021,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val actions = mutableListOf<MenuAction>()
         if (index > 0) actions.add(MenuAction(getString(R.string.move_up)) { moveFavorite(index, -1) })
         if (index < favorites.size - 1) actions.add(MenuAction(getString(R.string.move_down)) { moveFavorite(index, 1) })
+        actions.add(MenuAction(getString(R.string.rename)) { renameFavorite(index) })
         actions.add(MenuAction(getString(R.string.remove_from_home)) {
             Favorites.remove(prefs, index)
             requireContext().showToast(getString(R.string.removed_from_home, favorite.label))
@@ -993,6 +1037,51 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             isShortcut = favorite.isShortcut,
             actions = actions,
         )
+    }
+
+    /** A new name for a favourite on home only; the app keeps its name in the list. */
+    private fun renameFavorite(index: Int) {
+        val favorite = favorites.getOrNull(index) ?: return
+        val context = requireContext()
+        val field = EditText(context).apply {
+            setText(favorite.label)
+            setSelection(text.length)
+            isSingleLine = true
+            imeOptions = EditorInfo.IME_ACTION_DONE
+            contentDescription = getString(R.string.rename)
+            typeface = context.nameTypeface()
+        }
+        val save = {
+            val name = field.text.toString().trim()
+            if (name.isNotEmpty() && name != favorite.label) {
+                Favorites.rename(prefs, index, name)
+                animateFavorites()
+                populateFavorites(isNightNow())
+                applyNightColors(isNightNow())
+                fitHome()
+            }
+        }
+        val dialog = context.createDialog(
+            title = R.string.rename,
+            action = R.string.save,
+            onAction = save,
+            content = { field },
+        )
+        field.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId != EditorInfo.IME_ACTION_DONE) return@setOnEditorActionListener false
+            save()
+            dialog.dismiss()
+            true
+        }
+        dialog.setOnShowListener {
+            field.requestFocus()
+            dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+            field.postDelayed({
+                (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
+                    ?.showSoftInput(field, 0)
+            }, 200)
+        }
+        dialog.showRespectingStatusBar()
     }
 
     private fun moveFavorite(index: Int, by: Int) {
