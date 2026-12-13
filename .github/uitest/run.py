@@ -57,6 +57,10 @@ def dump():
                 m = re.match(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", a.get("bounds", ""))
                 a["box"] = tuple(map(int, m.groups())) if m else (0, 0, 0, 0)
                 a["anc"] = anc
+                # An app installed in the last hour is marked new ("Gmail ✦"), and on a fresh
+                # emulator every app is: the tests look for the name alone
+                if a.get("text", "").endswith(" ✦") and a.get("resource-id", "").endswith("/appTitle"):
+                    a["text"] = a["text"][:-2]
                 nodes.append(a)
                 rid = a.get("resource-id", "").split("/")[-1]
                 walk(n, anc + [rid] if rid else anc)
@@ -210,8 +214,7 @@ def personalize(*taps):
         return None
     time.sleep(1.5)
     for label in taps:
-        nodes, _raw = stable_dump()
-        row = find(nodes, text=label)
+        row = find_in_personalize(label)
         if row:
             tap(row)
             time.sleep(0.8)
@@ -220,6 +223,36 @@ def personalize(*taps):
     back()
     time.sleep(1)
     return values
+
+
+def find_in_personalize(label):
+    """The Personalize row with this label, scrolling the sheet down to it when needed."""
+    for _ in range(6):
+        nodes, _raw = stable_dump()
+        row = find(nodes, text=label)
+        if row and row["box"][3] < H * 0.88:
+            return row
+        swipe(W // 2, int(H * 0.62), W // 2, int(H * 0.40), 400)
+        time.sleep(0.6)
+    return None
+
+
+def personalize_open(label):
+    """Opens Personalize and taps one row, leaving what it opens on screen. True when tapped."""
+    if not home_menu("Personalizar inicio", "Personalizar", "Personalize home", "Personalize"):
+        return False
+    time.sleep(1.5)
+    row = find_in_personalize(label)
+    if not row:
+        back()
+        return False
+    tap(row)
+    time.sleep(1.5)
+    return True
+
+
+def calendar_row(nodes, name):
+    return next((n for n in nodes if n.get("content-desc") == name and n.get("checkable") == "true"), None)
 
 
 def row_value(nodes, label):
@@ -848,9 +881,10 @@ def main():
     if home_menu("Personalizar inicio", "Personalizar", "Personalize home", "Personalize"):
         time.sleep(1.5)
         nodes = shot("personalize")
-        check("personalize: opens with appearance and gestures",
-              find(nodes, text="Apariencia") and find(nodes, text="Deslizar hacia arriba"))
-        check("personalize: the app list has its own options", find(nodes, text="Tamaño") and find(nodes, text="Fondo"))
+        check("personalize: opens with appearance, home and agenda",
+              find(nodes, text="Apariencia") and find(nodes, text="Inicio") and find(nodes, text="Agenda"))
+        check("personalize: the app list has its own options", find_in_personalize("Tamaño") and find_in_personalize("Fondo"))
+        check("personalize: the gestures are further down", find_in_personalize("Deslizar hacia arriba"))
         back()
 
     # ------------------------------------------------------------ app list: size and background
@@ -1009,6 +1043,123 @@ def main():
         shot("agenda_event_opened")
         home()
         time.sleep(1.5)
+
+    # ------------------------------------------------------------ choosing the agenda's calendars
+    if made and personalize_open("Calendarios"):
+        nodes = shot("calendar_chooser")
+        prueba = calendar_row(nodes, "Prueba")
+        check("calendars: the chooser lists the phone's calendars, ticked", prueba is not None
+              and prueba.get("checked") == "true", str([n.get("content-desc") for n in nodes if n.get("checkable") == "true"]))
+        if prueba:
+            tap(prueba)
+            nodes, _raw = dump()
+            prueba = calendar_row(nodes, "Prueba")
+            check("calendars: a tap unticks one", prueba is not None and prueba.get("checked") == "false")
+        back()
+        time.sleep(0.8)
+        back()
+        home()
+        time.sleep(2.5)
+        nodes = shot("agenda_calendar_left_out")
+        check("calendars: its events leave the agenda", find(nodes, rid="homeAgenda") is not None
+              and not find(nodes, contains="Reunion de equipo"),
+              str([n.get("text") for n in nodes if "homeAgenda" in n["anc"] and n.get("text")][:12]))
+        if personalize_open("Calendarios"):
+            nodes, _raw = dump()
+            prueba = calendar_row(nodes, "Prueba")
+            if prueba:
+                tap(prueba)
+            back()
+            time.sleep(0.8)
+            back()
+        home()
+        time.sleep(2.5)
+        nodes, _raw = dump()
+        check("calendars: ticked again, its events come back", find(nodes, contains="Reunion de equipo"))
+
+    # ------------------------------------------------------------ home options
+    nodes, _raw = dump()
+    favs = favourites(nodes)
+    width_before = favs[0]["box"][2] - favs[0]["box"][0] if favs else 0
+    values = personalize("Iconos en favoritos")
+    check("home icons: can be switched on", values and row_value_list(values, "Iconos en favoritos") == "Sí",
+          str(values and values[:16]))
+    home()
+    time.sleep(2)
+    nodes = shot("home_icons")
+    favs = favourites(nodes)
+    width_after = favs[0]["box"][2] - favs[0]["box"][0] if favs else 0
+    check("home icons: each favourite gets its icon beside the name", width_after > width_before + 40,
+          f"{width_before} -> {width_after}")
+    check("home icons: the four favourites stay", len(favs) == 4, str(len(favs)))
+    personalize("Iconos en favoritos")
+    home()
+    time.sleep(1.5)
+
+    values = personalize("Anillo del reloj")
+    check("clock ring: can be switched off", values and row_value_list(values, "Anillo del reloj") == "No",
+          str(values and values[:16]))
+    home()
+    time.sleep(1.5)
+    nodes = shot("home_no_ring")
+    check("clock ring: off, the clock stays and the ring goes", find(nodes, rid="clock") and not find(nodes, rid="dayRing"))
+    personalize("Anillo del reloj")
+    home()
+    time.sleep(1.5)
+    nodes, _raw = dump()
+    check("clock ring: on again", find(nodes, rid="dayRing") is not None)
+
+    # A new name for a favourite, on home only
+    favs = favourites(nodes)
+    plain = [n for n in favs if n["text"].isascii() and n["text"].isalpha()]
+    if plain:
+        old_name = plain[0]["text"]
+        long_press(plain[0])
+        nodes, _raw = dump()
+        if check("rename: the favourite's menu offers Renombrar", tap_text(nodes, "Renombrar")):
+            time.sleep(1.5)
+            sh("input keyevent KEYCODE_MOVE_END")
+            sh("input keyevent " + " ".join(["67"] * 20))
+            sh("input text Navegador")
+            time.sleep(0.5)
+            nodes = shot("rename_favourite")
+            tap_text(nodes, "Guardar")
+            time.sleep(1.5)
+            home()
+            nodes, _raw = dump()
+            names = [n["text"] for n in favourites(nodes)]
+            check("rename: the new name shows on home", "Navegador" in names and old_name not in names, str(names))
+            fav = find(nodes, text="Navegador")
+            if fav:
+                long_press(fav)
+                nodes, _raw = dump()
+                if tap_text(nodes, "Renombrar"):
+                    time.sleep(1.5)
+                    sh("input keyevent KEYCODE_MOVE_END")
+                    sh("input keyevent " + " ".join(["67"] * 20))
+                    sh(f"input text {old_name}")
+                    nodes, _raw = dump()
+                    tap_text(nodes, "Guardar")
+                    time.sleep(1.5)
+            home()
+            nodes, _raw = dump()
+            check("rename: and back to its name", old_name in [n["text"] for n in favourites(nodes)])
+        else:
+            back()
+
+    # The letters over the app list can go
+    open_drawer()
+    nodes, _raw = dump()
+    first_top = [n for n in nodes if n.get("resource-id", "").endswith("/appTitle")][:1]
+    values = personalize("Letras guía")
+    check("letters: can be switched off", values and row_value_list(values, "Letras guía") == "No", str(values and values[-16:]))
+    open_drawer()
+    nodes = shot("drawer_no_letters")
+    now_top = [n for n in nodes if n.get("resource-id", "").endswith("/appTitle")][:1]
+    check("letters: off, the list closes up", first_top and now_top and now_top[0]["box"][1] < first_top[0]["box"][1] - 40,
+          f"{first_top and first_top[0]['box']} -> {now_top and now_top[0]['box']}")
+    personalize("Letras guía")
+    home()
 
     # The ring around the clock is the battery level and follows it live
     sh("dumpsys battery unplug; dumpsys battery set level 37")
