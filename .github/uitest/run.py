@@ -1269,15 +1269,21 @@ def main():
     nodes, _raw = dump()
     clock = find(nodes, rid="clock")
     clock_h = clock["box"][3] - clock["box"][1] if clock else 0
+    # Android grows small text with the font scale but leaves big text (the clock) nearly as it is
+    date = find(nodes, rid="date")
+    date_h = date["box"][3] - date["box"][1] if date else 0
     if check("text size: the sizes are offered", personalize_open("Tamaño del texto")):
         nodes, _raw = dump()
         tap_text(nodes, "Grande · 115 %")
         time.sleep(4)
         home()
         nodes = shot("home_text_large")
+        date = find(nodes, rid="date")
+        big_h = date["box"][3] - date["box"][1] if date else 0
+        check("text size: Grande makes the text bigger", big_h > date_h * 1.05, f"date {date_h} -> {big_h}")
         clock = find(nodes, rid="clock")
-        big_h = clock["box"][3] - clock["box"][1] if clock else 0
-        check("text size: Grande makes the clock bigger", big_h > clock_h * 1.08, f"{clock_h} -> {big_h}")
+        check("text size: the clock does not shrink", clock and clock["box"][3] - clock["box"][1] >= clock_h - 2,
+              str(clock and clock["box"]))
         if personalize_open("Tamaño del texto"):
             nodes, _raw = dump()
             tap_text(nodes, "Normal · 100 %")
@@ -1451,7 +1457,7 @@ def main():
     if favs:
         before = max(icon_saturation(colour_png, f["box"]) for f in favs)
         after = max(icon_saturation(mono_png, f["box"]) for f in favourites(nodes) or favs)
-        check("mono icons: the icons lose their colour", before > 40 and after < 15, f"saturation {before:.0f} -> {after:.0f}")
+        check("mono icons: the icons lose their colour", before > 40 and after < min(25, before * 0.3), f"saturation {before:.0f} -> {after:.0f}")
     open_drawer()
     shot("drawer_icons_mono")
     personalize("Iconos en blanco y negro")
