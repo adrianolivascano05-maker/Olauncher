@@ -274,6 +274,16 @@ def icon_change(before_png, after_png, box):
     return sum(ImageStat.Stat(ImageChops.difference(a, c)).mean) / 3
 
 
+def calendar_views_sent():
+    """How many times this launcher has asked Calendar to show an event (from the system log)."""
+    out = sh("logcat -d -s ActivityTaskManager:I | grep 'act=android.intent.action.VIEW dat=content://com.android.calendar' "
+             f"| grep -c '({PKG}'")
+    try:
+        return int(out.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return 0
+
+
 def calendar_row(nodes, name):
     return next((n for n in nodes if n.get("content-desc") == name and n.get("checkable") == "true"), None)
 
@@ -1072,9 +1082,14 @@ def main():
     nodes, _raw = dump()
     row = find(nodes, contains="Reunion de equipo")
     if row:
+        sent_before = calendar_views_sent()
         tap(row)
         time.sleep(3)
-        check("agenda: tapping an event opens it in the calendar", focus() != PKG, focus())
+        # Calendar with no Google account (a fresh emulator) may close again at once:
+        # what counts is that the launcher asked it to show the event
+        top = focus()
+        check("agenda: tapping an event opens it in the calendar",
+              top != PKG or calendar_views_sent() > sent_before, f"{top}, views sent {sent_before} -> {calendar_views_sent()}")
         shot("agenda_event_opened")
         home()
         time.sleep(1.5)
