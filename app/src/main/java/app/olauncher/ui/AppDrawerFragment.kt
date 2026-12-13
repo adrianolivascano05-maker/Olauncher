@@ -1,5 +1,11 @@
 package app.olauncher.ui
 
+import app.olauncher.helper.haptic
+import android.view.Gravity
+import android.widget.LinearLayout
+import androidx.core.widget.TextViewCompat
+import app.olauncher.helper.AppIcons
+import app.olauncher.helper.LaunchHistory
 import android.animation.ValueAnimator
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
@@ -148,6 +154,7 @@ class AppDrawerFragment : BaseFragment() {
                     adapter.allowAutoLaunch = !isSearchComposing()
                     adapter.filter.filter(newText)
                     showLetterIndex()
+                    showRecents()
                     binding.recyclerView.invalidateItemDecorations()
                     binding.appRename.visibility =
                         if (canRename && newText.isNotBlank()) View.VISIBLE else View.GONE
@@ -235,7 +242,7 @@ class AppDrawerFragment : BaseFragment() {
                 letterAt = { position ->
                     adapter.currentList.getOrNull(position)?.takeIf { it.appPackage.isNotEmpty() }?.let { indexLetter(it.appLabel) }
                 },
-                shown = { prefs.drawerLetters && flag == Constants.FLAG_LAUNCH_APP && _binding?.search?.query.isNullOrEmpty() },
+                shown = { prefs.drawerLetters && !byUsage() && flag == Constants.FLAG_LAUNCH_APP && _binding?.search?.query.isNullOrEmpty() },
                 color = Constants.Accent.color(prefs.accent),
                 typeface = requireContext().manrope(R.font.manrope_semibold),
                 density = resources.displayMetrics.density,
@@ -408,7 +415,7 @@ class AppDrawerFragment : BaseFragment() {
 
     private fun updateCombinedAppList() {
         val apps = currentAppList ?: return
-        val combined = apps.toMutableList()
+        val combined = sorted(apps).toMutableList()
 
         if (flag == Constants.FLAG_LAUNCH_APP && currentPrivateSpaceAvailable) {
             combined.add(AppModel.PrivateSpaceHeader(isLocked = currentPrivateSpaceLocked))
@@ -421,6 +428,63 @@ class AppDrawerFragment : BaseFragment() {
         adapter.filter.filter(binding.search.query)
         showTitle(apps.size)
         showLetterIndex()
+        showRecents()
+    }
+
+    private fun byUsage() = flag == Constants.FLAG_LAUNCH_APP && prefs.drawerSort == Constants.DrawerSort.MOST_USED
+
+    /** A to Z as the list comes, or the most opened apps first (then A to Z). */
+    private fun sorted(apps: List<AppModel>): List<AppModel> {
+        if (!byUsage()) return apps
+        val counts = LaunchHistory.counts(prefs)
+        return apps.sortedByDescending { LaunchHistory.countOf(counts, it) }
+    }
+
+    /** Up to five apps opened last, each a tap away, above the list. */
+    private fun showRecents() {
+        val row = _binding?.drawerRecents ?: return
+        val apps = currentAppList.orEmpty()
+        val searching = !binding.search.query.isNullOrBlank()
+        val recents = if (flag == Constants.FLAG_LAUNCH_APP && prefs.drawerRecents && !searching)
+            LaunchHistory.load(prefs).mapNotNull { entry ->
+                apps.firstOrNull { it is AppModel.App && it.appPackage == entry.pkg && it.user.toString() == entry.user }
+            }.distinct().take(RECENTS)
+        else emptyList()
+        row.isVisible = recents.isNotEmpty()
+        row.removeAllViews()
+        val context = requireContext()
+        val iconSize = 34.dpToPx()
+        recents.forEach { app ->
+            val name = TextView(context).apply {
+                TextViewCompat.setTextAppearance(this, R.style.TextSmall)
+                text = app.appLabel
+                textSize = 11f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                gravity = Gravity.CENTER
+                compoundDrawablePadding = 6.dpToPx()
+                setPadding(2.dpToPx(), 8.dpToPx(), 2.dpToPx(), 8.dpToPx())
+                contentDescription = getString(R.string.drawer_recent_app, app.appLabel)
+                val outValue = android.util.TypedValue()
+                context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, outValue, true)
+                setBackgroundResource(outValue.resourceId)
+                setOnClickListener {
+                    it.haptic(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                    viewModel.selectedApp(app, flag)
+                    findNavController().popBackStack(R.id.mainFragment, false)
+                }
+            }
+            fun put(icon: android.graphics.drawable.Drawable) {
+                AppIcons.tint(context, icon)
+                icon.setBounds(0, 0, iconSize, iconSize)
+                name.setCompoundDrawablesRelative(null, icon, null, null)
+            }
+            put(AppIcons.cached(app) ?: android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+            AppIcons.load(context, app) { icon -> if (name.isAttachedToWindow || name.parent != null) put(icon) }
+            row.addView(name, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        // Fewer than five keep their width, from the start
+        repeat(RECENTS - recents.size) { if (recents.isNotEmpty()) row.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f)) }
     }
 
     /** First letter of an app name as the index shows it: accents dropped, anything else under #. */
@@ -437,7 +501,7 @@ class AppDrawerFragment : BaseFragment() {
             .filter { it !is AppModel.PrivateSpaceHeader }
             .mapNotNull { indexLetter(it.appLabel) }
             .distinct()
-        val show = !searching && adapter.appsList.size > 12 && letters.size > 3
+        val show = !searching && !byUsage() && adapter.appsList.size > 12 && letters.size > 3
         binding.letterIndex.isVisible = show
         if (show) binding.letterIndex.setLetters(letters)
     }
@@ -665,7 +729,7 @@ class AppDrawerFragment : BaseFragment() {
     private fun initClickListeners() {
         binding.drawerGoogle.isVisible = flag == Constants.FLAG_LAUNCH_APP
         binding.drawerGoogle.setOnClickListener {
-            it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+            it.haptic(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
             val query = binding.search.query?.toString()?.trim().orEmpty()
             binding.search.hideKeyboard()
             try {
@@ -861,6 +925,8 @@ class AppDrawerFragment : BaseFragment() {
         /** Argument: true when the drawer slid in from the side instead of rising from below. */
         const val KEY_SIDEWAYS = "sideways"
         private const val RENAME_DELAY_MS = 320L
+        /** Apps shown in the recents row above the list */
+        private const val RECENTS = 5
         /** Share of the screen left above the panel */
         private const val SHEET_TOP_FRACTION = 0.25f
         /** Pulled down past this share of the panel, it goes away on release */

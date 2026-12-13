@@ -1,5 +1,6 @@
 package app.olauncher.ui
 
+import app.olauncher.helper.haptic
 import android.content.Context
 import android.content.pm.LauncherApps
 import android.os.UserHandle
@@ -273,6 +274,7 @@ class AppDrawerAdapter(
                 it == android.view.Gravity.END || it == android.view.Gravity.RIGHT
             }
             fun put(icon: android.graphics.drawable.Drawable) {
+                AppIcons.tint(root.context, icon)
                 icon.setBounds(0, 0, size, size)
                 if (atEnd) appTitle.setCompoundDrawablesRelative(null, null, icon, null)
                 else appTitle.setCompoundDrawablesRelative(icon, null, null, null)
@@ -317,7 +319,7 @@ class AppDrawerAdapter(
 
             appTitle.setOnLongClickListener {
                 if (appModel.appPackage.isNotEmpty() && appLongClickListener(appModel)) {
-                    it.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                    it.haptic(android.view.HapticFeedbackConstants.LONG_PRESS)
                 } else if (appModel.appPackage.isNotEmpty()) {
                     appDelete.alpha = when (
                         appModel is AppModel.PinnedShortcut || !root.context.isSystemApp(appModel.appPackage, appModel.user)
@@ -419,7 +421,7 @@ class AppDrawerAdapter(
             }
             appHide.setOnClickListener { appHideListener(appModel, bindingAdapterPosition) }
             appFavorite.setOnClickListener {
-                it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                it.haptic(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
                 appFavoriteListener(appModel)
                 appHideLayout.visibility = View.GONE
                 appTitle.visibility = View.VISIBLE

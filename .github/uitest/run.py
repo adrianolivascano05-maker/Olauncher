@@ -239,7 +239,7 @@ def personalize(*taps):
 
 def find_in_personalize(label):
     """The Personalize row with this label, scrolling the sheet down to it when needed."""
-    for _ in range(6):
+    for _ in range(14):
         nodes, _raw = stable_dump()
         row = find(nodes, text=label)
         if row and row["box"][3] < H * 0.88:
@@ -272,6 +272,26 @@ def icon_change(before_png, after_png, box):
     a = Image.open(before_png).convert("RGB").crop(area)
     c = Image.open(after_png).convert("RGB").crop(area)
     return sum(ImageStat.Stat(ImageChops.difference(a, c)).mean) / 3
+
+
+def icon_saturation(png, box):
+    """Mean colour saturation (0-255) of the icon square at the start of a favourite's row."""
+    from PIL import Image, ImageStat
+    l, t, r, b = box
+    crop = Image.open(png).convert("RGB").crop((l, t, l + (b - t), b)).convert("HSV")
+    # Only the icon's own bright pixels: the dark wallpaper around it can be a deep colour
+    sats = [sat for _h, sat, val in crop.getdata() if val > 110]
+    return sum(sats) / len(sats) if sats else 0.0
+
+
+def close_personalize():
+    """Back out of Personalize (and the keyboard) to the bare home screen."""
+    for _ in range(3):
+        nodes, _raw = dump()
+        if not (find(nodes, text="Apariencia") or find(nodes, text="Personalizar inicio") or keyboard_shown()):
+            break
+        back()
+    home()
 
 
 def calendar_views_sent():
@@ -891,19 +911,21 @@ def main():
         time.sleep(3)
         nodes = shot("wallpaper_chooser")
         check("wallpaper: the chooser opens with designs to pick", find(nodes, contains="Fondo Medianoche"))
-        swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.3), 400)
-        time.sleep(1)
+        check("wallpaper: a photo from the gallery is offered first", find(nodes, contains="galería"))
+        for _ in range(4):
+            swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.3), 400)
+            time.sleep(0.8)
         nodes = shot("wallpaper_chooser_scrolled")
-        check("wallpaper: a photo from the gallery is offered too", find(nodes, contains="galería"))
+        check("wallpaper: the new designs are at the end", find(nodes, contains="Fondo Ciudad"))
         back()
     seen = []
-    for i in range(8):
+    for i in range(18):
         if not home_menu("Fondo de pantalla", "Wallpaper"):
             print("no wallpaper entry", flush=True)
             break
         time.sleep(2)
         cell = None
-        for _ in range(5):
+        for _ in range(9):
             nodes, _raw = dump()
             cells = [n for n in nodes if n.get("content-desc", "").startswith(("Fondo ", "Wallpaper "))]
             cell = next((n for n in cells if n["content-desc"] not in seen
@@ -920,14 +942,14 @@ def main():
         home()
         time.sleep(1.5)
         shot("wallpaper_" + cell["content-desc"].split(" ", 1)[1])
-    check("wallpaper: all eight designs can be applied", len(seen) == 8, str(seen))
+    check("wallpaper: all eighteen designs can be applied", len(seen) == 18, str(seen))
 
     # One design without widgets and with few favourites is checked at the end, on a clean home screen
     if home_menu("Personalizar inicio", "Personalizar", "Personalize home", "Personalize"):
         time.sleep(1.5)
         nodes = shot("personalize")
         check("personalize: opens with appearance, home and agenda",
-              find(nodes, text="Apariencia") and find(nodes, text="Inicio") and find(nodes, text="Agenda"))
+              find(nodes, text="Apariencia") and find_in_personalize("Inicio") and find_in_personalize("Agenda"))
         check("personalize: the app list has its own options", find_in_personalize("Tamaño") and find_in_personalize("Fondo"))
         check("personalize: the gestures are further down", find_in_personalize("Deslizar hacia arriba"))
         back()
@@ -1210,6 +1232,297 @@ def main():
     check("letters: off, the list closes up", first_top and now_top and now_top[0]["box"][1] < first_top[0]["box"][1] - 40,
           f"{first_top and first_top[0]['box']} -> {now_top and now_top[0]['box']}")
     personalize("Letras guía")
+    home()
+
+    # ------------------------------------------------------------ more ways to make it one's own
+    # The font: every typeface listed in itself; picking one builds the screens again in it
+    if check("font: Tipografía opens the list of fonts", personalize_open("Tipografía")):
+        nodes = shot("font_chooser")
+        names = ["Manrope", "Outfit", "Nunito (redondeada)", "Lora (serif)", "Space Grotesk", "Del sistema",
+                 "Monoespaciada", "Estrecha"]
+        missing = [name for name in names if not find(nodes, text=name)]
+        check("font: all eight fonts are offered", not missing, str(missing))
+        tap_text(nodes, "Lora (serif)")
+        time.sleep(4)
+        home()
+        nodes = shot("home_font_lora")
+        check("font: the launcher comes back in Lora", focus() == PKG and find(nodes, rid="clock") is not None, focus())
+        values = personalize()
+        check("font: Personalize shows Lora", values and row_value_list(values, "Tipografía") == "Lora (serif)",
+              str(values and values[:20]))
+        open_drawer()
+        shot("drawer_font_lora")
+        home()
+        if personalize_open("Tipografía"):
+            nodes, _raw = dump()
+            tap_text(nodes, "Manrope")
+            time.sleep(4)
+        home()
+        values = personalize()
+        check("font: and back to Manrope", values and row_value_list(values, "Tipografía") == "Manrope",
+              str(values and values[:20]))
+    home()
+
+    # Text size for the whole launcher
+    nodes, _raw = dump()
+    clock = find(nodes, rid="clock")
+    clock_h = clock["box"][3] - clock["box"][1] if clock else 0
+    if check("text size: the sizes are offered", personalize_open("Tamaño del texto")):
+        nodes, _raw = dump()
+        tap_text(nodes, "Grande · 115 %")
+        time.sleep(4)
+        home()
+        nodes = shot("home_text_large")
+        clock = find(nodes, rid="clock")
+        big_h = clock["box"][3] - clock["box"][1] if clock else 0
+        check("text size: Grande makes the clock bigger", big_h > clock_h * 1.08, f"{clock_h} -> {big_h}")
+        if personalize_open("Tamaño del texto"):
+            nodes, _raw = dump()
+            tap_text(nodes, "Normal · 100 %")
+            time.sleep(4)
+        home()
+        nodes, _raw = dump()
+        clock = find(nodes, rid="clock")
+        now_h = clock["box"][3] - clock["box"][1] if clock else 0
+        check("text size: and back to normal", abs(now_h - clock_h) <= 3, f"{clock_h} -> {now_h}")
+    home()
+
+    # A big clock with no ring, the day under it
+    values = personalize("Estilo del reloj")
+    check("clock style: can be Grande", values and row_value_list(values, "Estilo del reloj") == "Grande",
+          str(values and values[:20]))
+    home()
+    time.sleep(1.5)
+    nodes = shot("home_clock_large")
+    clock = find(nodes, rid="clock")
+    date = find(nodes, rid="date")
+    check("clock style: a big clock, no ring", clock and not find(nodes, rid="dayRing")
+          and clock["box"][3] - clock["box"][1] > clock_h * 1.5, str(clock and clock["box"]))
+    check("clock style: the date sits under the clock", clock and date and date["box"][1] >= clock["box"][3] - 8,
+          f"{clock and clock['box']} {date and date['box']}")
+    check("clock style: the four favourites stay", len(favourites(nodes)) == 4, str(len(favourites(nodes))))
+    personalize("Estilo del reloj")
+    home()
+    time.sleep(1.5)
+    nodes, _raw = dump()
+    check("clock style: back to the ring", find(nodes, rid="dayRing") is not None)
+
+    # How the date is written
+    date_before = (find(nodes, rid="date") or {}).get("text", "")
+    values = personalize("Formato de fecha")
+    shown = values and row_value_list(values, "Formato de fecha")
+    home()
+    time.sleep(1)
+    nodes = shot("home_date_short")
+    date_now = (find(nodes, rid="date") or {}).get("text", "")
+    check("date format: home shows the format chosen", shown and date_now == shown and date_now != date_before,
+          f"{date_before!r} -> {date_now!r} (row {shown!r})")
+    values = personalize("Formato de fecha", "Formato de fecha")
+    home()
+    time.sleep(1)
+    nodes, _raw = dump()
+    date_now = (find(nodes, rid="date") or {}).get("text", "")
+    check("date format: can be all numbers", any(c.isdigit() for c in date_now) and "/" in date_now, repr(date_now))
+    personalize("Formato de fecha")
+    home()
+    nodes, _raw = dump()
+    check("date format: and back to the first one", (find(nodes, rid="date") or {}).get("text", "") == date_before)
+
+    # A line of one's own under the date
+    if check("phrase: the field opens", personalize_open("Frase personal")):
+        sh("input text Paso%sa%spaso")
+        time.sleep(0.5)
+        nodes = shot("phrase_field")
+        tap_text(nodes, "Guardar")
+        time.sleep(1)
+        close_personalize()
+        nodes = shot("home_phrase")
+        phrase = find(nodes, rid="homePhrase")
+        check("phrase: shows under the date", phrase and phrase.get("text") == "Paso a paso", str(phrase and phrase.get("text")))
+        if personalize_open("Frase personal"):
+            sh("input keyevent KEYCODE_MOVE_END")
+            sh("input keyevent " + " ".join(["67"] * 20))
+            nodes, _raw = dump()
+            tap_text(nodes, "Guardar")
+            time.sleep(1)
+            close_personalize()
+        nodes, _raw = dump()
+        check("phrase: empty, it goes", find(nodes, rid="homePhrase") is None)
+    home()
+
+    # Bigger favourites, then smaller, then as designed
+    favs = favourites(nodes)
+    fav_h = favs[0]["box"][3] - favs[0]["box"][1] if favs else 0
+    values = personalize("Tamaño de favoritos")
+    check("favourites size: can be Grande", values and row_value_list(values, "Tamaño de favoritos") == "Grande",
+          str(values and values[:24]))
+    home()
+    time.sleep(1.5)
+    nodes = shot("home_favourites_large")
+    favs = favourites(nodes)
+    big = favs[0]["box"][3] - favs[0]["box"][1] if favs else 0
+    check("favourites size: the names grow", len(favs) == 4 and big > fav_h, f"{fav_h} -> {big}")
+    values = personalize("Tamaño de favoritos")
+    check("favourites size: then Pequeño", values and row_value_list(values, "Tamaño de favoritos") == "Pequeño",
+          str(values and values[:24]))
+    home()
+    time.sleep(1.5)
+    nodes, _raw = dump()
+    favs = favourites(nodes)
+    small = favs[0]["box"][3] - favs[0]["box"][1] if favs else 0
+    check("favourites size: Pequeño makes them smaller", len(favs) == 4 and small < fav_h, f"{fav_h} -> {small}")
+    personalize("Tamaño de favoritos")
+    home()
+
+    # Alignment of the home screen
+    values = personalize("Alineación")
+    check("alignment: can be centred", values and row_value_list(values, "Alineación") == "Centrado", str(values and values[:24]))
+    home()
+    time.sleep(1.5)
+    nodes = shot("home_centred")
+    favs = favourites(nodes)
+    check("alignment: the favourites still open", len(favs) == 4)
+    values = personalize("Alineación", "Alineación")
+    check("alignment: back to the left", values and row_value_list(values, "Alineación") == "Izquierda",
+          str(values and values[:24]))
+    home()
+
+    # The corner button: torch, phone, nothing, camera
+    values = personalize("Botón de la esquina")
+    check("corner: can be the torch", values and row_value_list(values, "Botón de la esquina") == "Linterna",
+          str(values and values[:30]))
+    home()
+    time.sleep(1)
+    nodes = shot("home_corner_torch")
+    corner = find(nodes, rid="homeCamera")
+    check("corner: the button says Linterna", corner and corner.get("content-desc") == "Linterna",
+          str(corner and corner.get("content-desc")))
+    if corner:
+        tap(corner)
+        time.sleep(1)
+        check("corner: the torch keeps the launcher in front", focus() == PKG, focus())
+        nodes, _raw = dump()
+        corner = find(nodes, rid="homeCamera")
+        if corner and corner.get("content-desc") == "Apagar la linterna":
+            tap(corner)
+    personalize("Botón de la esquina")
+    home()
+    time.sleep(1)
+    nodes, _raw = dump()
+    corner = find(nodes, rid="homeCamera")
+    if check("corner: can be the phone", corner and corner.get("content-desc") == "Teléfono", str(corner and corner.get("content-desc"))):
+        tap(corner)
+        time.sleep(2)
+        check("corner: the phone button opens the dialer", focus() != PKG, focus())
+    home()
+    personalize("Botón de la esquina")
+    home()
+    time.sleep(1)
+    nodes, _raw = dump()
+    check("corner: can be nothing", find(nodes, rid="homeCamera") is None)
+    personalize("Botón de la esquina")
+    home()
+    time.sleep(1)
+    nodes, _raw = dump()
+    check("corner: and the camera again", (find(nodes, rid="homeCamera") or {}).get("content-desc") == "Cámara")
+
+    # Icons in black and white (seen with the icons beside the favourites)
+    personalize("Iconos en favoritos")
+    home()
+    time.sleep(2)
+    nodes = shot("home_icons_colour")
+    favs = favourites(nodes)
+    colour_png = f"{OUT}/{step_no:02d}_home_icons_colour.png"
+    values = personalize("Iconos en blanco y negro")
+    check("mono icons: can be switched on", values and row_value_list(values, "Iconos en blanco y negro") == "Sí",
+          str(values and values[:20]))
+    home()
+    time.sleep(2)
+    nodes = shot("home_icons_mono")
+    mono_png = f"{OUT}/{step_no:02d}_home_icons_mono.png"
+    if favs:
+        before = max(icon_saturation(colour_png, f["box"]) for f in favs)
+        after = max(icon_saturation(mono_png, f["box"]) for f in favourites(nodes) or favs)
+        check("mono icons: the icons lose their colour", before > 40 and after < 15, f"saturation {before:.0f} -> {after:.0f}")
+    open_drawer()
+    shot("drawer_icons_mono")
+    personalize("Iconos en blanco y negro")
+    personalize("Iconos en favoritos")
+    home()
+
+    # Recent apps above the list, and the list by use
+    open_drawer()
+    time.sleep(1)
+    nodes = shot("drawer_recents")
+    recents = [n for n in nodes if n.get("content-desc", "").startswith("Reciente: ")]
+    check("recents: the apps opened last are above the list", 1 <= len(recents) <= 5,
+          str([n.get("content-desc") for n in recents]))
+    if recents:
+        tap(recents[0])
+        time.sleep(2)
+        check("recents: a tap opens the app", focus() != PKG, focus())
+    home()
+    values = personalize("Apps recientes")
+    check("recents: can be switched off", values and row_value_list(values, "Apps recientes") == "No", str(values and values[-30:]))
+    open_drawer()
+    nodes, _raw = dump()
+    check("recents: off, the row goes", not [n for n in nodes if n.get("content-desc", "").startswith("Reciente: ")])
+    az_top = titles(nodes)[:1]
+    personalize("Apps recientes")
+    home()
+    used = [n.get("content-desc", "")[len("Reciente: "):] for n in recents]
+    values = personalize("Orden")
+    check("order: can be by use", values and row_value_list(values, "Orden") == "Más usadas", str(values and values[-30:]))
+    open_drawer()
+    time.sleep(1)
+    nodes = shot("drawer_most_used")
+    top = titles(nodes)[:1]
+    check("order: an app opened before comes first, not A to Z", top and top != az_top, f"{az_top} -> {top} {used}")
+    check("order: no letters by use", find(nodes, rid="letterIndex") is None)
+    personalize("Orden")
+    open_drawer()
+    nodes, _raw = dump()
+    check("order: back to A to Z", find(nodes, rid="letterIndex") is not None)
+    home()
+
+    # Touch and motion
+    values = personalize("Vibración al tocar", "Animaciones")
+    check("general: vibration and animations can be switched off",
+          values and row_value_list(values, "Vibración al tocar") == "No" and row_value_list(values, "Animaciones") == "No",
+          str(values and values[-24:]))
+    open_drawer()
+    nodes, _raw = dump()
+    check("general: without animations the list still opens", find(nodes, rid="recyclerView") is not None)
+    home()
+    values = personalize("Vibración al tocar", "Animaciones")
+    check("general: and on again", values and row_value_list(values, "Vibración al tocar") == "Sí"
+          and row_value_list(values, "Animaciones") == "Sí", str(values and values[-24:]))
+    home()
+
+    # A backup of the settings, saved and read back
+    if check("backup: Exportar ajustes opens the file picker", personalize_open("Exportar ajustes") and focus() != PKG, focus()):
+        time.sleep(1.5)
+        nodes = shot("backup_save")
+        tap_text(nodes, "Guardar", "GUARDAR", "Save", "SAVE")
+        time.sleep(2)
+        check("backup: saving comes back to the launcher", focus() == PKG, focus())
+        home()
+        personalize("Color de acento")
+        if personalize_open("Importar ajustes"):
+            time.sleep(1.5)
+            nodes = shot("backup_open")
+            item = find(nodes, contains="olauncher-")
+            if check("backup: the saved file is offered", item is not None):
+                tap(item)
+                time.sleep(4)
+                home()
+                values = personalize()
+                check("backup: reading it brings the settings back", values and "● Azul" in values,
+                      str(values and values[:20]))
+        home()
+        values = personalize()
+        if values and "● Azul" not in values:
+            personalize(*["Color de acento"] * 5)
     home()
 
     # The ring around the clock is the battery level and follows it live

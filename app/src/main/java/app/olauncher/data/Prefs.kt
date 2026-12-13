@@ -36,6 +36,18 @@ class Prefs(context: Context) {
     private val DRAWER_SHEET = "DRAWER_SHEET_V2"
     private val DRAWER_ICONS = "DRAWER_ICONS"
     private val DRAWER_LETTERS = "DRAWER_LETTERS"
+    private val APP_FONT = "APP_FONT"
+    private val CLOCK_STYLE = "CLOCK_STYLE"
+    private val DATE_FORMAT = "DATE_FORMAT"
+    private val HOME_PHRASE = "HOME_PHRASE"
+    private val FAV_SIZE = "FAV_SIZE"
+    private val CORNER_ACTION = "CORNER_ACTION"
+    private val MONO_ICONS = "MONO_ICONS"
+    private val HAPTICS = "HAPTICS"
+    private val ANIMATIONS = "ANIMATIONS"
+    private val DRAWER_RECENTS = "DRAWER_RECENTS"
+    private val DRAWER_SORT = "DRAWER_SORT"
+    private val LAUNCH_STATS = "LAUNCH_STATS"
     private val HOME_ICONS = "HOME_ICONS"
     private val CLOCK_RING = "CLOCK_RING"
     private val AGENDA_ALL_DAY = "AGENDA_ALL_DAY"
@@ -281,6 +293,84 @@ class Prefs(context: Context) {
     var drawerIcons: Boolean
         get() = prefs.getBoolean(DRAWER_ICONS, true)
         set(value) = prefs.edit { putBoolean(DRAWER_ICONS, value) }
+
+    /** [Constants.AppFont] */
+    var appFont: Int
+        get() = prefs.getInt(APP_FONT, Constants.AppFont.MANROPE)
+        set(value) = prefs.edit { putInt(APP_FONT, value) }
+
+    /** [Constants.ClockStyle]: the clock in its ring, or large on its own. */
+    var clockStyle: Int
+        get() = prefs.getInt(CLOCK_STYLE, Constants.ClockStyle.RING)
+        set(value) = prefs.edit { putInt(CLOCK_STYLE, value) }
+
+    /** [Constants.DateFormat] of the date beside the clock. */
+    var dateFormat: Int
+        get() = prefs.getInt(DATE_FORMAT, Constants.DateFormat.LONG)
+        set(value) = prefs.edit { putInt(DATE_FORMAT, value) }
+
+    /** A line of the person's own under the date; empty shows nothing. */
+    var homePhrase: String
+        get() = prefs.getString(HOME_PHRASE, "").orEmpty()
+        set(value) = prefs.edit { putString(HOME_PHRASE, value) }
+
+    /** [Constants.FavSize]: how big the favourites are written on home. */
+    var favSize: Int
+        get() = prefs.getInt(FAV_SIZE, Constants.FavSize.NORMAL)
+        set(value) = prefs.edit { putInt(FAV_SIZE, value) }
+
+    /** [Constants.CornerAction]: what the small button at the bottom corner of home does. */
+    var cornerAction: Int
+        get() = prefs.getInt(CORNER_ACTION, Constants.CornerAction.CAMERA)
+        set(value) = prefs.edit { putInt(CORNER_ACTION, value) }
+
+    /** App icons in black and white, in the list and on home. */
+    var monoIcons: Boolean
+        get() = prefs.getBoolean(MONO_ICONS, false)
+        set(value) = prefs.edit { putBoolean(MONO_ICONS, value) }
+
+    /** The small vibration that answers taps and long presses. */
+    var haptics: Boolean
+        get() = prefs.getBoolean(HAPTICS, true)
+        set(value) = prefs.edit { putBoolean(HAPTICS, value) }
+
+    /** The launcher's own animations (the system's setting can turn them off too). */
+    var animations: Boolean
+        get() = prefs.getBoolean(ANIMATIONS, true)
+        set(value) = prefs.edit { putBoolean(ANIMATIONS, value) }
+
+    /** The apps opened last, in a row above the app list. */
+    var drawerRecents: Boolean
+        get() = prefs.getBoolean(DRAWER_RECENTS, true)
+        set(value) = prefs.edit { putBoolean(DRAWER_RECENTS, value) }
+
+    /** [Constants.DrawerSort]: A to Z, or the most opened first. */
+    var drawerSort: Int
+        get() = prefs.getInt(DRAWER_SORT, Constants.DrawerSort.ALPHABETICAL)
+        set(value) = prefs.edit { putInt(DRAWER_SORT, value) }
+
+    /** What the launcher has opened, as JSON kept by LaunchHistory. Never leaves the phone. */
+    var launchStats: String
+        get() = prefs.getString(LAUNCH_STATS, "").orEmpty()
+        set(value) = prefs.edit { putString(LAUNCH_STATS, value) }
+
+    /** Every setting, for the backup file. */
+    fun all(): Map<String, *> = prefs.all
+
+    /** Replaces every setting with those from a backup file. */
+    fun restore(values: Map<String, Any?>) = prefs.edit(commit = true) {
+        clear()
+        values.forEach { (key, value) ->
+            when (value) {
+                is Boolean -> putBoolean(key, value)
+                is Int -> putInt(key, value)
+                is Long -> putLong(key, value)
+                is Float -> putFloat(key, value)
+                is String -> putString(key, value)
+                is Set<*> -> putStringSet(key, value.filterIsInstance<String>().toSet())
+            }
+        }
+    }
 
     /** Small letters (A, B, C…) over the first app of each letter in the list. */
     var drawerLetters: Boolean

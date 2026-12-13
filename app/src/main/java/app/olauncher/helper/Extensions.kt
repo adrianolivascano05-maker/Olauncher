@@ -150,7 +150,13 @@ private fun isKnownEinkModel(): Boolean {
     return false
 }
 
+/** A tap or long-press vibration, unless turned off in Personalize. */
+fun android.view.View.haptic(type: Int): Boolean =
+    if (app.olauncher.data.Prefs(context).haptics) performHapticFeedback(type) else false
+
+/** True when the system's animations are off, or the launcher's own in Personalize. */
 fun Context.isSystemAnimationsDisabled(): Boolean {
+    if (!app.olauncher.data.Prefs(this).animations) return true
     return try {
         Settings.Global.getFloat(contentResolver, Settings.Global.WINDOW_ANIMATION_SCALE, 1f) == 0f
                 || Settings.Global.getFloat(contentResolver, Settings.Global.TRANSITION_ANIMATION_SCALE, 1f) == 0f

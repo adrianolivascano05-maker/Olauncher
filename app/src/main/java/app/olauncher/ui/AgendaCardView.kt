@@ -1,5 +1,6 @@
 package app.olauncher.ui
 
+import app.olauncher.helper.haptic
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
@@ -246,7 +247,7 @@ class AgendaCardView @JvmOverloads constructor(
                     if (openDay == day) fold() else unfold(day)
                 }
                 setOnLongClickListener {
-                    it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    it.haptic(HapticFeedbackConstants.LONG_PRESS)
                     onNewEvent?.invoke(start)
                     true
                 }
@@ -366,7 +367,7 @@ class AgendaCardView @JvmOverloads constructor(
         context.getDrawable(it.resourceId)
     }
 
-    private fun press(view: View) = view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+    private fun press(view: View) = view.haptic(HapticFeedbackConstants.VIRTUAL_KEY)
 
     companion object {
         const val MAX_ROWS = 3

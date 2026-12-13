@@ -1,5 +1,13 @@
 package app.olauncher.ui
 
+import app.olauncher.helper.haptic
+import app.olauncher.helper.Backup
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
+import android.util.TypedValue
+import app.olauncher.helper.FontWeight
+import app.olauncher.helper.appTypeface
+import app.olauncher.helper.formatHomeDate
 import android.Manifest
 import android.app.AlarmManager
 import android.app.admin.DevicePolicyManager
@@ -152,6 +160,40 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         if (uri != null) context?.setWallpaperFromPhoto(uri)
     }
 
+    /** Settings to a JSON file the person picks, and back. */
+    private val exportBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val context = context ?: return@registerForActivityResult
+        if (uri == null) return@registerForActivityResult
+        try {
+            context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(Backup.toJson(prefs).toByteArray()) }
+            context.showToast(getString(R.string.backup_saved))
+        } catch (e: Exception) {
+            context.showToast(getString(R.string.backup_failed))
+        }
+    }
+
+    private val importBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val context = context ?: return@registerForActivityResult
+        if (uri == null) return@registerForActivityResult
+        val text = try {
+            context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+        } catch (e: Exception) {
+            null
+        }
+        if (text == null || !Backup.restore(prefs, text)) {
+            context.showToast(getString(R.string.backup_failed))
+            return@registerForActivityResult
+        }
+        context.showToast(getString(R.string.backup_restored))
+        recreateSoon()
+    }
+
+    /** After the dialogs have gone: the font and the text size need the screens built again. */
+    private fun recreateSoon() {
+        val activity = activity ?: return
+        binding.root.postDelayed({ if (!activity.isFinishing) activity.recreate() }, RECREATE_DELAY_MS)
+    }
+
     private val askCalendar = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val context = context ?: return@registerForActivityResult
         if (granted) {
@@ -202,12 +244,27 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             requireContext(), batteryWatcher, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED
         )?.let { showBattery(it) }
         viewModel.isOlauncherDefault()
+        (requireContext().getSystemService(Context.CAMERA_SERVICE) as? CameraManager)?.let { manager ->
+            if (prefs.cornerAction == Constants.CornerAction.TORCH) {
+                torchCameraId = torchCamera(manager)
+                try {
+                    manager.registerTorchCallback(torchCallback, Handler(Looper.getMainLooper()))
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+        }
         if (prefs.showStatusBar) showStatusBar()
         else hideStatusBar()
     }
 
     override fun onPause() {
         _binding?.homeAgenda?.fold()
+        try {
+            (requireContext().getSystemService(Context.CAMERA_SERVICE) as? CameraManager)?.unregisterTorchCallback(torchCallback)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
         try {
             requireContext().unregisterReceiver(minuteTicker)
         } catch (e: IllegalArgumentException) {
@@ -297,6 +354,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private fun agendaWanted(): Boolean =
         prefs.ringEvents && requireContext().hasCalendarPermission()
 
+    /** Favourite names smaller or larger than the design, as chosen in Personalize. */
+    private fun favScale() = Constants.FavSize.scale(prefs.favSize)
+
     /** Height of the favourites list laid out with [FITS] entry [fit]. */
     private fun favouritesHeight(count: Int, fit: Int): Int {
         val apps = binding.homeAppsLayout
@@ -312,7 +372,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun favouriteRowHeight(option: FavouriteFit): Int {
-        scratchText.textSize = option.sp
+        scratchText.textSize = option.sp * favScale()
         val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
         scratchText.measure(unspecified, unspecified)
         return scratchText.measuredHeight + 2 * favouritePadding(option)
@@ -329,7 +389,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val padding = favouritePadding(option)
         homeAppViews.forEach { view ->
             (view.parent as? ViewGroup)?.removeView(view)
-            view.textSize = option.sp
+            view.textSize = option.sp * favScale()
             view.setPadding(0, padding, 0, padding)
             favouriteIcon(view)?.let { putFavouriteIcon(view, it) }
         }
@@ -491,6 +551,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         homeAppViews.forEach { it.setTextColor(colors) }
         binding.clock.setTextColor(colors)
         binding.date.setTextColor(colors)
+        binding.homePhrase.setTextColor(colors)
         binding.homeInfo.setTextColor(colors)
         binding.tvScreenTime.setTextColor(colors)
         val accent = if (night) NIGHT_COLOR else Constants.Accent.color(prefs.accent)
@@ -499,11 +560,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.dayRing.setColor(accent, colors.defaultColor)
         binding.setDefaultLauncher.setTextColor(Constants.Accent.color(prefs.accent))
         binding.homeCamera.imageTintList = colors
+        if (_binding != null) applyCornerAction()
     }
 
     /** Small press-in pulse and a light tick, so every tap feels answered. */
     private fun pressFeedback(view: View) {
-        view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        view.haptic(HapticFeedbackConstants.VIRTUAL_KEY)
         if (requireContext().isSystemAnimationsDisabled()) return
         view.animate().cancel()
         view.animate().scaleX(0.95f).scaleY(0.95f).setDuration(70).withEndAction {
@@ -516,10 +578,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             R.id.lock -> {}
             R.id.clock -> openClockApp()
             R.id.date, R.id.homeNext -> openCalendarApp()
-            R.id.homeCamera -> {
-                pressFeedback(view)
-                openCameraApp(requireContext())
-            }
+            R.id.homeCamera -> cornerTapped(view)
 
             R.id.setDefaultLauncher -> viewModel.resetLauncherLiveData.call()
             R.id.tvScreenTime -> openScreenTimeDigitalWellbeing()
@@ -787,11 +846,119 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.date.isVisible = Constants.DateTime.isDateVisible(prefs.dateTimeVisibility)
         // The clock keeps its place without the ring, so nothing around it moves
         binding.dayRing.visibility = if (prefs.clockRing) View.VISIBLE else View.INVISIBLE
+        applyClockStyle()
 
-        val dateFormat = SimpleDateFormat("EEEE d MMM", Locale.getDefault())
-        binding.date.text = dateFormat.format(Date()).replace(".", "")
+        binding.date.text = formatHomeDate(requireContext(), prefs.dateFormat)
+        val phrase = prefs.homePhrase.trim()
+        binding.homePhrase.text = phrase
+        binding.homePhrase.isVisible = phrase.isNotEmpty()
         binding.homeInfo.text = homeInfoText()
         showNextEvent()
+        applyCornerAction()
+    }
+
+    private var ringClockSize = Pair(0, 0f)
+
+    /**
+     * "Anillo": the clock inside the day ring, the day's info beside it.
+     * "Grande": a big clock with no ring, the day's info under it.
+     */
+    private fun applyClockStyle() {
+        val frame = binding.clockFrame
+        val info = binding.dayInfo
+        if (ringClockSize.first == 0) ringClockSize = Pair(frame.layoutParams.width, binding.clock.textSize / resources.displayMetrics.scaledDensity)
+        binding.clock.typeface = requireContext().appTypeface(if (prefs.clockStyle == Constants.ClockStyle.LARGE) FontWeight.LIGHT else FontWeight.REGULAR)
+        val large = prefs.clockStyle == Constants.ClockStyle.LARGE
+        binding.dateTimeLayout.orientation = if (large) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        frame.updateLayoutParams<LinearLayout.LayoutParams> {
+            width = if (large) ViewGroup.LayoutParams.WRAP_CONTENT else ringClockSize.first
+            height = if (large) ViewGroup.LayoutParams.WRAP_CONTENT else ringClockSize.first
+        }
+        info.updateLayoutParams<LinearLayout.LayoutParams> {
+            width = if (large) ViewGroup.LayoutParams.MATCH_PARENT else 0
+            weight = if (large) 0f else 1f
+            marginStart = if (large) 8.dpToPx() else 16.dpToPx()
+        }
+        info.gravity = if (large) prefs.homeAlignment else Gravity.START
+        if (large) binding.dayRing.visibility = View.GONE
+        binding.clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (!large) ringClockSize.second
+            else if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) LARGE_CLOCK_LAND_SP
+            else LARGE_CLOCK_SP)
+        binding.clock.updateLayoutParams<FrameLayout.LayoutParams> {
+            gravity = if (large) Gravity.START or Gravity.CENTER_VERTICAL else Gravity.CENTER
+        }
+    }
+
+    // ---------------------------------------------------------------- Corner button
+
+    private var torchOn = false
+    private var torchCameraId: String? = null
+    private val torchCallback = object : CameraManager.TorchCallback() {
+        override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
+            if (cameraId != torchCameraId) return
+            torchOn = enabled
+            if (_binding != null) applyCornerAction()
+        }
+    }
+
+    /** Camera, torch, phone or nothing in the bottom corner, as chosen in Personalize. */
+    private fun applyCornerAction() {
+        val button = binding.homeCamera
+        val action = prefs.cornerAction
+        button.isVisible = action != Constants.CornerAction.NONE
+        val (icon, label) = when (action) {
+            Constants.CornerAction.TORCH -> R.drawable.ic_torch to if (torchOn) R.string.corner_torch_off else R.string.corner_torch
+            Constants.CornerAction.PHONE -> R.drawable.ic_phone to R.string.corner_phone
+            else -> R.drawable.ic_camera_line to R.string.camera
+        }
+        button.setImageResource(icon)
+        button.contentDescription = getString(label)
+        val on = action == Constants.CornerAction.TORCH && torchOn
+        button.imageTintList = if (on) ColorStateList.valueOf(Constants.Accent.color(prefs.accent))
+        else binding.date.textColors
+    }
+
+    private fun cornerTapped(view: View) {
+        pressFeedback(view)
+        val context = requireContext()
+        when (prefs.cornerAction) {
+            Constants.CornerAction.TORCH -> toggleTorch()
+            Constants.CornerAction.PHONE -> try {
+                startActivity(Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (e: Exception) {
+                context.showToast(getString(R.string.unable_to_open_app))
+            }
+            else -> openCameraApp(context)
+        }
+    }
+
+    private fun torchCamera(manager: CameraManager): String? = try {
+        manager.cameraIdList.firstOrNull { id ->
+            val c = manager.getCameraCharacteristics(id)
+            c.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true &&
+                c.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
+        } ?: manager.cameraIdList.firstOrNull { id ->
+            manager.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+        }
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun toggleTorch() {
+        val manager = requireContext().getSystemService(Context.CAMERA_SERVICE) as? CameraManager
+        val id = manager?.let { torchCamera(it) }
+        if (manager == null || id == null) {
+            requireContext().showToast(getString(R.string.corner_torch_missing))
+            return
+        }
+        torchCameraId = id
+        try {
+            manager.setTorchMode(id, !torchOn)
+            torchOn = !torchOn
+            applyCornerAction()
+        } catch (e: Exception) {
+            requireContext().showToast(getString(R.string.corner_torch_missing))
+        }
     }
 
     private fun showBattery(intent: Intent) {
@@ -943,7 +1110,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                     text = favorite.label
                     tag = index
                     typeface = requireContext().nameTypeface()
-                    textSize = APP_TEXT_SP
+                    textSize = APP_TEXT_SP * favScale()
                     maxLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END
                     gravity = prefs.homeAlignment
@@ -987,6 +1154,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     /** Sized to the name, at the side the names are aligned to. */
     private fun putFavouriteIcon(view: TextView, icon: Drawable) {
+        AppIcons.tint(view.context, icon)
         val size = (view.textSize * 1.1f).toInt()
         icon.setBounds(0, 0, size, size)
         view.compoundDrawablePadding = (view.textSize * 0.6f).toInt()
@@ -1022,7 +1190,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun showFavoriteMenu(view: View, index: Int, haptic: Boolean = true) {
         val favorite = favorites.getOrNull(index) ?: return
-        if (haptic) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        if (haptic) view.haptic(HapticFeedbackConstants.LONG_PRESS)
         val actions = mutableListOf<MenuAction>()
         if (index > 0) actions.add(MenuAction(getString(R.string.move_up)) { moveFavorite(index, -1) })
         if (index < favorites.size - 1) actions.add(MenuAction(getString(R.string.move_down)) { moveFavorite(index, 1) })
@@ -1191,7 +1359,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     /** Long press on empty space: widgets, wallpaper, personalisation and settings. */
     private fun showHomeMenu() {
         val context = context ?: return
-        binding.mainLayout.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        binding.mainLayout.haptic(HapticFeedbackConstants.LONG_PRESS)
         HomeAppMenu.showActions(
             context, getString(R.string.home_menu_title), listOf(
                 MenuAction(getString(R.string.add_widget)) { WidgetFlow.showPicker(requireActivity()) },
@@ -1222,6 +1390,23 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             onRingEventsOn = {
                 if (requireContext().hasCalendarPermission()) loadEvents()
                 else askCalendar.launch(Manifest.permission.READ_CALENDAR)
+            },
+            onRecreate = { recreateSoon() },
+            onAlignment = { viewModel.updateHomeAlignment(it) },
+            onExport = {
+                val day = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                try {
+                    exportBackup.launch("olauncher-$day.json")
+                } catch (e: Exception) {
+                    requireContext().showToast(getString(R.string.unable_to_open_app))
+                }
+            },
+            onImport = {
+                try {
+                    importBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                } catch (e: Exception) {
+                    requireContext().showToast(getString(R.string.unable_to_open_app))
+                }
             },
         )
     }
@@ -1518,7 +1703,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         favStartX = favLastX
         favStartY = favLastY
         view.parent?.requestDisallowInterceptTouchEvent(true)
-        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        view.haptic(HapticFeedbackConstants.LONG_PRESS)
         view.pivotX = when (prefs.homeAlignment and Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK) {
             Gravity.END, Gravity.RIGHT -> view.width.toFloat()
             Gravity.CENTER_HORIZONTAL -> view.width / 2f
@@ -1578,7 +1763,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         } ?: favFrom
         if (target == favTarget) return
         favTarget = target
-        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        view.haptic(HapticFeedbackConstants.CLOCK_TICK)
         homeAppViews.forEachIndexed { i, other ->
             if (i == favFrom) return@forEachIndexed
             val slot = slots[shiftedIndex(i, favFrom, target)]
@@ -1609,7 +1794,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
         val fromTag = homeAppViews[from].tag as? Int
         val toTag = homeAppViews[to].tag as? Int
-        view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        view.haptic(HapticFeedbackConstants.VIRTUAL_KEY)
         view.animate()
             .translationX(if (favTwoColumns) (slots[to].x - slots[from].x).toFloat() else 0f)
             .translationY((slots[to].y - slots[from].y).toFloat())
@@ -1640,6 +1825,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val NIGHT_COLOR = Color.rgb(0xD9, 0xB0, 0x86)
         val SHADOW = Color.argb(0x66, 0, 0, 0)
         const val APP_TEXT_SP = 24f
+        /** The clock in the "Grande" style, with no ring around it */
+        const val LARGE_CLOCK_SP = 64f
+        const val LARGE_CLOCK_LAND_SP = 44f
+        const val RECREATE_DELAY_MS = 350L
         const val AGENDA_DAYS = 7
         const val HOUR_MS = 60 * 60 * 1000L
         /** Least room an unfolded day gets: one event and the row of actions */

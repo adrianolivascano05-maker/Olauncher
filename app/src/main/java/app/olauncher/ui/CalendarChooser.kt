@@ -1,5 +1,6 @@
 package app.olauncher.ui
 
+import app.olauncher.helper.haptic
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
@@ -92,7 +93,7 @@ object CalendarChooser {
                     }
                 })
                 setOnClickListener {
-                    it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                    it.haptic(HapticFeedbackConstants.VIRTUAL_KEY)
                     check.isChecked = !check.isChecked
                     prefs.agendaHiddenCalendars =
                         if (check.isChecked) prefs.agendaHiddenCalendars - id else prefs.agendaHiddenCalendars + id

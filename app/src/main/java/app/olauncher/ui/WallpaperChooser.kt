@@ -1,5 +1,6 @@
 package app.olauncher.ui
 
+import app.olauncher.helper.haptic
 import android.content.Context
 import android.graphics.Outline
 import android.os.Handler
@@ -26,7 +27,7 @@ import app.olauncher.helper.dpToPx
  */
 object WallpaperChooser {
 
-    private const val COLUMNS = 2
+    private const val COLUMNS = 3
 
     fun show(context: Context, onPickPhoto: () -> Unit) {
         val dialog = OlDialog(context)
@@ -52,8 +53,26 @@ object WallpaperChooser {
         val portraitHeight = maxOf(metrics.widthPixels, metrics.heightPixels)
         val thumbWidth = portraitWidth / 4
         val thumbHeight = thumbWidth * portraitHeight / portraitWidth
-        val shownHeight = 190.dpToPx()
+        val shownHeight = 150.dpToPx()
         val images = mutableListOf<Pair<ImageView, Wallpapers.Design>>()
+
+        // A photo of their own first, then the designs
+        list.addView(TextView(context).apply {
+            TextViewCompat.setTextAppearance(this, R.style.TextMedium)
+            text = context.getString(R.string.wallpaper_from_gallery)
+            textSize = 16f
+            gravity = Gravity.CENTER_VERTICAL
+            minHeight = 52.dpToPx()
+            setPadding(4.dpToPx(), 0, 4.dpToPx(), 8.dpToPx())
+            val outValue = TypedValue()
+            context.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
+            setBackgroundResource(outValue.resourceId)
+            setOnClickListener {
+                it.haptic(HapticFeedbackConstants.VIRTUAL_KEY)
+                dialog.dismiss()
+                onPickPhoto()
+            }
+        })
 
         Wallpapers.ALL.chunked(COLUMNS).forEach { pair ->
             val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
@@ -69,7 +88,7 @@ object WallpaperChooser {
                     context.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
                     setBackgroundResource(outValue.resourceId)
                     setOnClickListener {
-                        it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                        it.haptic(HapticFeedbackConstants.VIRTUAL_KEY)
                         dialog.dismiss()
                         Wallpapers.apply(context, design)
                     }
@@ -88,7 +107,8 @@ object WallpaperChooser {
                 cell.addView(TextView(context).apply {
                     TextViewCompat.setTextAppearance(this, R.style.TextSmall)
                     text = name
-                    textSize = 14f
+                    textSize = 13f
+                    maxLines = 1
                     gravity = Gravity.CENTER
                     setPadding(0, 6.dpToPx(), 0, 2.dpToPx())
                 })
@@ -97,23 +117,6 @@ object WallpaperChooser {
             }
             list.addView(row)
         }
-
-        list.addView(TextView(context).apply {
-            TextViewCompat.setTextAppearance(this, R.style.TextMedium)
-            text = context.getString(R.string.wallpaper_from_gallery)
-            textSize = 16f
-            gravity = Gravity.CENTER_VERTICAL
-            minHeight = 52.dpToPx()
-            setPadding(4.dpToPx(), 8.dpToPx(), 4.dpToPx(), 0)
-            val outValue = TypedValue()
-            context.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
-            setBackgroundResource(outValue.resourceId)
-            setOnClickListener {
-                it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                dialog.dismiss()
-                onPickPhoto()
-            }
-        })
 
         dialog.setView(ScrollView(context).apply {
             addView(list, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))

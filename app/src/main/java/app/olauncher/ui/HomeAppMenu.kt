@@ -1,5 +1,6 @@
 package app.olauncher.ui
 
+import app.olauncher.helper.haptic
 import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
@@ -129,7 +130,7 @@ object HomeAppMenu {
             context.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
             setBackgroundResource(outValue.resourceId)
             setOnClickListener {
-                it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                it.haptic(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
                 onClick()
             }
         }

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The typeface chosen in Personalize, laid over the app theme (Manrope needs none: it is the theme's own) -->
+<resources>
+    <style name="FontNunitoOverlay">
+        <item name="android:fontFamily">@font/nunito</item>
+        <item name="fontFamily">@font/nunito</item>
+        <item name="mainFontFamily">@font/nunito_medium</item>
+    </style>
+    <style name="FontNunitoBoldOverlay">
+        <item name="mainFontFamily">@font/nunito_semibold</item>
+    </style>
+    <style name="FontLoraOverlay">
+        <item name="android:fontFamily">@font/lora</item>
+        <item name="fontFamily">@font/lora</item>
+        <item name="mainFontFamily">@font/lora_medium</item>
+    </style>
+    <style name="FontLoraBoldOverlay">
+        <item name="mainFontFamily">@font/lora_semibold</item>
+    </style>
+    <style name="FontSpaceGroteskOverlay">
+        <item name="android:fontFamily">@font/spacegrotesk</item>
+        <item name="fontFamily">@font/spacegrotesk</item>
+        <item name="mainFontFamily">@font/spacegrotesk_medium</item>
+    </style>
+    <style name="FontSpaceGroteskBoldOverlay">
+        <item name="mainFontFamily">@font/spacegrotesk_semibold</item>
+    </style>
+    <style name="FontOutfitOverlay">
+        <item name="android:fontFamily">@font/outfit</item>
+        <item name="fontFamily">@font/outfit</item>
+        <item name="mainFontFamily">@font/outfit_medium</item>
+    </style>
+    <style name="FontOutfitBoldOverlay">
+        <item name="mainFontFamily">@font/outfit_semibold</item>
+    </style>
+    <style name="FontSystemOverlay">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">sans-serif</item>
+        <item name="mainFontFamily">sans-serif-medium</item>
+    </style>
+    <style name="FontSystemBoldOverlay">
+        <item name="mainFontFamily">sans-serif-medium</item>
+    </style>
+    <style name="FontMonoOverlay">
+        <item name="android:fontFamily">monospace</item>
+        <item name="fontFamily">monospace</item>
+        <item name="mainFontFamily">monospace</item>
+    </style>
+    <style name="FontMonoBoldOverlay">
+        <item name="mainFontFamily">monospace</item>
+    </style>
+    <style name="FontCondensedOverlay">
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="fontFamily">sans-serif-condensed</item>
+        <item name="mainFontFamily">sans-serif-condensed-medium</item>
+    </style>
+    <style name="FontCondensedBoldOverlay">
+        <item name="mainFontFamily">sans-serif-condensed-medium</item>
+    </style>
+</resources>

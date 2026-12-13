@@ -1,5 +1,6 @@
 package app.olauncher.ui
 
+import app.olauncher.helper.haptic
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -96,7 +97,7 @@ class LetterIndexView @JvmOverloads constructor(
                 val index = ((event.y - firstRowTop()) / rowHeight()).toInt().coerceIn(0, letters.size - 1)
                 if (index != current) {
                     current = index
-                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    haptic(HapticFeedbackConstants.CLOCK_TICK)
                     onLetter?.invoke(letters[index])
                 }
                 invalidate()

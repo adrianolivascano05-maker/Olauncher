@@ -2,6 +2,57 @@ package app.olauncher.data
 
 object Constants {
 
+    /** Typeface of the whole app, chosen in Personalize; Manrope is the default. */
+    object AppFont {
+        const val MANROPE = 0
+        const val OUTFIT = 1
+        const val NUNITO = 2
+        const val LORA = 3
+        const val SPACE_GROTESK = 4
+        const val SYSTEM = 5
+        const val MONO = 6
+        const val CONDENSED = 7
+        val ALL = listOf(MANROPE, OUTFIT, NUNITO, LORA, SPACE_GROTESK, SYSTEM, MONO, CONDENSED)
+    }
+
+    object ClockStyle {
+        const val RING = 0
+        const val LARGE = 1
+    }
+
+    object DateFormat {
+        const val LONG = 0
+        const val SHORT = 1
+        const val DAY_MONTH = 2
+        const val NUMERIC = 3
+        val ALL = listOf(LONG, SHORT, DAY_MONTH, NUMERIC)
+    }
+
+    object FavSize {
+        const val SMALL = 0
+        const val NORMAL = 1
+        const val LARGE = 2
+        val ALL = listOf(SMALL, NORMAL, LARGE)
+        fun scale(size: Int) = when (size) {
+            SMALL -> 0.85f
+            LARGE -> 1.15f
+            else -> 1f
+        }
+    }
+
+    object CornerAction {
+        const val CAMERA = 0
+        const val TORCH = 1
+        const val PHONE = 2
+        const val NONE = 3
+        val ALL = listOf(CAMERA, TORCH, PHONE, NONE)
+    }
+
+    object DrawerSort {
+        const val ALPHABETICAL = 0
+        const val MOST_USED = 1
+    }
+
     /** Accent colours for the ring, the agenda and the small highlights on home, with their names. */
     object Accent {
         const val BLUE = 0

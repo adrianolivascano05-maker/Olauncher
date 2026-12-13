@@ -107,7 +107,7 @@ object WidgetFlow {
                 activity.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
                 setBackgroundResource(outValue.resourceId)
                 setOnClickListener {
-                    it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                    it.haptic(HapticFeedbackConstants.VIRTUAL_KEY)
                     dialog.dismiss()
                     add(activity, info)
                 }

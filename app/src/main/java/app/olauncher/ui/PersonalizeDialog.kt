@@ -1,5 +1,17 @@
 package app.olauncher.ui
 
+import app.olauncher.helper.haptic
+import android.text.InputFilter
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import app.olauncher.helper.FontWeight
+import app.olauncher.helper.appTypeface
+import app.olauncher.helper.createDialog
+import app.olauncher.helper.fontName
+import app.olauncher.helper.formatHomeDate
+import kotlin.math.roundToInt
 import android.content.Context
 import android.util.TypedValue
 import android.view.Gravity
@@ -25,6 +37,10 @@ object PersonalizeDialog {
 
     private val DIM_STEPS = listOf(0, 20, 40, 60)
     private const val MAX_HEIGHT_FRACTION = 0.8f
+    private val TEXT_SIZES = listOf(0.85f, 1.0f, 1.15f, 1.3f)
+    private val ALIGNMENTS = listOf(Gravity.START, Gravity.CENTER, Gravity.END)
+    private const val PHRASE_PREVIEW = 16
+    private const val PHRASE_MAX = 80
 
     fun show(
         context: Context,
@@ -32,6 +48,10 @@ object PersonalizeDialog {
         onChanged: () -> Unit,
         onAddWidget: (() -> Unit)? = null,
         onRingEventsOn: () -> Unit = {},
+        onRecreate: () -> Unit = {},
+        onAlignment: (Int) -> Unit = {},
+        onExport: () -> Unit = {},
+        onImport: () -> Unit = {},
     ) {
         val prefs = Prefs(context)
         val dialog = OlDialog(context)
@@ -63,14 +83,76 @@ object PersonalizeDialog {
             prefs.accent = (prefs.accent + 1) % Constants.Accent.COLORS.size
             onChanged()
         })
+        list.addView(row(context, R.string.font, { context.getString(fontName(prefs.appFont)) }) {
+            val fonts = Constants.AppFont.ALL
+            OptionChooser.show(
+                context, R.string.font,
+                fonts.map { OptionChooser.Option(context.getString(fontName(it)), context.appTypeface(FontWeight.REGULAR, it)) },
+                fonts.indexOf(prefs.appFont),
+            ) { index ->
+                prefs.appFont = fonts[index]
+                dialog.dismiss()
+                onRecreate()
+            }
+        })
+        list.addView(row(context, R.string.text_size, { textSizeLabel(context, prefs.textSizeScale) }) {
+            val nearest = TEXT_SIZES.indices.minByOrNull { kotlin.math.abs(TEXT_SIZES[it] - prefs.textSizeScale) } ?: 1
+            OptionChooser.show(
+                context, R.string.text_size,
+                TEXT_SIZES.map { OptionChooser.Option(textSizeLabel(context, it)) },
+                nearest,
+            ) { index ->
+                prefs.textSizeScale = TEXT_SIZES[index]
+                dialog.dismiss()
+                onRecreate()
+            }
+        })
+        list.addView(row(context, R.string.mono_icons, { onOff(context, prefs.monoIcons) }) {
+            prefs.monoIcons = !prefs.monoIcons
+            onChanged()
+        })
 
         list.addView(section(context, R.string.home_section))
-        list.addView(row(context, R.string.home_icons, { onOff(context, prefs.homeIcons) }) {
-            prefs.homeIcons = !prefs.homeIcons
+        list.addView(row(context, R.string.clock_style, {
+            context.getString(if (prefs.clockStyle == Constants.ClockStyle.LARGE) R.string.clock_style_large else R.string.clock_style_ring)
+        }) {
+            prefs.clockStyle = if (prefs.clockStyle == Constants.ClockStyle.LARGE) Constants.ClockStyle.RING else Constants.ClockStyle.LARGE
             onChanged()
         })
         list.addView(row(context, R.string.clock_ring, { onOff(context, prefs.clockRing) }) {
             prefs.clockRing = !prefs.clockRing
+            onChanged()
+        })
+        list.addView(row(context, R.string.date_format, { formatHomeDate(context, prefs.dateFormat) }) {
+            val all = Constants.DateFormat.ALL
+            prefs.dateFormat = all[(all.indexOf(prefs.dateFormat) + 1) % all.size]
+            onChanged()
+        })
+        lateinit var phraseRow: LinearLayout
+        phraseRow = row(context, R.string.home_phrase, { phraseLabel(context, prefs) }) {
+            editPhrase(context, prefs) {
+                onChanged()
+                refreshValue(phraseRow, phraseLabel(context, prefs))
+            }
+        }
+        list.addView(phraseRow)
+        list.addView(row(context, R.string.home_alignment, { context.getString(alignmentLabel(prefs.homeAlignment)) }) {
+            val next = ALIGNMENTS[(ALIGNMENTS.indexOf(prefs.homeAlignment) + 1) % ALIGNMENTS.size]
+            onAlignment(next)
+            onChanged()
+        })
+        list.addView(row(context, R.string.fav_size, { context.getString(favSizeLabel(prefs.favSize)) }) {
+            val all = Constants.FavSize.ALL
+            prefs.favSize = all[(all.indexOf(prefs.favSize) + 1) % all.size]
+            onChanged()
+        })
+        list.addView(row(context, R.string.home_icons, { onOff(context, prefs.homeIcons) }) {
+            prefs.homeIcons = !prefs.homeIcons
+            onChanged()
+        })
+        list.addView(row(context, R.string.corner_button, { context.getString(cornerLabel(prefs.cornerAction)) }) {
+            val all = Constants.CornerAction.ALL
+            prefs.cornerAction = all[(all.indexOf(prefs.cornerAction) + 1) % all.size]
             onChanged()
         })
 
@@ -103,6 +185,15 @@ object PersonalizeDialog {
         }) {
             prefs.drawerSheet = !prefs.drawerSheet
         })
+        list.addView(row(context, R.string.drawer_sort, {
+            context.getString(if (prefs.drawerSort == Constants.DrawerSort.MOST_USED) R.string.drawer_sort_used else R.string.drawer_sort_az)
+        }) {
+            prefs.drawerSort = if (prefs.drawerSort == Constants.DrawerSort.MOST_USED) Constants.DrawerSort.ALPHABETICAL
+            else Constants.DrawerSort.MOST_USED
+        })
+        list.addView(row(context, R.string.drawer_recents, { onOff(context, prefs.drawerRecents) }) {
+            prefs.drawerRecents = !prefs.drawerRecents
+        })
         list.addView(row(context, R.string.drawer_icons, { onOff(context, prefs.drawerIcons) }) {
             prefs.drawerIcons = !prefs.drawerIcons
         })
@@ -129,6 +220,22 @@ object PersonalizeDialog {
         list.addView(gestureRow(context, R.string.gesture_left, { prefs.gestureLeft }, { prefs.gestureLeft = it }, sideways = true, onChanged = onChanged))
         list.addView(gestureRow(context, R.string.gesture_right, { prefs.gestureRight }, { prefs.gestureRight = it }, sideways = true, onChanged = onChanged))
         list.addView(gestureRow(context, R.string.gesture_double_tap, { prefs.gestureDoubleTap }, { prefs.gestureDoubleTap = it }, sideways = false, onChanged = onChanged))
+
+        list.addView(section(context, R.string.general_section))
+        list.addView(row(context, R.string.haptics, { onOff(context, prefs.haptics) }) {
+            prefs.haptics = !prefs.haptics
+        })
+        list.addView(row(context, R.string.animations, { onOff(context, prefs.animations) }) {
+            prefs.animations = !prefs.animations
+        })
+        list.addView(row(context, R.string.backup_export, { "›" }) {
+            dialog.dismiss()
+            onExport()
+        })
+        list.addView(row(context, R.string.backup_import, { "›" }) {
+            dialog.dismiss()
+            onImport()
+        })
 
         list.addView(text(context, R.style.TextSmallBold, context.getString(R.string.close)).apply {
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
@@ -161,6 +268,81 @@ object PersonalizeDialog {
         val index = options.indexOf(get())
         set(options[(index + 1) % options.size])
         onChanged()
+    }
+
+    private fun textSizeLabel(context: Context, scale: Float): String {
+        val name = when {
+            scale < 0.95f -> R.string.size_small
+            scale < 1.07f -> R.string.size_normal
+            scale < 1.22f -> R.string.size_large
+            else -> R.string.size_huge
+        }
+        return context.getString(name) + " · " + (scale * 100).roundToInt() + " %"
+    }
+
+    @StringRes
+    private fun favSizeLabel(size: Int) = when (size) {
+        Constants.FavSize.SMALL -> R.string.size_small
+        Constants.FavSize.LARGE -> R.string.size_large
+        else -> R.string.size_normal
+    }
+
+    @StringRes
+    private fun alignmentLabel(gravity: Int) = when (gravity) {
+        Gravity.CENTER -> R.string.center
+        Gravity.END -> R.string.right
+        else -> R.string.left
+    }
+
+    @StringRes
+    private fun cornerLabel(action: Int) = when (action) {
+        Constants.CornerAction.TORCH -> R.string.corner_torch
+        Constants.CornerAction.PHONE -> R.string.corner_phone
+        Constants.CornerAction.NONE -> R.string.corner_none
+        else -> R.string.camera
+    }
+
+    private fun phraseLabel(context: Context, prefs: Prefs): String {
+        val phrase = prefs.homePhrase.trim()
+        if (phrase.isEmpty()) return context.getString(R.string.home_phrase_none)
+        return if (phrase.length > PHRASE_PREVIEW) phrase.take(PHRASE_PREVIEW - 1).trimEnd() + "…" else phrase
+    }
+
+    /** A field for the line under the date; empty takes it away. */
+    private fun editPhrase(context: Context, prefs: Prefs, onSaved: () -> Unit) {
+        val field = EditText(context).apply {
+            setText(prefs.homePhrase)
+            setSelection(text.length)
+            isSingleLine = true
+            hint = context.getString(R.string.home_phrase_hint)
+            imeOptions = EditorInfo.IME_ACTION_DONE
+            contentDescription = context.getString(R.string.home_phrase)
+            filters = arrayOf(InputFilter.LengthFilter(PHRASE_MAX))
+        }
+        val save = {
+            prefs.homePhrase = field.text.toString().trim()
+            onSaved()
+        }
+        val dialog = context.createDialog(
+            title = R.string.home_phrase,
+            action = R.string.save,
+            onAction = save,
+            content = { field },
+        )
+        field.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId != EditorInfo.IME_ACTION_DONE) return@setOnEditorActionListener false
+            save()
+            dialog.dismiss()
+            true
+        }
+        dialog.setOnShowListener {
+            field.requestFocus()
+            dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+            field.postDelayed({
+                (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.showSoftInput(field, 0)
+            }, 200)
+        }
+        dialog.showRespectingStatusBar()
     }
 
     @StringRes
@@ -231,7 +413,7 @@ object PersonalizeDialog {
             addView(labelView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(valueView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             setOnClickListener {
-                it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                it.haptic(HapticFeedbackConstants.VIRTUAL_KEY)
                 onTap()
                 valueView.text = value()
                 tint?.let { valueView.setTextColor(it()) }

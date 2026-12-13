@@ -2,12 +2,15 @@ package app.olauncher.helper
 
 import android.content.Context
 import android.content.pm.LauncherApps
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
 import android.os.UserHandle
 import android.util.LruCache
 import app.olauncher.data.AppModel
+import app.olauncher.data.Prefs
 import java.util.concurrent.Executors
 
 /**
@@ -61,6 +64,14 @@ object AppIcons {
     fun cached(key: String): Drawable? = cache.get(key)?.constantState?.newDrawable()?.mutate()
 
     fun clear() = cache.evictAll()
+
+    private val grey = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
+
+    /** Black and white when the person chose that in Personalize; the app's colours otherwise. */
+    fun tint(context: Context, icon: Drawable): Drawable {
+        icon.colorFilter = if (Prefs(context).monoIcons) grey else null
+        return icon
+    }
 
     private fun resolve(context: Context, pkg: String, activity: String?, user: UserHandle): Drawable? {
         val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps

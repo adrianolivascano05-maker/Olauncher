@@ -1,5 +1,6 @@
 package app.olauncher.ui
 
+import app.olauncher.helper.haptic
 import android.content.Context
 import android.appwidget.AppWidgetHostView
 import android.view.HapticFeedbackConstants
@@ -24,7 +25,7 @@ class HomeWidgetView(context: Context) : AppWidgetHostView(context) {
         if (!isAttachedToWindow) return@Runnable
         longPressed = true
         parent?.requestDisallowInterceptTouchEvent(true)
-        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        haptic(HapticFeedbackConstants.LONG_PRESS)
         performLongClick()
     }
 

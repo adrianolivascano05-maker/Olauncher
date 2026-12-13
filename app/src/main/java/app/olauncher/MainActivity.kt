@@ -81,6 +81,10 @@ class MainActivity : AppCompatActivity() {
         AppCompatDelegate.setDefaultNightMode(prefs.appTheme)
         super.onCreate(savedInstanceState)
         if (prefs.boldFont) theme.applyStyle(R.style.BoldFontOverlay, true)
+        fontOverlays(prefs.appFont)?.let { (regular, bold) ->
+            theme.applyStyle(regular, true)
+            if (prefs.boldFont) theme.applyStyle(bold, true)
+        }
         if (isEinkDisplay() || isSystemAnimationsDisabled()) theme.applyStyle(R.style.NoAnimationOverlay, true)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -371,5 +375,17 @@ class MainActivity : AppCompatActivity() {
                     resetLauncherViaFakeActivity()
             }
         }
+    }
+
+    /** The theme overlays for a chosen typeface (regular, bold names); none for Manrope. */
+    private fun fontOverlays(font: Int): Pair<Int, Int>? = when (font) {
+        Constants.AppFont.OUTFIT -> R.style.FontOutfitOverlay to R.style.FontOutfitBoldOverlay
+        Constants.AppFont.NUNITO -> R.style.FontNunitoOverlay to R.style.FontNunitoBoldOverlay
+        Constants.AppFont.LORA -> R.style.FontLoraOverlay to R.style.FontLoraBoldOverlay
+        Constants.AppFont.SPACE_GROTESK -> R.style.FontSpaceGroteskOverlay to R.style.FontSpaceGroteskBoldOverlay
+        Constants.AppFont.SYSTEM -> R.style.FontSystemOverlay to R.style.FontSystemBoldOverlay
+        Constants.AppFont.MONO -> R.style.FontMonoOverlay to R.style.FontMonoBoldOverlay
+        Constants.AppFont.CONDENSED -> R.style.FontCondensedOverlay to R.style.FontCondensedBoldOverlay
+        else -> null
     }
 }

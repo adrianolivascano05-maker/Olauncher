@@ -34,6 +34,7 @@
             tools:visibility="visible">
 
             <FrameLayout
+                android:id="@+id/clockFrame"
                 android:layout_width="96dp"
                 android:layout_height="96dp">
 
@@ -60,6 +61,7 @@
             </FrameLayout>
 
             <LinearLayout
+                android:id="@+id/dayInfo"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"
@@ -76,6 +78,22 @@
                     android:shadowRadius="10"
                     android:textSize="17sp"
                     tools:text="viernes 12 dic" />
+
+                <!-- The owner's own line, set in Personalize -->
+                <TextView
+                    android:id="@+id/homePhrase"
+                    style="@style/TextSmall"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:paddingBottom="2dp"
+                    android:shadowColor="#66000000"
+                    android:shadowRadius="8"
+                    android:textSize="14sp"
+                    android:visibility="gone"
+                    tools:text="Paso a paso"
+                    tools:visibility="visible" />
 
                 <!-- Next calendar event, in the ring's colour -->
                 <TextView

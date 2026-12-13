@@ -21,6 +21,17 @@
         android:textSize="13sp"
         android:text="@string/all_apps" />
 
+    <!-- The apps opened last, built by AppDrawerFragment; hidden while searching -->
+    <LinearLayout
+        android:id="@+id/drawerRecents"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="4dp"
+        android:visibility="gone" />
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"

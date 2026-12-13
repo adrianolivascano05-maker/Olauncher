@@ -14,6 +14,7 @@ import androidx.lifecycle.viewModelScope
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
+import app.olauncher.helper.LaunchHistory
 import app.olauncher.helper.SingleLiveEvent
 import app.olauncher.helper.formattedTimeSpent
 import app.olauncher.helper.getAppsList
@@ -377,6 +378,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }.also { prefs.updateAppActivityClassName(packageName, it.className) }
         }
 
+        LaunchHistory.record(appContext, packageName, component.className, userHandle.toString())
         try {
             launcher.startMainActivity(component, userHandle, null, null)
         } catch (e: SecurityException) {
