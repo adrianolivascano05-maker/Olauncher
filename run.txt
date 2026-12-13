@@ -1,0 +1,292 @@
+screen 1080 2400
+[01] default_launcher_question: ['Set Olauncher as your default home app?', 'Olauncher', 'Pixel Launcher', 'Current default', 'Cancel', 'Set as default']
+[02] opened_from_another_launcher: ['20:55', 'domingo 13 dic', 'Batería 100 % · cargada', 'Desliza a la izquierda para ver todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».', 'Establecer como lanzador principal']
+PASS  not default: no permission is asked for while trying it out  
+PASS  not default: the note to make it the default launcher is shown  
+PASS  not default: the note covers nothing  (63, 2182, 609, 2274) (63, 1997, 891, 2171)
+PASS  not default: the app list opens with a swipe to the left  
+set-home: Success
+[03] personalize_first: ['Personalizar inicio', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'Sí', 'Color de acento', '● Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', 'Normal · 100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'domingo 13 dic', 'Frase personal', 'Ninguna', 'Alineación', 'Izquierda', 'Tamaño de favoritos', 'Normal', 'Iconos en favoritos', 'No']
+night mode: No
+PASS  setup: night mode off for the run  
+[04] home_first: ['20:56', 'domingo 13 dic', 'Batería 100 % · cargada', 'Desliza a la izquierda para ver todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».']
+PASS  home: clock on screen  
+PASS  home: empty favourites explain themselves  
+PASS  home: no first-run tips over the screen  
+[05] drawer_open: ['Todas las apps · 19', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Drive', 'Emergencias', 'Fotos', 'Gemini', 'Gmail', 'Google', 'Buscar…', 'G']
+PASS  drawer: opens with a swipe to the left  
+PASS  drawer: keyboard stays down until asked for  
+PASS  drawer: shows a full screen of apps  12
+PASS  drawer: fills the screen by default  (0, 0, 1080, 168)
+[06] drawer_scrolled: ['Todas las apps · 19', 'Contactos', 'Drive', 'Emergencias', 'Fotos', 'Gemini', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'Buscar…', 'G']
+PASS  drawer: list scrolls up  ['Ajustes'] -> ['Contactos']
+PASS  drawer: list scrolls back down  
+[07] drawer_short_pull: ['Todas las apps · 19', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Drive', 'Emergencias', 'Fotos', 'Gemini', 'Gmail', 'Google', 'Buscar…', 'G']
+PASS  drawer: a short pull at the top springs back  0 -> (0, 0, 1080, 168)
+[08] drawer_after_long_pull: ['20:57', 'domingo 13 dic', 'Batería 100 % · cargada', 'Desliza a la izquierda para ver todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».']
+PASS  drawer: a long pull down at the top closes it  
+PASS  drawer: that pull opens nothing  app.olauncher.personal
+PASS  drawer: letter index is there  
+[09] drawer_after_letter_index: ['Todas las apps · 19', 'Fotos', 'Gemini', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'TMoble', 'YouTube', 'YT Music', 'Buscar…', 'G']
+PASS  drawer: letter index jumps through the list  ['Ajustes'] -> ['Fotos']
+PASS  drawer: search field is there  
+PASS  drawer: tapping the search brings the keyboard  
+[10] drawer_search_ca: ['Todas las apps · 19', 'Calendar', 'Cámara', 'ca', 'G']
+PASS  drawer: typing narrows the list  ['Calendar', 'Cámara']
+PASS  drawer: a single match opens the app  com.google.android.gm
+[11] after_search_launch: ['New in Gmail', 'All the features you love with a fresh new look', 'GOT IT']
+[12] drawer_menu_Calendar: ['Calendar', 'Añadir a la pantalla principal', 'New event', 'Renombrar', 'Ocultar', 'Desinstalar', 'Información de la app']
+PASS  drawer: long press opens the app menu  
+PASS  drawer: menu has rename, hide, uninstall and info  
+PASS  drawer: four apps made favourites  4
+PASS  drawer: a favourite's menu offers to remove it  
+[13] drawer_rename_field: ['Todas las apps · 19', 'Gmail', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Drive', 'Renombrar', 'Cerrar', 'Buscar…', 'G']
+PASS  drawer: rename opens the field in the row  
+[14] drawer_renamed: ['Todas las apps · 19', 'Gmail', 'Fotos', 'Gemini', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Nube', 'Reloj', 'Teléfono', 'TMoble', 'Buscar…', 'G']
+PASS  drawer: the app shows its new name  
+PASS  drawer: tapping an app opens it  com.android.settings
+[15] after_tap_app: ['Search Settings', 'Google', 'Services & preferences', 'Network & internet', 'Mobile, Wi‑Fi, hotspot', 'Connected devices', 'Bluetooth, pairing', 'Apps', 'Assistant, recent apps, default apps', 'Notifications', 'Notification history, conversations', 'Sound & vibration', 'Volume and haptics', 'Modes', 'Do Not Disturb, Bedtime, Transit', 'Display & touch', 'Dark theme, font size, touch', 'Wallpaper & style', 'Colors, themed icons, app grid', 'Storage', '41% used - 4.73 GB free']
+[16] home_with_favourites: ['20:59', 'domingo 13 dic', 'Batería 100 % · cargada', 'Calendar', 'Cámara', 'Chrome', 'Contactos']
+PASS  home: the four favourites are listed  ['Calendar', 'Cámara', 'Chrome', 'Contactos']
+PASS  drawer: opens again from home  
+[17] after_swipe_right_close: ['21:00', 'domingo 13 dic', 'Batería 100 % · cargada', 'Calendar', 'Cámara', 'Chrome', 'Contactos']
+PASS  drawer: a swipe to the right closes it  
+PASS  drawer: that swipe does not open the app under the finger  app.olauncher.personal
+PASS  drawer: the back gesture closes it  
+PASS  drawer: the home button returns to the home screen  
+[18] home_favourite_menu: ['Calendar', 'New event', 'Bajar', 'Renombrar', 'Quitar de la pantalla principal', 'Información de la app']
+PASS  home: long press on a favourite opens its menu  
+PASS  home: the first favourite can move down  
+PASS  home: Bajar moves the favourite down  ['Cámara', 'Calendar', 'Chrome', 'Contactos']
+[19] home_favourite_dropped: ['21:00', 'domingo 13 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  home: a favourite dragged two places down lands there  ['Cámara', 'Calendar', 'Chrome', 'Contactos'] -> ['Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  home: dragging opens nothing  app.olauncher.personal
+PASS  home: tapping a favourite opens it  mCurrentFocus=null
+[20] after_tap_favourite: []
+PASS  home: a favourite reaches past the middle of the screen  (63, 2119, 775, 2263)
+PASS  home: a tap beside the name, mid-screen, opens it  Contactos -> com.google.android.permissioncontroller
+[21] home_menu: ['Pantalla principal', 'Añadir widget', 'Fondo de pantalla', 'Personalizar inicio', 'Ajustes']
+PASS  home: long press on empty space opens the home menu  
+picking widget: Agenda de Calendar
+[22] widget_prompt: ['Create widget and allow access?', 'After you create the widget, the application can access everything displayed.\n\nApplication: Olauncher\nWidget: Calendar schedule\n', 'Always allow Olauncher to create widgets and access their data', 'Cancel', 'Create']
+[23] home_one_widget: ['21:02', 'domingo 13 dic', 'Batería 100 % · cargada', 'Calendar', 'Inicia sesión para ver tu agenda', 'Iniciar sesión', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  widgets: the first widget is on the home screen  Agenda de Calendar 1
+PASS  widgets: shown as the app draws them, no header of ours  Agenda de Calendar
+PASS  widgets: the widget is tall enough to read  (31, 548, 1049, 1335)
+[24] widget_tapped: ['December']
+PASS  widgets: a tap on the widget opens its app  com.google.android.calendar
+[25] widget_menu: ['Agenda de Calendar', 'Más alto', 'Más bajo', 'Añadir widget', 'Quitar widget']
+PASS  widgets: a long press on the widget opens its menu  
+PASS  widgets: the long press does not also open the widget's app  app.olauncher.personal
+[26] widget_shorter: ['21:02', 'domingo 13 dic', 'Batería 100 % · cargada', 'Calendar', 'Iniciar sesión', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  widgets: Más bajo makes it shorter  (31, 548, 1049, 1335) -> (0, 506, 1080, 1020)
+picking widget: Digital
+[27] widget_setup_screen: ['Choose clock style', 'Sun, Dec 13', '9:02', 'Mon 09:30', 'Solid', 'Sun, Dec 13', '9:02', 'Mon 09:30', 'Transparent']
+PASS  widgets: a widget's own set-up screen opens  com.google.android.deskclock
+PASS  widgets: choosing on its set-up screen comes back home  app.olauncher.personal
+[28] home_after_setup_widget: ['21:03', 'domingo 13 dic', 'Batería 100 % · cargada', 'Calendar', 'Iniciar sesión', 'Sun, Dec 13', '21:03', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+[29] home_two_widgets: ['21:03', 'domingo 13 dic', 'Batería 100 % · cargada', 'Calendar', 'Iniciar sesión', 'Sun, Dec 13', '21:03', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  widgets: a second widget is added under the first  Digital 2
+PASS  widgets: the second one can move up  
+[30] widgets_swapped: ['21:03', 'domingo 13 dic', 'Batería 100 % · cargada', 'Sun, Dec 13', '21:03', 'Calendar', 'Iniciar sesión', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  widgets: Subir swaps their order  ['Agenda de Calendar', 'Digital'] -> ['Digital', 'Agenda de Calendar']
+PASS  widgets: moving them back and forth keeps the launcher up  app.olauncher.personal
+extra favourites: 10
+[31] home_many_favourites: ['21:07', 'domingo 13 dic', 'Batería 100 % · cargada', 'Calendar', 'Iniciar sesión', 'Sun, Dec 13', '21:07', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+PASS  home: two widgets leave room for the favourites  (0, 1576, 1080, 2274)
+PASS  home: every favourite is in view, no scrolling needed  14 of 14: ['Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+favourite columns (x/50): [1, 9]
+PASS  home: a favourite in the long list opens  Calendar -> com.google.android.calendar
+PASS  home: a swipe to the left over the favourites opens the app list  
+PASS  home: a swipe to the left over a widget opens the app list  
+PASS  home: a swipe to the left over the clock row opens the app list  
+[32] home_widget_removed: ['21:07', 'domingo 13 dic', 'Batería 100 % · cargada', 'Sun, Dec 13', '21:07', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+PASS  widgets: Quitar widget takes it off  
+[33] wallpaper_chooser: ['Elige tu fondo', 'Toca uno para ponerlo. No cambia nada hasta que tú elijas.', 'Elegir una foto de mi galería ›', 'Medianoche', 'Aurora', 'Brasa', 'Grafito', 'Órbita', 'Duna', 'Niebla', 'Cosmos', 'Abismo']
+PASS  wallpaper: the chooser opens with designs to pick  
+PASS  wallpaper: a photo from the gallery is offered first  
+[34] wallpaper_chooser_scrolled: ['Grafito', 'Órbita', 'Duna', 'Niebla', 'Cosmos', 'Abismo', 'Cumbres', 'Eclipse', 'Burdeos', 'Neón', 'Marea', 'Lluvia', 'Prisma', 'Puntos', 'Ciudad']
+PASS  wallpaper: the new designs are at the end  
+[35] wallpaper_Medianoche: ['21:08', 'domingo 13 dic', 'Batería 100 % · cargada', 'Sun, Dec 13', '21:08', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[36] wallpaper_Aurora: ['21:09', 'domingo 13 dic', 'Batería 100 % · cargada', 'Sun, Dec 13', '21:09', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[37] wallpaper_Brasa: ['21:09', 'domingo 13 dic', 'Batería 100 % · cargada', 'Sun, Dec 13', '21:09', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[38] wallpaper_Grafito: ['21:10', 'domingo 13 dic', 'Batería 100 % · cargada', 'Sun, Dec 13', '21:10', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[39] wallpaper_Órbita: ['21:10', 'domingo 13 dic', 'Batería 100 % · cargada', 'Sun, Dec 13', '21:10', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[40] wallpaper_Duna: ['21:11', 'domingo 13 dic', 'Batería 100 % · cargada', 'Sun, Dec 13', '21:11', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[41] wallpaper_Niebla: ['21:11', 'domingo 13 dic', 'Batería 100 % · cargada', 'Sun, Dec 13', '21:11', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[42] wallpaper_Cosmos: ['21:11', 'domingo 13 dic', 'Batería 100 % · cargada', 'Sun, Dec 13', '21:11', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[43] wallpaper_Abismo: ['21:12', 'domingo 13 dic', 'Batería 100 % · cargada', 'Sun, Dec 13', '21:12', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[44] wallpaper_Cumbres: ['21:12', 'domingo 13 dic', 'Batería 100 % · cargada', 'Sun, Dec 13', '21:12', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[45] wallpaper_Eclipse: ['21:13', 'domingo 13 dic', 'Batería 100 % · cargada', 'Sun, Dec 13', '21:13', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[46] wallpaper_Burdeos: ['21:13', 'domingo 13 dic', 'Batería 100 % · cargada', 'Sun, Dec 13', '21:13', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[47] wallpaper_Neón: ['21:14', 'domingo 13 dic', 'Batería 100 % · cargada', 'Sun, Dec 13', '21:14', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[48] wallpaper_Marea: ['21:15', 'domingo 13 dic', 'Batería 100 % · cargada', 'Sun, Dec 13', '21:15', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[49] wallpaper_Lluvia: ['21:15', 'domingo 13 dic', 'Batería 100 % · cargada', 'Sun, Dec 13', '21:15', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[50] wallpaper_Prisma: ['21:16', 'domingo 13 dic', 'Batería 100 % · cargada', 'Sun, Dec 13', '21:16', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[51] wallpaper_Puntos: ['21:17', 'domingo 13 dic', 'Batería 100 % · cargada', 'Sun, Dec 13', '21:17', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[52] wallpaper_Ciudad: ['21:17', 'domingo 13 dic', 'Batería 100 % · cargada', 'Sun, Dec 13', '21:17', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+PASS  wallpaper: all eighteen designs can be applied  ['Fondo Medianoche', 'Fondo Aurora', 'Fondo Brasa', 'Fondo Grafito', 'Fondo Órbita', 'Fondo Duna', 'Fondo Niebla', 'Fondo Cosmos', 'Fondo Abismo', 'Fondo Cumbres', 'Fondo Eclipse', 'Fondo Burdeos', 'Fondo Neón', 'Fondo Marea', 'Fondo Lluvia', 'Fondo Prisma', 'Fondo Puntos', 'Fondo Ciudad']
+[53] personalize: ['Personalizar inicio', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', '● Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', 'Normal · 100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'domingo 13 dic', 'Frase personal', 'Ninguna', 'Alineación', 'Izquierda', 'Tamaño de favoritos', 'Normal', 'Iconos en favoritos', 'No']
+PASS  personalize: opens with appearance, home and agenda  
+PASS  personalize: the app list has its own options  
+PASS  personalize: the gestures are further down  
+PASS  app list: can be a panel from below, on glass  ['Tamaño de favoritos', 'Normal', 'Iconos en favoritos', 'No', 'Botón de la esquina', 'Cámara', 'Agenda', 'Agenda en inicio', 'No', 'Calendarios', 'Todos', 'Eventos de todo el día', 'Sí', 'Lista de apps', 'Tamaño', 'Panel desde abajo']
+[54] drawer_sheet_glass: ['Todas las apps · 19', 'Calendar', 'Contactos', 'Ajustes', 'Gmail', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Emergencias', 'Buscar…', 'G']
+PASS  app list: the panel leaves the top quarter free  (0, 600, 1080, 768)
+PASS  app list: the panel still lists apps  7
+PASS  app list: clear background  ['Frase personal', 'Ninguna', 'Alineación', 'Izquierda', 'Tamaño de favoritos', 'Normal', 'Iconos en favoritos', 'No', 'Botón de la esquina', 'Cámara', 'Agenda', 'Agenda en inicio', 'No', 'Calendarios', 'Todos', 'Eventos de todo el día']
+[55] drawer_sheet_clear: ['Todas las apps · 19', 'Calendar', 'Contactos', 'Ajustes', 'Gmail', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Emergencias', 'Buscar…', 'G']
+PASS  app list: a tap above the panel closes it  
+PASS  app list: that tap opens nothing  app.olauncher.personal
+PASS  app list: back to dark and full screen  ['Tamaño de favoritos', 'Normal', 'Iconos en favoritos', 'No', 'Botón de la esquina', 'Cámara', 'Agenda', 'Agenda en inicio', 'No', 'Calendarios', 'Todos', 'Eventos de todo el día', 'Sí', 'Lista de apps', 'Tamaño', 'Pantalla completa']
+[56] drawer_full_screen: ['Todas las apps · 19', 'Calendar', 'Contactos', 'Ajustes', 'Gmail', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Emergencias', 'Fotos', 'Gemini', 'Gmail', 'Google', 'Buscar…', 'G']
+PASS  app list: full screen starts at the top  (0, 0, 1080, 168)
+[57] settings: ['Olauncher', 'Cambiar lanzador principal', 'Pantalla de inicio', 'Mostrar fecha y hora', 'Sí', 'Posición de aplicaciones', 'Izquierda', 'Tiempo de pantalla', 'No', 'Widgets', 'Digital', 'Personalizar inicio', '›', 'Apariencia', 'Mostrar teclado automáticamente', 'No', 'Barra de notificaciones', 'No', 'Tema', 'Oscuro', 'Fuente en negrita', 'No']
+[58] settings_top: ['Olauncher', 'Cambiar lanzador principal', 'Pantalla de inicio', 'Mostrar fecha y hora', 'Sí', 'Posición de aplicaciones', 'Izquierda', 'Tiempo de pantalla', 'No', 'Widgets', 'Digital', 'Personalizar inicio', '›', 'Apariencia', 'Mostrar teclado automáticamente', 'No', 'Barra de notificaciones', 'No', 'Tema', 'Oscuro', 'Fuente en negrita', 'No']
+[59] settings_scrolled: ['Olauncher', 'Cambiar lanzador principal', 'Pantalla de inicio', 'Mostrar fecha y hora', 'Sí', 'Posición de aplicaciones', 'Izquierda', 'Tiempo de pantalla', 'No', 'Widgets', 'Digital', 'Personalizar inicio', '›', 'Apariencia', 'Mostrar teclado automáticamente', 'No', 'Barra de notificaciones', 'No', 'Tema', 'Oscuro', 'Fuente en negrita', 'No']
+PASS  settings: the keyboard switch is there, off  No
+PASS  settings: the keyboard switch turns on  
+[60] drawer_with_keyboard: ['Todas las apps · 19', 'Calendar', 'Contactos', 'Ajustes', 'Gmail', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Buscar…', 'G']
+PASS  keyboard on: it comes up with the app list  
+PASS  keyboard on: the search sits above the keyboard  (58, 1343, 880, 1469)
+[61] drawer_with_keyboard_scrolled: ['Todas las apps · 19', 'Calendar', 'Contactos', 'Ajustes', 'Gmail', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Emergencias', 'Fotos', 'Gemini', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Buscar…', 'G']
+PASS  keyboard on: the list still scrolls  ['Ajustes'] -> ['Calendar']
+PASS  keyboard on: tapping an app opens it  com.android.camera2
+[62] home_calm: ['21:24', 'domingo 13 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  home: favourites can be taken off from home  4
+calendar: Row: 0 _id=1, account_name=prueba
+PASS  agenda: can be switched on in Personalize  ['Tamaño del texto', 'Normal · 100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'domingo 13 dic', 'Frase personal', 'Ninguna', 'Alineación']
+[63] home_agenda: ['21:25', 'domingo 13 dic', 'Batería 100 % · cargada', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  agenda: the card is on home  
+PASS  agenda: lists the coming events  ['D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos']
+PASS  agenda: the four favourites stay in view  4
+PASS  agenda: still there after the app list and back  
+PASS  agenda: the week strip has seven days  ['domingo 13', 'lunes 14', 'martes 15', 'miércoles 16', 'jueves 17', 'viernes 18', 'sábado 19']
+[64] agenda_day_unfolded: ['21:25', 'domingo 13 dic', 'Batería 100 % · cargada', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', '＋ Nuevo evento', 'Abrir en Calendar  ›', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  agenda: a tap on a day unfolds it  
+PASS  agenda: the favourites stay on screen while it is unfolded  4
+PASS  agenda: a second tap folds it  4
+PASS  agenda: back folds it too, and stays home  4
+PASS  agenda: long press on a day starts a new event  com.google.android.gms
+[65] agenda_new_event: ['Checking info…']
+PASS  agenda: tapping an event opens it in the calendar  app.olauncher.personal, views sent 0 -> 1
+[66] agenda_event_opened: ['21:26', 'domingo 13 dic', 'Batería 100 % · cargada', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+[67] calendar_chooser: ['Calendarios', 'Elige qué calendarios salen en la agenda de inicio.', 'Prueba', 'Cerrar']
+PASS  calendars: the chooser lists the phone's calendars, ticked  ['Prueba', '']
+PASS  calendars: a tap unticks one  
+[68] agenda_calendar_left_out: ['21:27', 'domingo 13 dic', 'Batería 100 % · cargada', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', 'Nada en los próximos 7 días', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  calendars: its events leave the agenda  ['D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18']
+PASS  calendars: ticked again, its events come back  
+[69] home_before_icons: ['21:28', 'domingo 13 dic', 'Batería 100 % · cargada', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  home icons: can be switched on  ['Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', '● Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', 'Normal · 100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj']
+[70] home_icons: ['21:28', 'domingo 13 dic', 'Batería 100 % · cargada', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  home icons: each favourite gets its icon beside the name  mean change 46.7
+PASS  home icons: the four favourites stay  4
+PASS  clock ring: can be switched off  ['Personalizar inicio', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', '● Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', 'Normal · 100 %', 'Iconos en blanco y negro', 'No']
+[71] home_no_ring: ['21:29', 'domingo 13 dic', 'Batería 100 % · cargada', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  clock ring: off, the clock stays and the ring goes  
+PASS  clock ring: on again  
+PASS  rename: the favourite's menu offers Renombrar  
+[72] rename_favourite: ['Renombrar', 'Navegador', 'Guardar']
+PASS  rename: the new name shows on home  ['Navegador', 'Chrome', 'Cámara', 'Contactos']
+PASS  rename: and back to its name  
+PASS  letters: can be switched off  ['A–Z', 'Apps recientes', 'Sí', 'Iconos', 'Sí', 'Letras guía', 'No', 'Fondo', 'Oscuro', 'Widgets', 'Añadir widget', 'Toca una fila para cambiarla', 'Deslizar hacia arriba', 'Google', 'Deslizar hacia abajo', 'Notificaciones']
+[73] drawer_no_letters: ['Todas las apps · 19', 'Cámara', 'Calendar', 'Contactos', 'Ajustes', 'Gmail', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Emergencias', 'Buscar…', 'G']
+PASS  letters: off, the list closes up  (0, 461, 975, 597) -> (0, 383, 975, 519)
+PASS  font: Tipografía opens the list of fonts  
+[74] font_chooser: ['Tipografía', 'Manrope', '✓', 'Outfit', 'Nunito (redondeada)', 'Lora (serif)', 'Space Grotesk', 'Del sistema', 'Monoespaciada', 'Estrecha', 'Cerrar']
+PASS  font: all eight fonts are offered  []
+[75] home_font_lora: ['21:33', 'domingo 13 dic', 'Batería 100 % · cargada', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  font: the launcher comes back in Lora  app.olauncher.personal
+PASS  font: Personalize shows Lora  ['Personalizar inicio', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', '● Azul', 'Tipografía', 'Lora (serif)', 'Tamaño del texto', 'Normal · 100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj']
+[76] drawer_font_lora: ['Todas las apps · 19', 'Cámara', 'Calendar', 'Contactos', 'Ajustes', 'Gmail', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Buscar…', 'G']
+PASS  font: and back to Manrope  ['Personalizar inicio', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', '● Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', 'Normal · 100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj']
+PASS  text size: the sizes are offered  
+[77] home_text_large: ['21:35', 'domingo 13 dic', 'Batería 100 % · cargada', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  text size: Grande makes the text bigger  date 87 -> 95
+PASS  text size: the clock does not shrink  (108, 251, 345, 414)
+PASS  text size: and back to normal  163 -> 163
+PASS  clock style: can be Grande  ['Personalizar inicio', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', '● Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', 'Normal · 100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Grande', 'Anillo del reloj']
+[78] home_clock_large: ['21:36', 'domingo 13 dic', 'Batería 100 % · cargada', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  clock style: a big clock, no ring  (53, 159, 482, 436)
+PASS  clock style: the date sits under the clock  (53, 159, 482, 436) (74, 436, 382, 523)
+PASS  clock style: the four favourites stay  4
+PASS  clock style: back to the ring  
+[79] home_date_short: ['21:37', 'dom, 13 dic', 'Batería 100 % · cargada', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  date format: home shows the format chosen  'domingo 13 dic' -> 'dom, 13 dic' (row 'dom, 13 dic')
+PASS  date format: can be all numbers  '13/12/26'
+PASS  date format: and back to the first one  
+PASS  phrase: the field opens  
+[80] phrase_field: ['Frase personal', 'Paso a paso', 'Guardar']
+[81] home_phrase: ['21:38', 'domingo 13 dic', 'Paso a paso', 'Batería 100 % · cargada', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  phrase: shows under the date  Paso a paso
+PASS  phrase: empty, it goes  
+PASS  favourites size: can be Grande  ['Personalizar inicio', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', '● Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', 'Normal · 100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'domingo 13 dic', 'Frase personal']
+[82] home_favourites_large: ['21:39', 'domingo 13 dic', 'Batería 100 % · cargada', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  favourites size: the names grow  144 -> 158
+PASS  favourites size: then Pequeño  ['Personalizar inicio', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', '● Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', 'Normal · 100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'domingo 13 dic', 'Frase personal']
+PASS  favourites size: Pequeño makes them smaller  144 -> 130
+PASS  alignment: can be centred  ['Personalizar inicio', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', '● Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', 'Normal · 100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'domingo 13 dic', 'Frase personal']
+[83] home_centred: ['21:41', 'domingo 13 dic', 'Batería 100 % · cargada', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  alignment: the favourites still open  
+PASS  alignment: the clock and the day move to the middle too  (225, 251, 450, 414) (553, 264, 861, 351)
+PASS  alignment: back to the left  ['Personalizar inicio', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', '● Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', 'Normal · 100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'domingo 13 dic', 'Frase personal']
+PASS  corner: can be the torch  ['Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', '● Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', 'Normal · 100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'domingo 13 dic', 'Frase personal', 'Ninguna', 'Alineación', 'Izquierda', 'Tamaño de favoritos', 'Normal', 'Iconos en favoritos', 'No', 'Botón de la esquina', 'Linterna', 'Agenda']
+[84] home_corner_torch: ['21:42', 'domingo 13 dic', 'Batería 100 % · cargada', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  corner: the button says Linterna  Linterna
+PASS  corner: the torch keeps the launcher in front  app.olauncher.personal
+PASS  corner: can be the phone  Teléfono
+PASS  corner: the phone button opens the dialer  com.google.android.dialer
+PASS  corner: can be nothing  
+PASS  corner: and the camera again  
+[85] home_icons_colour: ['21:44', 'domingo 13 dic', 'Batería 100 % · cargada', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  mono icons: can be switched on  ['Personalizar inicio', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', '● Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', 'Normal · 100 %', 'Iconos en blanco y negro', 'Sí', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj']
+[86] home_icons_mono: ['21:45', 'domingo 13 dic', 'Batería 100 % · cargada', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+/home/runner/work/Olauncher/Olauncher/.github/uitest/run.py:283: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  sats = [sat for _h, sat, val in crop.getdata() if val > 110]
+PASS  mono icons: the icons lose their colour  saturation 100 -> 17
+[87] drawer_icons_mono: ['Todas las apps · 19', 'Cámara', 'Calendar', 'Contactos', 'Ajustes', 'Gmail', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Buscar…', 'G']
+[88] drawer_recents: ['Todas las apps · 19', 'Cámara', 'Calendar', 'Contactos', 'Ajustes', 'Gmail', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Buscar…', 'G']
+PASS  recents: the apps opened last are above the list  ['Reciente: Cámara', 'Reciente: Calendar', 'Reciente: Contactos', 'Reciente: Ajustes', 'Reciente: Gmail']
+PASS  recents: a tap opens the app  com.android.camera2
+PASS  recents: can be switched off  ['Alineación', 'Izquierda', 'Tamaño de favoritos', 'Normal', 'Iconos en favoritos', 'No', 'Botón de la esquina', 'Cámara', 'Agenda', 'Agenda en inicio', 'Sí', 'Calendarios', 'Todos', 'Eventos de todo el día', 'Sí', 'Lista de apps', 'Tamaño', 'Pantalla completa', 'Orden', 'A–Z', 'Apps recientes', 'No', 'Iconos', 'Sí', 'Letras guía', 'Sí', 'Fondo', 'Oscuro', 'Widgets', 'Añadir widget']
+PASS  recents: off, the row goes  
+PASS  order: can be by use  ['Anillo del reloj', 'Sí', 'Formato de fecha', 'domingo 13 dic', 'Frase personal', 'Ninguna', 'Alineación', 'Izquierda', 'Tamaño de favoritos', 'Normal', 'Iconos en favoritos', 'No', 'Botón de la esquina', 'Cámara', 'Agenda', 'Agenda en inicio', 'Sí', 'Calendarios', 'Todos', 'Eventos de todo el día', 'Sí', 'Lista de apps', 'Tamaño', 'Pantalla completa', 'Orden', 'Más usadas', 'Apps recientes', 'Sí', 'Iconos', 'Sí']
+[89] drawer_most_used: ['Todas las apps · 19', 'Cámara', 'Calendar', 'Contactos', 'Ajustes', 'Gmail', 'Calendar', 'Cámara', 'Ajustes', 'Contactos', 'Gmail', 'Archivos', 'Chrome', 'Buscar…', 'G']
+PASS  order: an app opened before comes first, not A to Z  ['Ajustes'] -> ['Calendar'] ['Cámara', 'Calendar', 'Contactos', 'Ajustes', 'Gmail']
+PASS  order: no letters by use  
+PASS  order: back to A to Z  
+PASS  general: vibration and animations can be switched off  ['Oscuro', 'Widgets', 'Añadir widget', 'Toca una fila para cambiarla', 'Deslizar hacia arriba', 'Google', 'Deslizar hacia abajo', 'Notificaciones', 'Deslizar a la izquierda', 'Todas las apps', 'Deslizar a la derecha', 'Calendario', 'Doble toque', 'Bloquear pantalla', 'General', 'Vibración al tocar', 'No', 'Animaciones', 'No', 'Exportar ajustes', '›', 'Importar ajustes', '›', 'Cerrar']
+PASS  general: without animations the list still opens  
+PASS  general: and on again  ['Fondo', 'Oscuro', 'Widgets', 'Añadir widget', 'Toca una fila para cambiarla', 'Deslizar hacia arriba', 'Google', 'Deslizar hacia abajo', 'Notificaciones', 'Deslizar a la izquierda', 'Todas las apps', 'Deslizar a la derecha', 'Calendario', 'Doble toque', 'Bloquear pantalla', 'General', 'Vibración al tocar', 'Sí', 'Animaciones', 'Sí', 'Exportar ajustes', '›', 'Importar ajustes', '›']
+PASS  backup: Exportar ajustes opens the file picker  com.google.android.documentsui
+[90] backup_save: ['Downloads', 'Files in Downloads', 'Downloads', 'No items', 'olauncher-2026-12-13.json', 'SAVE']
+PASS  backup: saving comes back to the launcher  app.olauncher.personal
+[91] backup_open: ['Downloads', 'Large files', 'This week', 'Files in Downloads', 'Downloads', 'olauncher-2026-12-13.json', '3.81 kB', '9:53\u202fPM']
+PASS  backup: the saved file is offered  
+PASS  backup: reading it brings the settings back  ['Personalizar inicio', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', '● Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', 'Normal · 100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj']
+[92] battery_ring_37: ['21:56', 'domingo 13 dic', 'Batería 37 %', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  battery ring: shows the level (37 %)  37 %
+PASS  battery ring: the text under the date agrees  Batería 37 %
+[93] battery_ring_low_12: ['21:56', 'domingo 13 dic', 'Batería 12 %', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  battery ring: follows a change without reopening home  12 %
+[94] battery_charging: ['21:56', 'domingo 13 dic', 'Batería 60 % · cargando', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  charging: the text says it is charging  Batería 60 % · cargando
+PASS  charging: the ring shows the new level  60 %
+PASS  accent: can be changed  ['Anillo del reloj', 'Sí', 'Formato de fecha', 'domingo 13 dic', 'Frase personal', 'Ninguna', 'Alineación', 'Izquierda', 'Tamaño de favoritos', 'Normal', 'Iconos en favoritos', 'No']
+[95] home_accent_green: ['21:57', 'domingo 13 dic', 'Batería 100 % · cargada', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  accent: comes round to blue again  ['Anillo del reloj', 'Sí', 'Formato de fecha', 'domingo 13 dic', 'Frase personal', 'Ninguna', 'Alineación', 'Izquierda', 'Tamaño de favoritos', 'Normal', 'Iconos en favoritos', 'No']
+PASS  gestures: swipe up opens Google search  com.google.android.googlequicksearchbox
+[96] after_swipe_up: ['Search…', 'Trending searches', 'chantal danielle passed away', 'dinos trigonis basketball', 'openai mathematics', 'donald trump cuba', 'covid 19 perijove', 'Lee Majors', 'American actor', 'today wordle answers', "trader joe's insider secrets", 'lsu football coach', 'kaliningrad tensions russia europe', 'geminids meteor showers', 'icebreaker finds iceberg with containers', 'warren buffett sister financial loss', 'best broadway plays 2026', 'anthony joshua tyson fury boxing match']
+[97] after_swipe_down: ['Silent', 'Android System', '•', '11 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English (US), Spanish. Tap to change.', 'Serial console enabled', 'Performance is impacted. To disable, check bootloader.', 'Clear all', 'Wi-Fi', 'AndroidWifi', 'Bluetooth', 'Mobile data', 'T-Mobile, 5G', 'Quick Share', '9:58']
+PASS  gestures: swipe right opens the calendar  com.google.android.gms
+[98] after_swipe_right: ['Checking info…']
+[99] calm_Órbita: ['21:59', 'domingo 13 dic', 'Batería 100 % · cargada', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+[100] calm_Duna: ['21:59', 'domingo 13 dic', 'Batería 100 % · cargada', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+[101] calm_Medianoche: ['21:59', 'domingo 13 dic', 'Batería 100 % · cargada', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+[102] home_final: ['22:00', 'domingo 13 dic', 'Batería 100 % · cargada', 'D', '13', 'L', '14', 'M', '15', 'X', '16', 'J', '17', 'V', '18', 'S', '19', '23:24', 'Reunion de equipo', 'Mañana 23:24', 'Dentista', 'mié 23:24', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+logcat lines kept: 10127
+PASS  no crash in the whole run  []
+PASS  the launcher is still running  
+
+CHECKS: 177 passed, 0 failed
