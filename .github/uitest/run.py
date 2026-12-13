@@ -192,13 +192,25 @@ def answer_dialogs(name):
             return
 
 
+def stable_dump():
+    """A dump taken once the screen has stopped moving (two in a row with the same boxes)."""
+    nodes, raw = dump()
+    for _ in range(4):
+        time.sleep(0.4)
+        again, raw2 = dump()
+        if [n["box"] for n in again] == [n["box"] for n in nodes]:
+            return again, raw2
+        nodes, raw = again, raw2
+    return nodes, raw
+
+
 def personalize(*taps):
     """Opens Personalize, taps the rows with these labels in turn, returns the values shown after."""
     if not home_menu("Personalizar inicio", "Personalizar", "Personalize home", "Personalize"):
         return None
     time.sleep(1.5)
     for label in taps:
-        nodes, _raw = dump()
+        nodes, _raw = stable_dump()
         row = find(nodes, text=label)
         if row:
             tap(row)
@@ -225,12 +237,16 @@ def set_night_mode_off():
     if not home_menu("Personalizar inicio", "Personalizar", "Personalize home", "Personalize"):
         return False
     time.sleep(1.5)
-    nodes, _raw = dump()
-    if row_value(nodes, label) == "Sí":
+    nodes, _raw = stable_dump()
+    shot("personalize_first")
+    for _ in range(2):
+        if row_value(nodes, label) != "Sí":
+            break
         tap_text(nodes, label)
         time.sleep(0.8)
-        nodes, _raw = dump()
+        nodes, _raw = stable_dump()
     value = row_value(nodes, label)
+    print("night mode:", value, flush=True)
     back()
     time.sleep(1)
     return value == "No"

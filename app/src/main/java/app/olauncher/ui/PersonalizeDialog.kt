@@ -6,7 +6,6 @@ import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import androidx.annotation.StringRes
 import androidx.core.widget.TextViewCompat
@@ -23,6 +22,7 @@ import app.olauncher.helper.dpToPx
 object PersonalizeDialog {
 
     private val DIM_STEPS = listOf(0, 20, 40, 60)
+    private const val MAX_HEIGHT_FRACTION = 0.8f
 
     fun show(
         context: Context,
@@ -100,7 +100,12 @@ object PersonalizeDialog {
             setOnClickListener { dialog.dismiss() }
         })
 
-        dialog.setView(ScrollView(context).apply {
+        // Never taller than the screen: a window that overflows the display took touches
+        // a row below where its rows were drawn. Past this height the rows scroll.
+        dialog.setView(MaxHeightScrollView(context).apply {
+            maxHeight = (context.resources.displayMetrics.heightPixels * MAX_HEIGHT_FRACTION).toInt()
+            isVerticalFadingEdgeEnabled = true
+            setFadingEdgeLength(24.dpToPx())
             addView(list, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         })
         dialog.showRespectingStatusBar()
@@ -161,7 +166,7 @@ object PersonalizeDialog {
         LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = 48.dpToPx()
+            minimumHeight = 44.dpToPx()
             val outValue = TypedValue()
             context.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
             setBackgroundResource(outValue.resourceId)
