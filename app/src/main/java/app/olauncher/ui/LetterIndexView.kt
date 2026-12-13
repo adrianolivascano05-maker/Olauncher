@@ -4,11 +4,11 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import app.olauncher.helper.manrope
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -37,7 +37,7 @@ class LetterIndexView @JvmOverloads constructor(
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        typeface = context.manrope(app.olauncher.R.font.manrope_semibold)
     }
 
     fun setLetters(value: List<String>) {

@@ -49,7 +49,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
-                    android:fontFamily="sans-serif-light"
+                    android:fontFamily="@font/manrope_regular"
                     android:format12Hour="h:mm"
                     android:letterSpacing="-0.02"
                     android:padding="8dp"

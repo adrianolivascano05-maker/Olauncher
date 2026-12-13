@@ -21,6 +21,7 @@ import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.databinding.AdapterAppDrawerBinding
 import app.olauncher.databinding.AdapterPrivateSpaceHeaderBinding
+import app.olauncher.helper.AppIcons
 import app.olauncher.helper.appLabelMatches
 import app.olauncher.helper.hideKeyboard
 import app.olauncher.helper.isSystemApp
@@ -40,10 +41,14 @@ class AppDrawerAdapter(
     private val appFavoriteListener: (AppModel) -> Unit = {},
     /** Long press on an app. True when the caller showed its own menu, so the inline bar stays away. */
     private val appLongClickListener: (AppModel) -> Boolean = { false },
+    /** Each app's icon beside its name (Personalize: "Iconos en la lista"). */
+    private val showIcons: Boolean = false,
 ) : ListAdapter<AppModel, RecyclerView.ViewHolder>(DIFF_CALLBACK), Filterable {
 
     companion object {
         const val VIEW_TYPE_APP = 0
+        private const val ICON_DP = 30
+        private const val ICON_GAP_DP = 16
         const val VIEW_TYPE_PRIVATE_HEADER = 1
 
         /** The name dims and leans in under the finger, so every touch is answered at once. */
@@ -148,6 +153,7 @@ class AppDrawerAdapter(
                     isFavorite,
                     appFavoriteListener,
                     appLongClickListener,
+                    showIcons,
                 )
             }
         } catch (e: Exception) {
@@ -248,6 +254,33 @@ class AppDrawerAdapter(
 
     class ViewHolder(private val binding: AdapterAppDrawerBinding) :
         RecyclerView.ViewHolder(binding.root) {
+
+        /**
+         * The app's icon at the side the name is aligned to. Until it loads, an empty square of
+         * the same size holds its place, so the name never jumps.
+         */
+        private fun showIcon(app: AppModel, show: Boolean, gravity: Int) = with(binding) {
+            val key = AppIcons.key(app)
+            appTitle.tag = key
+            if (!show) {
+                appTitle.setCompoundDrawablesRelative(null, null, null, null)
+                return@with
+            }
+            val density = root.resources.displayMetrics.density
+            val size = (ICON_DP * density).toInt()
+            appTitle.compoundDrawablePadding = (ICON_GAP_DP * density).toInt()
+            val atEnd = (gravity and android.view.Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK).let {
+                it == android.view.Gravity.END || it == android.view.Gravity.RIGHT
+            }
+            fun put(icon: android.graphics.drawable.Drawable) {
+                icon.setBounds(0, 0, size, size)
+                if (atEnd) appTitle.setCompoundDrawablesRelative(null, null, icon, null)
+                else appTitle.setCompoundDrawablesRelative(icon, null, null, null)
+            }
+            put(AppIcons.cached(app) ?: android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+            AppIcons.load(root.context, app) { icon -> if (appTitle.tag == key) put(icon) }
+        }
+
         fun bind(
             flag: Int,
             appLabelGravity: Int,
@@ -261,6 +294,7 @@ class AppDrawerAdapter(
             isFavorite: (AppModel) -> Boolean,
             appFavoriteListener: (AppModel) -> Unit,
             appLongClickListener: (AppModel) -> Boolean,
+            showIcons: Boolean,
         ) = with(binding) {
             appHideLayout.visibility = View.GONE
             renameLayout.visibility = View.GONE
@@ -276,6 +310,7 @@ class AppDrawerAdapter(
                 if (appModel.isNew) append(" ✦")
             }
             appTitle.gravity = appLabelGravity
+            showIcon(appModel, showIcons && appModel.appPackage.isNotEmpty(), appLabelGravity)
             otherProfileIndicator.isVisible = appModel.user != myUserHandle
 
             appTitle.setOnClickListener { clickListener(appModel) }

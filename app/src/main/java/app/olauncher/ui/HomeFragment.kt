@@ -78,6 +78,7 @@ import app.olauncher.helper.setWallpaperFromPhoto
 import app.olauncher.helper.showToast
 import app.olauncher.helper.upcomingEvents
 import app.olauncher.helper.julianDay
+import app.olauncher.helper.nameTypeface
 import app.olauncher.listener.OnSwipeTouchListener
 import app.olauncher.listener.ViewSwipeTouchListener
 import java.text.SimpleDateFormat
@@ -115,7 +116,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private val scratchText by lazy {
         TextView(requireContext()).apply {
             TextViewCompat.setTextAppearance(this, R.style.TextLarge)
-            typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
+            typeface = requireContext().nameTypeface()
             maxLines = 1
             text = "Ág"
         }
@@ -992,7 +993,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                     TextViewCompat.setTextAppearance(this, R.style.TextLarge)
                     text = favorite.label
                     tag = index
-                    typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
+                    typeface = requireContext().nameTypeface()
                     textSize = APP_TEXT_SP
                     maxLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END

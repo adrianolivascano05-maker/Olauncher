@@ -43,7 +43,10 @@
         <item name="primaryShadeDarkColor">@color/blackInverseTrans25</item>
         <item name="dialogShadeColor">@color/blackInverseTrans50</item>
 
-        <item name="mainFontFamily">sans-serif-light</item>
+        <item name="mainFontFamily">@font/manrope_medium</item>
+        <!-- Manrope everywhere: names in medium, the rest in regular, bold as semibold -->
+        <item name="android:fontFamily">@font/manrope</item>
+        <item name="fontFamily">@font/manrope</item>
 
         <!-- Popup menus and dialogs used by settings -->
         <item name="popupMenuStyle">@style/OlPopupMenu</item>
@@ -55,7 +58,7 @@
 
     <!-- Applied over AppTheme when bold font is enabled -->
     <style name="BoldFontOverlay">
-        <item name="mainFontFamily">sans-serif</item>
+        <item name="mainFontFamily">@font/manrope_semibold</item>
     </style>
 
     <style name="WindowAnimationTransition">

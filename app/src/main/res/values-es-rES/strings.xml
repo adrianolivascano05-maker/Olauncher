@@ -224,7 +224,8 @@
     <string name="search_apps">Buscar…</string>
     <string name="drawer_section">Lista de apps</string>
     <string name="drawer_size">Tamaño</string>
-    <string name="drawer_size_sheet">3/4 de pantalla</string>
+    <string name="drawer_size_sheet">Panel desde abajo</string>
+    <string name="drawer_icons">Iconos</string>
     <string name="drawer_size_full">Pantalla completa</string>
     <string name="drawer_background">Fondo</string>
     <string name="drawer_background_dark">Oscuro</string>

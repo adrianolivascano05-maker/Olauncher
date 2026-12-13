@@ -39,6 +39,7 @@ import app.olauncher.helper.hideKeyboard
 import app.olauncher.helper.isEinkDisplay
 import app.olauncher.helper.isSystemAnimationsDisabled
 import app.olauncher.helper.isSystemApp
+import app.olauncher.helper.manrope
 import app.olauncher.helper.openAppInfo
 import app.olauncher.helper.openSearch
 import app.olauncher.helper.openUrl
@@ -124,7 +125,7 @@ class AppDrawerFragment : BaseFragment() {
             searchTextView?.gravity = prefs.appLabelAlignment
             // Smaller and lighter than the app names, as in the design: it is a field, not an app
             searchTextView?.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
-            searchTextView?.typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
+            searchTextView?.typeface = requireContext().manrope()
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -147,6 +148,7 @@ class AppDrawerFragment : BaseFragment() {
                     adapter.allowAutoLaunch = !isSearchComposing()
                     adapter.filter.filter(newText)
                     showLetterIndex()
+                    binding.recyclerView.invalidateItemDecorations()
                     binding.appRename.visibility =
                         if (canRename && newText.isNotBlank()) View.VISIBLE else View.GONE
                     return true
@@ -218,6 +220,7 @@ class AppDrawerFragment : BaseFragment() {
             isFavorite = { Favorites.contains(prefs, it) },
             appFavoriteListener = { toggleFavorite(it) },
             appLongClickListener = { showAppMenu(it) },
+            showIcons = prefs.drawerIcons,
         )
 
         linearLayoutManager = LinearLayoutManager(requireContext())
@@ -227,6 +230,20 @@ class AppDrawerFragment : BaseFragment() {
         binding.recyclerView.addOnItemTouchListener(pullDownToClose())
         binding.recyclerView.addOnItemTouchListener(swipeRightToClose())
         binding.recyclerView.adapter = adapter
+        binding.recyclerView.addItemDecoration(
+            LetterHeaders(
+                letterAt = { position ->
+                    adapter.currentList.getOrNull(position)?.takeIf { it.appPackage.isNotEmpty() }?.let { indexLetter(it.appLabel) }
+                },
+                shown = { flag == Constants.FLAG_LAUNCH_APP && _binding?.search?.query.isNullOrEmpty() },
+                color = Constants.Accent.color(prefs.accent),
+                typeface = requireContext().manrope(R.font.manrope_semibold),
+                density = resources.displayMetrics.density,
+                atEnd = (prefs.appLabelAlignment and android.view.Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK).let {
+                    it == android.view.Gravity.END || it == android.view.Gravity.RIGHT
+                },
+            )
+        )
         binding.recyclerView.addOnScrollListener(getRecyclerViewOnScrollListener())
         binding.recyclerView.itemAnimator = null
         if (requireContext().isEinkDisplay())
@@ -441,7 +458,7 @@ class AppDrawerFragment : BaseFragment() {
 
     private fun showTitle(count: Int) {
         binding.drawerTitle.text = when (flag) {
-            Constants.FLAG_LAUNCH_APP -> getString(R.string.all_apps) + "  ·  " + getString(R.string.apps_count, count)
+            Constants.FLAG_LAUNCH_APP -> getString(R.string.all_apps) + " · " + count
             Constants.FLAG_HIDDEN_APPS -> getString(R.string.hidden_apps)
             else -> getString(R.string.all_apps)
         }
@@ -736,11 +753,11 @@ class AppDrawerFragment : BaseFragment() {
         val portrait = resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
         val sheet = prefs.drawerSheet && portrait
         val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        val base = if (night) Color.rgb(0x10, 0x11, 0x14) else Color.rgb(0xF4, 0xF5, 0xF7)
+        val base = if (night) Color.rgb(0x0B, 0x0C, 0x0E) else Color.rgb(0xF6, 0xF6, 0xF4)
         val (panelAlpha, veilAlpha) = when (prefs.drawerBackground) {
             Constants.DrawerBackground.GLASS -> 0xB0 to 0x26
             Constants.DrawerBackground.CLEAR -> 0x70 to 0x1A
-            else -> 0xF5 to 0x59
+            else -> 0xFF to 0x59
         }
         val panelColor = ColorUtils.setAlphaComponent(base, panelAlpha)
         val top = if (sheet) (metrics.heightPixels * SHEET_TOP_FRACTION).toInt() else 0

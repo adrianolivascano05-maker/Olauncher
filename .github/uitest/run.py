@@ -469,6 +469,8 @@ def main():
     check("drawer: keyboard stays down until asked for", not keyboard_shown())
     first = titles(nodes)
     check("drawer: shows a full screen of apps", len(first) >= 9, str(len(first)))
+    title = find(nodes, rid="drawerTitle")
+    check("drawer: fills the screen by default", title and title["box"][1] < H * 0.08, str(title and title["box"]))
 
     swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.3), 300)
     nodes = shot("drawer_scrolled")
@@ -850,16 +852,10 @@ def main():
         back()
 
     # ------------------------------------------------------------ app list: size and background
-    values = personalize("Tamaño")
-    check("app list: can be set to full screen", values and "Pantalla completa" in values, str(values and values[:12]))
-    nodes = open_drawer()
-    nodes = shot("drawer_full_screen")
-    title = find(nodes, rid="drawerTitle")
-    check("app list: full screen starts at the top", title and title["box"][1] < H * 0.08, str(title and title["box"]))
-    home()
+    # Full screen is the default: the first app list of the run already showed it
     values = personalize("Tamaño", "Fondo")
-    check("app list: back to three quarters, on glass", values and "3/4 de pantalla" in values and "Cristal" in values,
-          str(values and values[:12]))
+    check("app list: can be a panel from below, on glass",
+          values and "Panel desde abajo" in values and "Cristal" in values, str(values and values[:16]))
     nodes = open_drawer()
     nodes = shot("drawer_sheet_glass")
     title = find(nodes, rid="drawerTitle")
@@ -868,7 +864,7 @@ def main():
     check("app list: the panel still lists apps", len(titles(nodes)) >= 8, str(len(titles(nodes))))
     home()
     values = personalize("Fondo")
-    check("app list: clear background", values and "Transparente" in values, str(values and values[:12]))
+    check("app list: clear background", values and "Transparente" in values, str(values and values[:16]))
     nodes = open_drawer()
     nodes = shot("drawer_sheet_clear")
     tap((W // 2, int(H * 0.12)))
@@ -876,8 +872,14 @@ def main():
     nodes, _raw = dump()
     check("app list: a tap above the panel closes it", find(nodes, rid="clock") and not find(nodes, rid="recyclerView"))
     check("app list: that tap opens nothing", focus() == PKG, focus())
-    values = personalize("Fondo")
-    check("app list: back to the dark background", values and "Oscuro" in values, str(values and values[:12]))
+    values = personalize("Fondo", "Tamaño")
+    check("app list: back to dark and full screen", values and "Oscuro" in values and "Pantalla completa" in values,
+          str(values and values[:16]))
+    nodes = open_drawer()
+    nodes = shot("drawer_full_screen")
+    title = find(nodes, rid="drawerTitle")
+    check("app list: full screen starts at the top", title and title["box"][1] < H * 0.08, str(title and title["box"]))
+    home()
 
     if home_menu("Ajustes", "Settings"):
         time.sleep(2)

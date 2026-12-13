@@ -33,7 +33,8 @@ class Prefs(context: Context) {
     private val WIDGET_HEIGHT_PREFIX = "WIDGET_HEIGHT_"
     private val WIDGET_FOLDED_PREFIX = "WIDGET_FOLDED_"
     private val RING_EVENTS = "HOME_AGENDA"
-    private val DRAWER_SHEET = "DRAWER_SHEET"
+    private val DRAWER_SHEET = "DRAWER_SHEET_V2"
+    private val DRAWER_ICONS = "DRAWER_ICONS"
     private val ACCENT = "ACCENT"
     private val DRAWER_BACKGROUND = "DRAWER_BACKGROUND"
     private val RING_EVENTS_ASKED = "RING_EVENTS_ASKED"
@@ -266,10 +267,15 @@ class Prefs(context: Context) {
         get() = prefs.getInt(ACCENT, Constants.Accent.BLUE)
         set(value) = prefs.edit { putInt(ACCENT, value) }
 
-    /** The app list rises as a panel over three quarters of the screen (true) or fills it. */
+    /** The app list fills the screen (false, the default) or rises as a panel over three quarters of it. */
     var drawerSheet: Boolean
-        get() = prefs.getBoolean(DRAWER_SHEET, true)
+        get() = prefs.getBoolean(DRAWER_SHEET, false)
         set(value) = prefs.edit { putBoolean(DRAWER_SHEET, value) }
+
+    /** Each app's icon beside its name in the app list. */
+    var drawerIcons: Boolean
+        get() = prefs.getBoolean(DRAWER_ICONS, true)
+        set(value) = prefs.edit { putBoolean(DRAWER_ICONS, value) }
 
     /** Background of the app list: [Constants.DrawerBackground]. */
     var drawerBackground: Int

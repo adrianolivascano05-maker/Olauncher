@@ -258,7 +258,8 @@
     <string name="search_apps">Search…</string>
     <string name="drawer_section">App list</string>
     <string name="drawer_size">Size</string>
-    <string name="drawer_size_sheet">Three quarters</string>
+    <string name="drawer_size_sheet">Panel from below</string>
+    <string name="drawer_icons">Icons</string>
     <string name="drawer_size_full">Full screen</string>
     <string name="drawer_background">Background</string>
     <string name="drawer_background_dark">Dark</string>

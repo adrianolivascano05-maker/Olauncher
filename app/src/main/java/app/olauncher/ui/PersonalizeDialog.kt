@@ -72,6 +72,9 @@ object PersonalizeDialog {
         }) {
             prefs.drawerSheet = !prefs.drawerSheet
         })
+        list.addView(row(context, R.string.drawer_icons, { onOff(context, prefs.drawerIcons) }) {
+            prefs.drawerIcons = !prefs.drawerIcons
+        })
         list.addView(row(context, R.string.drawer_background, {
             context.getString(drawerBackgroundLabel(prefs.drawerBackground))
         }) {
