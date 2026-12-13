@@ -19,7 +19,6 @@ import android.os.Handler
 import android.os.Looper
 import android.transition.AutoTransition
 import android.transition.TransitionManager
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
@@ -31,7 +30,6 @@ import android.view.WindowInsets
 import android.view.animation.DecelerateInterpolator
 import android.widget.AdapterView
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -655,13 +653,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             return
         }
         container.isVisible = true
-        if (ids == shownWidgetIds && container.childCount == ids.size) {
-            for (i in 0 until container.childCount) {
-                val card = container.getChildAt(i) as? LinearLayout ?: continue
-                showWidgetFold(card, card.tag as Int, animate = false)
-            }
-            return
-        }
+        if (ids == shownWidgetIds && container.childCount == ids.size) return
 
         container.removeAllViews()
         val shown = mutableListOf<Int>()
@@ -679,61 +671,30 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         container.isVisible = shown.isNotEmpty()
     }
 
-    /** Glass card: a header that folds it (long press for its menu), then the widget. */
-    private fun buildWidgetCard(id: Int, hostView: AppWidgetHostView, index: Int): LinearLayout {
+    /**
+     * The widget as its app draws it (Google Calendar with its own colours and corners), with
+     * nothing of ours around it. A long press on it opens its menu: size, order, remove.
+     */
+    private fun buildWidgetCard(id: Int, hostView: AppWidgetHostView, index: Int): FrameLayout {
         val context = requireContext()
-        val card = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_glass_card)
-            tag = id
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply {
-                marginStart = 14.dpToPx()
-                marginEnd = 14.dpToPx()
-                topMargin = if (index == 0) 16.dpToPx() else 10.dpToPx()
-            }
-        }
         val label = HomeWidgetHost.providerInfo(context, id)?.loadLabel(context.packageManager)
             ?: getString(R.string.calendar_widget)
-        val title = TextView(context).apply {
-            TextViewCompat.setTextAppearance(this, R.style.TextSmall)
-            setTextColor(Color.parseColor("#E8EAED"))
-            textSize = 13f
-            text = label
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-        }
-        val chevron = ImageView(context).apply {
-            setImageResource(R.drawable.ic_chevron_down)
-            alpha = 0.8f
-        }
-        val header = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = 44.dpToPx()
-            setPadding(16.dpToPx(), 0, 12.dpToPx(), 0)
-            contentDescription = getString(R.string.home_widget_fold)
-            val outValue = TypedValue()
-            context.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
-            setBackgroundResource(outValue.resourceId)
-            addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(chevron, LinearLayout.LayoutParams(20.dpToPx(), 20.dpToPx()))
-            setOnClickListener { toggleWidgetFold(card, id) }
-            setOnLongClickListener {
-                it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                showWidgetMenu(id, label)
-                true
+        val heightDp = widgetHeightDp(id, index)
+        val card = FrameLayout(context).apply {
+            tag = id
+            contentDescription = getString(R.string.home_widget_desc, label)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, heightDp.dpToPx()).apply {
+                marginStart = WIDGET_SIDE_DP.dpToPx()
+                marginEnd = WIDGET_SIDE_DP.dpToPx()
+                topMargin = if (index == 0) 16.dpToPx() else 12.dpToPx()
             }
         }
-        val holder = FrameLayout(context).apply {
-            setPadding(4.dpToPx(), 0, 4.dpToPx(), 6.dpToPx())
-            addView(hostView, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        hostView.setOnLongClickListener {
+            showWidgetMenu(id, label)
+            true
         }
-        card.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        card.addView(holder, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, widgetHeightDp(id, index).dpToPx()))
-        showWidgetFold(card, id, animate = false)
-        tellWidgetSize(hostView, widgetHeightDp(id, index))
+        card.addView(hostView, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        tellWidgetSize(hostView, heightDp)
         return card
     }
 
@@ -749,19 +710,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     /** Tell the provider the size it is drawn at, so widgets like Calendar pick the right layout. */
     private fun tellWidgetSize(hostView: AppWidgetHostView, heightDp: Int) {
         val density = resources.displayMetrics.density
-        val widthDp = ((resources.displayMetrics.widthPixels - 28.dpToPx() - 8.dpToPx()) / density).toInt()
-        val contentHeight = heightDp - 6
+        val widthDp = ((resources.displayMetrics.widthPixels - 2 * WIDGET_SIDE_DP.dpToPx()) / density).toInt()
         try {
-            hostView.updateAppWidgetSize(null, widthDp, contentHeight, widthDp, contentHeight)
+            hostView.updateAppWidgetSize(null, widthDp, heightDp, widthDp, heightDp)
         } catch (e: Exception) {
             e.printStackTrace()
         }
-    }
-
-    private fun toggleWidgetFold(card: LinearLayout, id: Int) {
-        card.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-        prefs.setWidgetFolded(id, !prefs.isWidgetFolded(id))
-        showWidgetFold(card, id, animate = true)
     }
 
     /**
@@ -776,35 +730,15 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         excludeChildren(AdapterView::class.java, true)
     }
 
-    private fun showWidgetFold(card: LinearLayout, id: Int, animate: Boolean) {
-        val header = card.getChildAt(0) as? LinearLayout ?: return
-        val holder = card.getChildAt(1) ?: return
-        val chevron = header.getChildAt(1) ?: return
-        val folded = prefs.isWidgetFolded(id)
-        val animated = animate && !requireContext().isSystemAnimationsDisabled()
-        if (animated)
-            TransitionManager.beginDelayedTransition(binding.homeColumn, homeTransition(320))
-        holder.isVisible = !folded
-        // The chevron points down when there is something to unfold, up when open
-        val rotation = if (folded) 0f else 180f
-        if (animated) chevron.animate().rotation(rotation).setDuration(300).start()
-        else chevron.rotation = rotation
-    }
-
     private fun resizeWidget(id: Int, byDp: Int) {
-        val card = binding.homeWidgets.findViewWithTag<LinearLayout>(id) ?: return
+        val card = binding.homeWidgets.findViewWithTag<FrameLayout>(id) ?: return
         val index = binding.homeWidgets.indexOfChild(card)
         val newHeight = (widgetHeightDp(id, index) + byDp).coerceIn(WIDGET_MIN_DP, WIDGET_MAX_DP)
         prefs.setWidgetHeight(id, newHeight)
-        if (prefs.isWidgetFolded(id)) {
-            prefs.setWidgetFolded(id, false)
-            showWidgetFold(card, id, animate = false)
-        }
-        val holder = card.getChildAt(1) as? FrameLayout ?: return
         if (!requireContext().isSystemAnimationsDisabled())
             TransitionManager.beginDelayedTransition(binding.homeColumn, homeTransition(260))
-        holder.layoutParams = holder.layoutParams.apply { height = newHeight.dpToPx() }
-        (holder.getChildAt(0) as? AppWidgetHostView)?.let { tellWidgetSize(it, newHeight) }
+        card.layoutParams = card.layoutParams.apply { height = newHeight.dpToPx() }
+        (card.getChildAt(0) as? AppWidgetHostView)?.let { tellWidgetSize(it, newHeight) }
     }
 
     private fun showWidgetMenu(id: Int, label: CharSequence) {
@@ -1632,6 +1566,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         )
         const val WIDGET_STEP_DP = 40
         const val WIDGET_MIN_DP = 80
+        const val WIDGET_SIDE_DP = 12
         const val WIDGET_MAX_DP = 640
         const val EVENTS_REFRESH_MS = 5 * 60 * 1000L
         const val GOOGLE_PACKAGE = "com.google.android.googlequicksearchbox"

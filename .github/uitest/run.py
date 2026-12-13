@@ -314,13 +314,13 @@ def favourites(nodes):
 
 
 def widget_headers(nodes):
-    return [n for n in nodes if "homeWidgets" in n["anc"] and "plegar" in n.get("content-desc", "").lower()]
+    """The widgets on home (each is the widget alone, described as "Widget <name> · ...")."""
+    return [n for n in nodes if "homeWidgets" in n["anc"] and n.get("content-desc", "").startswith("Widget ")]
 
 
 def widget_titles(nodes):
     """Widget names in the order they are on the home screen."""
-    return [nodes[i + 1].get("text", "") for i, n in enumerate(nodes[:-1])
-            if "homeWidgets" in n["anc"] and "plegar" in n.get("content-desc", "").lower()]
+    return [n["content-desc"][len("Widget "):].split(" · ")[0] for n in widget_headers(nodes)]
 
 
 def empty_spot():
@@ -667,22 +667,24 @@ def main():
     heads = widget_headers(nodes)
     check("widgets: the first widget is on the home screen", len(heads) == 1, f"{first_widget} {len(heads)}")
     if heads:
-        tap(heads[0])
-        time.sleep(1.5)
-        nodes = shot("widget_folded")
-        folded_box = find(nodes, rid="homeWidgets")["box"]
-        check("widgets: a tap on the header folds it", folded_box[3] - folded_box[1] < H * 0.12, str(folded_box))
-        check("widgets: folding gives the room to the favourites", len(favourites(nodes)) == 4)
-        tap(widget_headers(nodes)[0])
+        check("widgets: shown as the app draws them, no header of ours",
+              not any("plegar" in n.get("content-desc", "").lower() for n in nodes), first_widget)
+        open_box = heads[0]["box"]
+        check("widgets: the widget is tall enough to read", open_box[3] - open_box[1] > H * 0.15, str(open_box))
+        # A tap goes to the widget itself: its app opens
+        tap((open_box[0] + open_box[2]) // 2, open_box[1] + max(30, (open_box[3] - open_box[1]) // 12))
+        time.sleep(2.5)
+        shot("widget_tapped")
+        check("widgets: a tap on the widget opens its app", focus() != PKG, focus())
+        home()
         time.sleep(1.5)
         nodes, _raw = dump()
-        open_box = find(nodes, rid="homeWidgets")["box"]
-        check("widgets: another tap unfolds it", open_box[3] - open_box[1] > H * 0.15, str(open_box))
 
         long_press(widget_headers(nodes)[0])
         nodes = shot("widget_menu")
-        check("widgets: long press on the header opens its menu",
+        check("widgets: a long press on the widget opens its menu",
               all(find(nodes, text=t) for t in ("Más alto", "Más bajo", "Añadir widget", "Quitar widget")))
+        check("widgets: the long press does not also open the widget's app", focus() == PKG, focus())
         shorter = find(nodes, text="Más bajo")
         if shorter:
             tap(shorter)

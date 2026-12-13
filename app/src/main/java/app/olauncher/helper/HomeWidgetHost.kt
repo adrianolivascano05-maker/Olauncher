@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
+import app.olauncher.ui.HomeWidgetView
 
 /**
  * The one AppWidgetHost behind the home screen widget (for example Google Calendar's day view).
@@ -21,8 +22,14 @@ object HomeWidgetHost {
 
     fun get(context: Context): AppWidgetHost =
         host ?: synchronized(this) {
-            host ?: AppWidgetHost(context.applicationContext, HOST_ID).also { host = it }
+            host ?: Host(context.applicationContext).also { host = it }
         }
+
+    /** Widgets are drawn in [HomeWidgetView], which opens our menu on a long press. */
+    private class Host(context: Context) : AppWidgetHost(context, HOST_ID) {
+        override fun onCreateView(context: Context, appWidgetId: Int, appWidget: AppWidgetProviderInfo?): AppWidgetHostView =
+            HomeWidgetView(context)
+    }
 
     fun providerInfo(context: Context, appWidgetId: Int): AppWidgetProviderInfo? {
         if (appWidgetId == NO_WIDGET) return null
