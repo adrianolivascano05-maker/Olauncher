@@ -113,10 +113,16 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - name: List the emulator images on offer
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list 2>/dev/null \
+            | grep -E "system-images;android-3[5-9]" | grep x86_64 | sort -u || true
+
+      # Android 17 (API 37), the version on the owner's phone
       - name: Drive the app on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 37
           target: google_apis
           arch: x86_64
           profile: pixel_6
