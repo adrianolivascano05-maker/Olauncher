@@ -1,0 +1,19 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'app.olauncher.probewidget'
+    compileSdk 36
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    defaultConfig {
+        applicationId "app.olauncher.probewidget"
+        minSdkVersion 24
+        targetSdkVersion 36
+        versionCode 1
+        versionName "1"
+    }
+}

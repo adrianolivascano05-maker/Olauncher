@@ -5,6 +5,8 @@ import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
+import android.content.ContextWrapper
+import android.view.LayoutInflater
 import app.olauncher.ui.HomeWidgetView
 
 /**
@@ -44,9 +46,27 @@ object HomeWidgetHost {
     fun createView(context: Context, appWidgetId: Int): AppWidgetHostView? {
         val info = providerInfo(context, appWidgetId) ?: return null
         return try {
-            get(context).createView(context, appWidgetId, info)
+            get(context).createView(WidgetContext(context), appWidgetId, info)
         } catch (e: Exception) {
             null
+        }
+    }
+
+    /**
+     * The context a widget is drawn in. Android builds a widget from its app's layout with the
+     * LayoutInflater of the context it is given; an AppCompat activity's inflater turns every
+     * ImageView, TextView and Button into AppCompat versions, and Android then refuses the
+     * widget's own calls on them (setImageResource, setBackgroundResource...), showing
+     * "Couldn't add widget" instead (Google Calendar once signed in). This inflater is
+     * Android's plain one, so the widget gets the views its app was written for.
+     */
+    private class WidgetContext(base: Context) : ContextWrapper(base) {
+        private var inflater: LayoutInflater? = null
+
+        override fun getSystemService(name: String): Any? {
+            if (name != LAYOUT_INFLATER_SERVICE) return super.getSystemService(name)
+            return inflater ?: LayoutInflater.from(baseContext.applicationContext).cloneInContext(this)
+                .also { inflater = it }
         }
     }
 

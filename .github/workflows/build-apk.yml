@@ -41,8 +41,25 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           export VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
-          ./gradlew --no-daemon assembleRelease
+          # Maven Central sometimes answers 429 (too many requests): try again before giving up
+          for try in 1 2 3; do
+            ./gradlew --no-daemon :app:assembleRelease :probewidget:assembleDebug && break
+            [ "$try" = 3 ] && exit 1
+            echo "Build failed (try $try), retrying in $((try * 60)) s"; sleep $((try * 60))
+          done
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/olauncher-personal.apk"
+          mkdir -p "$RUNNER_TEMP/extras"
+          cp .github/uitest/probewidget/build/outputs/apk/debug/probewidget-debug.apk "$RUNNER_TEMP/extras/probe-widget.apk"
+
+      # The APK built before this one, so the emulator test can show a fix "before" and "after"
+      - name: Keep the previous APK
+        run: |
+          if git fetch -q --depth 1 origin apk && git show FETCH_HEAD:olauncher-personal.apk > "$RUNNER_TEMP/extras/previous.apk"; then
+            ls -l "$RUNNER_TEMP/extras/previous.apk"
+          else
+            rm -f "$RUNNER_TEMP/extras/previous.apk"
+            echo "No previous APK"
+          fi
 
       # Refuse to ship an APK that can reach the network or read the screen
       - name: Check permissions and signature
@@ -92,6 +109,13 @@ jobs:
           name: olauncher-personal
           path: ${{ runner.temp }}/olauncher-personal.apk
 
+      # Only for the emulator test: the probe widget app and the previous APK
+      - name: Upload test extras
+        uses: actions/upload-artifact@v4
+        with:
+          name: uitest-extras
+          path: ${{ runner.temp }}/extras/
+
   # Installs the APK on an emulator, drives it with adb and keeps a screenshot of every
   # step on the "shots" branch, so the real screens can be looked at without a phone
   uitest:
@@ -106,6 +130,11 @@ jobs:
         with:
           name: olauncher-personal
           path: apk
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: uitest-extras
+          path: extras
 
       - name: Enable KVM
         run: |
@@ -134,8 +163,10 @@ jobs:
           script: |
             mkdir -p shots
             adb install -r apk/olauncher-personal.apk
+            adb install -r extras/probe-widget.apk
             python3 .github/uitest/run.py shots > shots/run.txt 2>&1 || true
             cat shots/run.txt
+            if [ -f extras/previous.apk ]; then adb uninstall app.olauncher.personal; adb install extras/previous.apk && PROBE_BEFORE=1 python3 .github/uitest/run.py shots > shots/before.txt 2>&1 || true; cat shots/before.txt 2>/dev/null || true; fi
 
       - name: Publish screenshots to the shots branch
         if: always()

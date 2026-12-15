@@ -241,6 +241,7 @@
     <string name="event_now">Now · %1$s</string>
     <string name="event_at">%1$s · %2$s</string>
     <string name="widget_failed_reason">Could not add the widget (%1$s)</string>
+    <string name="widget_draw_failed">This widget could not be drawn. Hold it to remove it.</string>
     <string name="widget_bind_denied">Allow Olauncher to create widgets to add one</string>
     <string name="wallpaper_choose_title">Choose your wallpaper</string>
     <string name="wallpaper_choose_hint">Tap one to set it. Nothing changes until you choose.</string>

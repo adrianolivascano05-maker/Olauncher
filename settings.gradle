@@ -1,2 +1,6 @@
 include ':app'
+// A tiny widget app used only by the emulator test (.github/uitest): it draws the way Google
+// Calendar does once signed in, so the test sees what the phone sees. Never shipped.
+include ':probewidget'
+project(':probewidget').projectDir = file('.github/uitest/probewidget')
 rootProject.name = "Olauncher"

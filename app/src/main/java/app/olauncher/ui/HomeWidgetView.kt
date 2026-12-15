@@ -1,11 +1,19 @@
 package app.olauncher.ui
 
-import app.olauncher.helper.haptic
-import android.content.Context
 import android.appwidget.AppWidgetHostView
+import android.content.Context
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewConfiguration
+import android.widget.RemoteViews
+import android.widget.TextView
+import androidx.core.widget.TextViewCompat
+import app.olauncher.R
+import app.olauncher.helper.dpToPx
+import app.olauncher.helper.haptic
 import kotlin.math.abs
 
 /**
@@ -60,8 +68,47 @@ class HomeWidgetView(context: Context) : AppWidgetHostView(context) {
     override fun onTouchEvent(ev: MotionEvent): Boolean =
         if (longPressed) true else super.onTouchEvent(ev)
 
+    private var lastViews: RemoteViews? = null
+
+    override fun updateAppWidget(remoteViews: RemoteViews?) {
+        lastViews = remoteViews
+        super.updateAppWidget(remoteViews)
+    }
+
+    /**
+     * Android's own error view is a bare grey line. Ours says the widget could not be drawn and
+     * why (Android keeps the reason to itself, so it is found by building the widget once more),
+     * so a screenshot of it is enough to know what broke.
+     */
+    override fun getErrorView(): View {
+        val reason = lastViews?.let { views ->
+            try {
+                views.apply(context, this)
+                null
+            } catch (e: Throwable) {
+                (e.message ?: e.javaClass.simpleName).take(MAX_REASON)
+            }
+        }
+        return TextView(context).apply {
+            TextViewCompat.setTextAppearance(this, R.style.TextSmall)
+            textSize = 13f
+            setTextColor(0xFFFFFFFF.toInt())
+            gravity = Gravity.CENTER
+            setPadding(16.dpToPx(), 12.dpToPx(), 16.dpToPx(), 12.dpToPx())
+            text = context.getString(R.string.widget_draw_failed) + reason?.let { "\n\n$it" }.orEmpty()
+            background = GradientDrawable().apply {
+                cornerRadius = 18.dpToPx().toFloat()
+                setColor(0x99000000.toInt())
+            }
+        }
+    }
+
     override fun onDetachedFromWindow() {
         removeCallbacks(longPress)
         super.onDetachedFromWindow()
+    }
+
+    private companion object {
+        const val MAX_REASON = 180
     }
 }

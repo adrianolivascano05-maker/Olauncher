@@ -13,6 +13,8 @@ import time
 import xml.etree.ElementTree as ET
 
 PKG = "app.olauncher.personal"
+# The test-only widget app in .github/uitest/probewidget: it draws like Google Calendar signed in
+PROBE = "app.olauncher.probewidget"
 OUT = sys.argv[1] if len(sys.argv) > 1 else "shots"
 step_no = 0
 W, H = 1080, 2400
@@ -462,7 +464,7 @@ def add_widget(wants):
         return None
     time.sleep(2)
     target = None
-    for _ in range(6):
+    for _ in range(14):
         nodes, _raw = dump()
         rows = [n for n in nodes if "TextView" in n.get("class", "") and n.get("text")]
         for want in wants:
@@ -486,6 +488,50 @@ def add_widget(wants):
     answer_dialogs("widget")
     time.sleep(2)
     return name
+
+
+def unstop_probe():
+    """A package never opened is "stopped" and Android masks its widgets: open it once."""
+    sh(f"am start -n {PROBE}/.ProbeActivity")
+    time.sleep(2)
+
+
+def probe_on_home(nodes):
+    """The probe widget on home: (drawn in full, the error shown in its place if any)."""
+    drawn = bool(find(nodes, text="Probe OK") and find(nodes, text="Probe row 1"))
+    error = find(nodes, contains="Couldn't add widget") or find(nodes, contains="No se ha podido añadir el widget") \
+        or find(nodes, contains="dibujar este widget")
+    return drawn, error
+
+
+def probe_before():
+    """With the build before this one installed: how it shows the probe widget. Only printed,
+    as the "before" of the fix; the checks are in main(), on this build."""
+    global W, H, EMPTY
+    m = re.search(r"(\d+)x(\d+)", sh("wm size"))
+    if m:
+        W, H = int(m.group(1)), int(m.group(2))
+    EMPTY = (int(W * 0.88), int(H * 0.62))
+    sh(f"cmd locale set-app-locales {PKG} --locales es-ES")
+    unstop_probe()
+    for _ in range(8):
+        if "Success" in sh(f"cmd package set-home-activity {PKG}/app.olauncher.MainActivity"):
+            break
+        time.sleep(5)
+    home()
+    time.sleep(3)
+    answer_dialogs("before_first")
+    name = add_widget(["Probe widget"])
+    home()
+    time.sleep(3)
+    nodes = shot("before_probe_widget")
+    drawn, error = probe_on_home(nodes)
+    print(f"BEFORE: probe widget {name!r}: drawn={drawn} error={error and (error.get('text') or error.get('content-desc'))!r}",
+          flush=True)
+    log = adb("logcat", "-d", "-v", "time", timeout=120).stdout.decode(errors="replace")
+    for line in log.splitlines():
+        if "Error inflating RemoteViews" in line or "can't use method with RemoteViews" in line:
+            print("BEFORE logcat:", line, flush=True)
 
 
 def main():
@@ -905,6 +951,29 @@ def main():
         time.sleep(2)
         nodes = shot("home_widget_removed")
         check("widgets: Quitar widget takes it off", len(widget_headers(nodes)) == 1)
+
+    # A widget drawn the way Google Calendar is once signed in (images, backgrounds, a list).
+    # On the phone that showed "No se ha podido añadir el widget" in its place.
+    unstop_probe()
+    home()
+    probe = add_widget(["Probe widget"])
+    home()
+    time.sleep(3)
+    nodes = shot("widget_probe")
+    drawn, error = probe_on_home(nodes)
+    check("widgets: a widget with images, backgrounds and a list is drawn (like Calendar signed in)", drawn,
+          f"{probe} error={error and (error.get('text') or error.get('content-desc'))!r}")
+    check("widgets: its image from a resource and its bitmap are there",
+          find(nodes, contains="Probe icon") and find(nodes, contains="Probe bitmap"))
+    check("widgets: no error shown in place of the widget", not error)
+    title = find(nodes, text="Probe OK")
+    if title:
+        long_press(title)
+        nodes, _raw = dump()
+        tap_text(nodes, "Quitar widget")
+        time.sleep(2)
+        nodes, _raw = dump()
+        check("widgets: the probe widget comes off again", not find(nodes, text="Probe OK"))
 
     # ------------------------------------------------------------ wallpapers
     if home_menu("Fondo de pantalla", "Wallpaper"):
@@ -1642,4 +1711,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import os
+    if os.environ.get("PROBE_BEFORE"):
+        probe_before()
+    else:
+        main()
