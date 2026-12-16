@@ -322,4 +322,22 @@
     <string name="home_icons">Iconos en favoritos</string>
     <string name="clock_ring">Anillo del reloj</string>
     <string name="drawer_letters">Letras guía</string>
+    <string name="agenda_untitled">(Sin título)</string>
+    <string name="agenda_hide_event">Ocultar este evento</string>
+    <string name="agenda_hide_day">Ocultar solo este día</string>
+    <string name="agenda_hide_series">Ocultar todas sus repeticiones</string>
+    <string name="agenda_hide_calendar">Ocultar el calendario «%1$s»</string>
+    <string name="agenda_open_event">Abrir en Calendar</string>
+    <string name="agenda_event_hidden">Oculto en inicio. Para volver a verlo: Personalizar › Agenda › Eventos ocultos</string>
+    <string name="agenda_calendar_hidden">Calendario oculto en inicio. Para volver a verlo: Personalizar › Agenda › Calendarios</string>
+    <string name="agenda_hidden_events">Eventos ocultos</string>
+    <string name="agenda_hidden_events_none">Ninguno</string>
+    <string name="agenda_hidden_events_empty">Todavía ninguno. Mantén pulsado un evento de la agenda de inicio para ocultarlo.</string>
+    <string name="agenda_hidden_events_hint">Solo se ocultan en inicio: siguen en Calendar. Toca uno para que vuelva a salir.</string>
+    <string name="agenda_hidden_always">Siempre</string>
+    <string name="agenda_hidden_day_only">Solo el %1$s</string>
+    <string name="agenda_show_again">Mostrar</string>
+    <string name="agenda_show_again_desc">Volver a mostrar %1$s</string>
+    <string name="agenda_show_all">Mostrar todos</string>
+    <string name="agenda_private_events">Eventos privados</string>
 </resources><!-- Spanish -->

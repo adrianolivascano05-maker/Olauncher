@@ -52,6 +52,8 @@ class Prefs(context: Context) {
     private val CLOCK_RING = "CLOCK_RING"
     private val AGENDA_ALL_DAY = "AGENDA_ALL_DAY"
     private val AGENDA_HIDDEN_CALENDARS = "AGENDA_HIDDEN_CALENDARS"
+    private val AGENDA_HIDDEN_EVENTS = "AGENDA_HIDDEN_EVENTS"
+    private val AGENDA_PRIVATE = "AGENDA_PRIVATE"
     private val ACCENT = "ACCENT"
     private val DRAWER_BACKGROUND = "DRAWER_BACKGROUND"
     private val RING_EVENTS_ASKED = "RING_EVENTS_ASKED"
@@ -396,6 +398,24 @@ class Prefs(context: Context) {
     var agendaHiddenCalendars: Set<String>
         get() = prefs.getStringSet(AGENDA_HIDDEN_CALENDARS, emptySet())?.toSet() ?: emptySet()
         set(value) = prefs.edit { putStringSet(AGENDA_HIDDEN_CALENDARS, value.toSet()) }
+
+    /**
+     * Events left off the home agenda, each as "key|title": the key is [app.olauncher.helper.AgendaEvent.seriesKey]
+     * (every repetition) or [app.olauncher.helper.AgendaEvent.dayKey] (one day); the title is only for the list
+     * where they can be shown again.
+     */
+    var agendaHiddenEvents: Set<String>
+        get() = prefs.getStringSet(AGENDA_HIDDEN_EVENTS, emptySet())?.toSet() ?: emptySet()
+        set(value) = prefs.edit { putStringSet(AGENDA_HIDDEN_EVENTS, value.toSet()) }
+
+    /** The keys of [agendaHiddenEvents]. */
+    val agendaHiddenEventKeys: Set<String>
+        get() = agendaHiddenEvents.mapTo(mutableSetOf()) { it.substringBefore('|') }
+
+    /** Events marked private in Calendar on the home agenda. */
+    var agendaPrivate: Boolean
+        get() = prefs.getBoolean(AGENDA_PRIVATE, true)
+        set(value) = prefs.edit { putBoolean(AGENDA_PRIVATE, value) }
 
     /** Background of the app list: [Constants.DrawerBackground]. */
     var drawerBackground: Int

@@ -30,7 +30,7 @@ import java.util.Locale
  *
  * Tapping a day unfolds the card in place with everything on that day, and a way to add an
  * event or open the day in Calendar; tapping it again folds it. A long press on a day starts
- * a new event on it. Folded, every size is fixed, so [heightFor] knows the card's height for
+ * a new event on it; a long press on an event opens its menu ([onEventHold]). Folded, every size is fixed, so [heightFor] knows the card's height for
  * a number of event rows without measuring, and the home screen can give the favourites
  * priority; unfolded, the home screen lends it the favourites' room ([setUnfoldedRoom]).
  */
@@ -41,6 +41,8 @@ class AgendaCardView @JvmOverloads constructor(
 
     var onDay: ((Long) -> Unit)? = null
     var onEvent: ((AgendaEvent) -> Unit)? = null
+    /** A long press on an event: its menu (hide it, hide its calendar). */
+    var onEventHold: ((AgendaEvent) -> Unit)? = null
     var onOpen: (() -> Unit)? = null
     var onNewEvent: ((Long) -> Unit)? = null
     var onUnfoldChanged: ((Boolean) -> Unit)? = null
@@ -311,6 +313,11 @@ class AgendaCardView @JvmOverloads constructor(
             if (event != null) {
                 contentDescription = "$whenText, $title"
                 setOnClickListener { press(it); onEvent?.invoke(event) }
+                setOnLongClickListener {
+                    it.haptic(HapticFeedbackConstants.LONG_PRESS)
+                    onEventHold?.invoke(event)
+                    true
+                }
             } else {
                 setOnClickListener { press(it); onOpen?.invoke() }
             }

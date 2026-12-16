@@ -356,4 +356,22 @@
     <string name="home_icons">Icons beside favourites</string>
     <string name="clock_ring">Clock ring</string>
     <string name="drawer_letters">Letter guides</string>
+    <string name="agenda_untitled">(No title)</string>
+    <string name="agenda_hide_event">Hide this event</string>
+    <string name="agenda_hide_day">Hide it on this day only</string>
+    <string name="agenda_hide_series">Hide it every time it repeats</string>
+    <string name="agenda_hide_calendar">Hide the calendar “%1$s”</string>
+    <string name="agenda_open_event">Open in Calendar</string>
+    <string name="agenda_event_hidden">Hidden from home. To show it again: Personalize › Agenda › Hidden events</string>
+    <string name="agenda_calendar_hidden">Calendar hidden from home. To show it again: Personalize › Agenda › Calendars</string>
+    <string name="agenda_hidden_events">Hidden events</string>
+    <string name="agenda_hidden_events_none">None</string>
+    <string name="agenda_hidden_events_empty">None yet. Hold an event on the home agenda to hide it.</string>
+    <string name="agenda_hidden_events_hint">Only hidden on home: they stay in Calendar. Tap one to show it again.</string>
+    <string name="agenda_hidden_always">Every time</string>
+    <string name="agenda_hidden_day_only">Only on %1$s</string>
+    <string name="agenda_show_again">Show</string>
+    <string name="agenda_show_again_desc">Show %1$s again</string>
+    <string name="agenda_show_all">Show all</string>
+    <string name="agenda_private_events">Private events</string>
 </resources>

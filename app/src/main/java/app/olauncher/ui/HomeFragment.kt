@@ -89,6 +89,7 @@ import app.olauncher.helper.openCameraApp
 import app.olauncher.helper.openDialerApp
 import app.olauncher.helper.setWallpaperFromPhoto
 import app.olauncher.helper.showToast
+import app.olauncher.helper.visibleCalendars
 import app.olauncher.helper.upcomingEvents
 import app.olauncher.helper.julianDay
 import app.olauncher.helper.nameTypeface
@@ -436,13 +437,47 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             val uri = CalendarContract.CONTENT_URI.buildUpon().appendPath("time").also { ContentUris.appendId(it, millis) }.build()
             openInCalendar(Intent(Intent.ACTION_VIEW, uri))
         }
-        binding.homeAgenda.onEvent = { event ->
-            openInCalendar(
-                Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, event.id))
-                    .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, event.begin)
-                    .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, event.end)
-            )
+        binding.homeAgenda.onEvent = { event -> openEvent(event) }
+        binding.homeAgenda.onEventHold = { event -> showEventMenu(event) }
+    }
+
+    private fun openEvent(event: AgendaEvent) = openInCalendar(
+        Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, event.id))
+            .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, event.begin)
+            .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, event.end)
+    )
+
+    /**
+     * Long press on an event of the agenda: hide it from home (this day, or every time it
+     * repeats), or hide its whole calendar. Nothing changes in Calendar itself; hidden events
+     * come back from Personalize › Agenda › Hidden events.
+     */
+    private fun showEventMenu(event: AgendaEvent) {
+        val context = requireContext()
+        val title = event.title.ifBlank { getString(R.string.agenda_untitled) }
+        val hide = { key: String ->
+            prefs.agendaHiddenEvents = prefs.agendaHiddenEvents.filterNot { it.substringBefore('|') == key }.toSet() +
+                    "$key|$title"
+            context.showToast(getString(R.string.agenda_event_hidden), Toast.LENGTH_LONG)
+            loadEvents()
         }
+        val actions = mutableListOf<MenuAction>()
+        if (event.recurring) {
+            actions.add(MenuAction(getString(R.string.agenda_hide_day)) { hide(event.dayKey) })
+            actions.add(MenuAction(getString(R.string.agenda_hide_series)) { hide(event.seriesKey) })
+        } else {
+            actions.add(MenuAction(getString(R.string.agenda_hide_event)) { hide(event.seriesKey) })
+        }
+        val calendar = context.visibleCalendars().firstOrNull { it.id == event.calendarId }
+        if (calendar != null) {
+            actions.add(MenuAction(getString(R.string.agenda_hide_calendar, calendar.name.ifBlank { calendar.account })) {
+                prefs.agendaHiddenCalendars = prefs.agendaHiddenCalendars + calendar.id.toString()
+                context.showToast(getString(R.string.agenda_calendar_hidden), Toast.LENGTH_LONG)
+                loadEvents()
+            })
+        }
+        actions.add(MenuAction(getString(R.string.agenda_open_event)) { openEvent(event) })
+        HomeAppMenu.showActions(context, title, actions)
     }
 
     /** A day unfolds in place: the favourites stay, at a smaller size if the day needs the room. */
@@ -1041,7 +1076,11 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         eventsLoadedAt = System.currentTimeMillis()
         val main = Handler(Looper.getMainLooper())
         Thread {
-            val loaded = context.upcomingEvents(AGENDA_DAYS, prefs.agendaHiddenCalendars, prefs.agendaAllDay)
+            forgetPastHiddenDays()
+            val loaded = context.upcomingEvents(
+                AGENDA_DAYS, prefs.agendaHiddenCalendars, prefs.agendaAllDay,
+                prefs.agendaHiddenEventKeys, prefs.agendaPrivate,
+            )
             main.post {
                 if (_binding == null) return@post
                 events = loaded
@@ -1049,6 +1088,17 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 showNextEvent()
             }
         }.start()
+    }
+
+    /** A day hidden on its own ("o:<id>:<begin>") is forgotten once it is past. */
+    private fun forgetPastHiddenDays() {
+        val hidden = prefs.agendaHiddenEvents
+        val limit = System.currentTimeMillis() - 2 * 24 * HOUR_MS
+        val kept = hidden.filterNot { entry ->
+            val key = entry.substringBefore('|')
+            key.startsWith("o:") && (key.substringAfterLast(':').toLongOrNull() ?: 0L) < limit
+        }.toSet()
+        if (kept.size != hidden.size) prefs.agendaHiddenEvents = kept
     }
 
     /** "10:30 · Team meeting" for the next event, or "Now · …" while one is on. */

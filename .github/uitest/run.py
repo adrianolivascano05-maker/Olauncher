@@ -1220,6 +1220,45 @@ def main():
         nodes, _raw = dump()
         check("calendars: ticked again, its events come back", find(nodes, contains="Reunion de equipo"))
 
+    # ------------------------------------------------------------ hiding one event from home
+    if made:
+        home()
+        time.sleep(1.5)
+        nodes, _raw = dump()
+        row = find(nodes, contains="Dentista")
+        check("hide event: the event is on the agenda to begin with", row is not None)
+        if row:
+            long_press(row)
+            nodes = shot("agenda_event_menu")
+            check("hide event: a long press on an event offers to hide it, or its calendar",
+                  find(nodes, text="Ocultar este evento") and find(nodes, contains="Ocultar el calendario «Prueba»"),
+                  str([n.get("text") for n in nodes if n.get("text")][:12]))
+            check("hide event: the long press does not also open the event", focus() == PKG, focus())
+            tap_text(nodes, "Ocultar este evento")
+            time.sleep(2.5)
+            home()
+            time.sleep(2)
+            nodes = shot("agenda_event_hidden")
+            check("hide event: it leaves the agenda, the others stay",
+                  not find(nodes, contains="Dentista") and find(nodes, contains="Reunion de equipo"),
+                  str([n.get("text") for n in nodes if "homeAgenda" in n["anc"] and n.get("text")][:12]))
+            if personalize_open("Eventos ocultos"):
+                nodes = shot("agenda_hidden_events")
+                entry = find(nodes, contains="Volver a mostrar Dentista")
+                check("hide event: Eventos ocultos lists it, hidden always", entry is not None and find(nodes, text="Siempre"),
+                      str([n.get("text") for n in nodes if n.get("text")][:12]))
+                if entry:
+                    tap(entry)
+                nodes, _raw = dump()
+                check("hide event: a tap shows it again (the list empties)", not find(nodes, contains="Volver a mostrar Dentista"))
+                back()
+                time.sleep(0.8)
+                back()
+            home()
+            time.sleep(2.5)
+            nodes, _raw = dump()
+            check("hide event: back on the agenda", find(nodes, contains="Dentista"))
+
     # ------------------------------------------------------------ home options
     nodes = shot("home_before_icons")
     favs = favourites(nodes)

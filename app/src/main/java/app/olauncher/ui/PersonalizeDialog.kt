@@ -178,6 +178,18 @@ object PersonalizeDialog {
             prefs.agendaAllDay = !prefs.agendaAllDay
             onChanged()
         })
+        list.addView(row(context, R.string.agenda_private_events, { onOff(context, prefs.agendaPrivate) }) {
+            prefs.agendaPrivate = !prefs.agendaPrivate
+            onChanged()
+        })
+        lateinit var hiddenRow: LinearLayout
+        hiddenRow = row(context, R.string.agenda_hidden_events, { hiddenEventsLabel(context, prefs) }) {
+            HiddenEventsChooser.show(context) {
+                onChanged()
+                refreshValue(hiddenRow, hiddenEventsLabel(context, prefs))
+            }
+        }
+        list.addView(hiddenRow)
 
         list.addView(section(context, R.string.drawer_section))
         list.addView(row(context, R.string.drawer_size, {
@@ -362,6 +374,12 @@ object PersonalizeDialog {
         Constants.Gesture.CALENDAR -> R.string.gesture_calendar
         Constants.Gesture.APP -> R.string.gesture_app
         else -> R.string.gesture_none
+    }
+
+    /** "Ninguno" or how many events are hidden from the agenda. */
+    private fun hiddenEventsLabel(context: Context, prefs: Prefs): String {
+        val count = prefs.agendaHiddenEvents.size
+        return if (count == 0) context.getString(R.string.agenda_hidden_events_none) else count.toString()
     }
 
     /** "Todos", "2 de 3", or "Ninguno" for the calendars the agenda shows. */

@@ -47,7 +47,17 @@ data class AgendaEvent(
     val endDay: Int,
     /** The event's colour as the Calendar app shows it (its own or its calendar's); 0 if none. */
     val color: Int = 0,
-)
+    val calendarId: Long = 0,
+    /** The event every repetition belongs to (the event itself when it does not repeat). */
+    val seriesId: Long = id,
+    val recurring: Boolean = false,
+) {
+    /** Key that hides every repetition of this event (or the event, if it does not repeat). */
+    val seriesKey: String get() = "e:$seriesId"
+
+    /** Key that hides this one day of it. */
+    val dayKey: String get() = "o:$id:$begin"
+}
 
 /** A calendar the phone shows (Calendar app's visible ones), for choosing what the agenda lists. */
 data class CalendarInfo(val id: Long, val name: String, val account: String, val color: Int)
@@ -99,13 +109,17 @@ fun dayStartMillis(day: Int): Long = Calendar.getInstance().apply {
 }.timeInMillis
 
 /**
- * Events from today through the next [days] − 1 days, earliest first, declined ones left
- * out. Empty without calendar access.
+ * Events from today through the next [days] − 1 days, earliest first. Left out: declined and
+ * cancelled ones, the calendars in [hiddenCalendars], the events hidden from home
+ * ([hiddenEvents], keys from [AgendaEvent.seriesKey] and [AgendaEvent.dayKey]) and, unless
+ * [showPrivate], events marked private. Empty without calendar access.
  */
 fun Context.upcomingEvents(
     days: Int = 7,
     hiddenCalendars: Set<String> = emptySet(),
     allDay: Boolean = true,
+    hiddenEvents: Set<String> = emptySet(),
+    showPrivate: Boolean = true,
 ): List<AgendaEvent> {
     if (!hasCalendarPermission()) return emptyList()
     val today = julianDay(System.currentTimeMillis())
@@ -128,6 +142,11 @@ fun Context.upcomingEvents(
         CalendarContract.Instances.END_DAY,
         CalendarContract.Instances.DISPLAY_COLOR,
         CalendarContract.Instances.CALENDAR_ID,
+        CalendarContract.Instances.STATUS,
+        CalendarContract.Instances.ORIGINAL_ID,
+        CalendarContract.Instances.RRULE,
+        CalendarContract.Instances.RDATE,
+        CalendarContract.Instances.ACCESS_LEVEL,
     )
     val events = mutableListOf<AgendaEvent>()
     try {
@@ -139,6 +158,13 @@ fun Context.upcomingEvents(
             while (c.moveToNext()) {
                 if (c.getInt(5) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED) continue
                 if (c.getLong(9).toString() in hiddenCalendars) continue
+                if (!c.isNull(10) && c.getInt(10) == CalendarContract.Events.STATUS_CANCELED) continue
+                if (!showPrivate && !c.isNull(14) && c.getInt(14) == CalendarContract.Events.ACCESS_PRIVATE) continue
+                val id = c.getLong(0)
+                val original = if (c.isNull(11)) 0L else c.getLong(11)
+                val seriesId = if (original > 0) original else id
+                if ("e:$seriesId" in hiddenEvents || "o:$id:${c.getLong(2)}" in hiddenEvents) continue
+                val recurring = original > 0 || !c.getString(12).isNullOrEmpty() || !c.getString(13).isNullOrEmpty()
                 val isAllDay = c.getInt(4) == 1
                 if (isAllDay && !allDay) continue
                 val begin = c.getLong(2)
@@ -151,7 +177,12 @@ fun Context.upcomingEvents(
                 }
                 if (endDay < today || startDay > lastDay) continue
                 val color = if (c.isNull(8)) 0 else c.getInt(8) or 0xFF000000.toInt()
-                events.add(AgendaEvent(c.getLong(0), c.getString(1).orEmpty(), begin, end, isAllDay, startDay, endDay, color))
+                events.add(
+                    AgendaEvent(
+                        id, c.getString(1).orEmpty(), begin, end, isAllDay, startDay, endDay, color,
+                        calendarId = c.getLong(9), seriesId = seriesId, recurring = recurring,
+                    )
+                )
             }
         }
     } catch (e: Exception) {
