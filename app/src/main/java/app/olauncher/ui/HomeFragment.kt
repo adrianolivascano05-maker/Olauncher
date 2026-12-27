@@ -60,6 +60,7 @@ import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
 import app.olauncher.MainViewModel
 import app.olauncher.R
+import app.olauncher.data.AppControl
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.data.Favorite
@@ -144,6 +145,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             else showNextEvent()
             binding.homeAgenda.refresh()
             binding.homeInfo.text = homeInfoText()
+            showFocusStatus()
             if (System.currentTimeMillis() - eventsLoadedAt > EVENTS_REFRESH_MS) loadEvents()
         }
     }
@@ -591,6 +593,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.tvScreenTime.setTextColor(colors)
         val accent = if (night) NIGHT_COLOR else Constants.Accent.color(prefs.accent)
         binding.homeNext.setTextColor(accent)
+        binding.homeFocus.setTextColor(accent)
         binding.homeAgenda.setColors(accent, colors.defaultColor)
         binding.dayRing.setColor(accent, colors.defaultColor)
         binding.setDefaultLauncher.setTextColor(Constants.Accent.color(prefs.accent))
@@ -613,6 +616,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             R.id.lock -> {}
             R.id.clock -> openClockApp()
             R.id.date, R.id.homeNext -> openCalendarApp()
+            R.id.homeFocus -> openControl()
             R.id.homeCamera -> cornerTapped(view)
 
             R.id.setDefaultLauncher -> viewModel.resetLauncherLiveData.call()
@@ -732,6 +736,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.clock.setOnClickListener(this)
         binding.date.setOnClickListener(this)
         binding.homeNext.setOnClickListener(this)
+        binding.homeFocus.setOnClickListener(this)
         binding.clock.setOnLongClickListener(this)
         binding.date.setOnLongClickListener(this)
         binding.setDefaultLauncher.setOnClickListener(this)
@@ -889,6 +894,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.homePhrase.text = phrase
         binding.homePhrase.isVisible = phrase.isNotEmpty()
         binding.homeInfo.text = homeInfoText()
+        showFocusStatus()
         showNextEvent()
         applyCornerAction()
     }
@@ -1416,6 +1422,29 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
     }
 
+    /** The focus session or schedule on now, under the date: what is left of it. */
+    private fun showFocusStatus() {
+        val b = _binding ?: return
+        val context = context ?: return
+        val control = AppControl(context)
+        val focus = control.focusUntil
+        val text = if (focus > 0) {
+            val minutes = ((focus - System.currentTimeMillis() + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
+            getString(R.string.focus_home_status, ControlUi.minutesLabel(context, minutes))
+        } else control.activeSchedule()?.takeIf { s -> control.rules().any { it.value.distracting } }?.let { s ->
+            getString(
+                R.string.schedule_home_status, s.name.ifBlank { getString(R.string.schedule_default_name) },
+                ControlUi.clock(context, s.endsAfter(System.currentTimeMillis())),
+            )
+        }
+        b.homeFocus.text = text
+        b.homeFocus.isVisible = text != null
+    }
+
+    private fun openControl() {
+        ControlDialog.show(requireContext()) { showFocusStatus() }
+    }
+
     /** Long press on empty space: widgets, wallpaper, personalisation and settings. */
     private fun showHomeMenu() {
         val context = context ?: return
@@ -1424,6 +1453,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             context, getString(R.string.home_menu_title), listOf(
                 MenuAction(getString(R.string.add_widget)) { WidgetFlow.showPicker(requireActivity()) },
                 MenuAction(getString(R.string.wallpaper)) { chooseWallpaper() },
+                if (AppControl(context).focusUntil > 0) MenuAction(getString(R.string.home_menu_control)) { openControl() }
+                else MenuAction(getString(R.string.home_menu_focus)) { ControlDialog.startFocus(requireContext()) { showFocusStatus() } },
                 MenuAction(getString(R.string.personalize_home)) { openPersonalize() },
                 MenuAction(getString(R.string.home_menu_settings)) { openSettings() },
             )

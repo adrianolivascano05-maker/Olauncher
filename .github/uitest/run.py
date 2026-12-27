@@ -1709,6 +1709,253 @@ def main():
     shot("after_swipe_right")
     home()
 
+    # ------------------------------------------------------------ app control: pause, limit, lock, focus, schedules
+    control_app = None
+    for label in ("YouTube", "Fotos", "Gmail", "Maps"):
+        if drawer_to(label):
+            control_app = label
+            break
+    check("control: an app to restrict is in the list", control_app, str(control_app))
+    if control_app:
+        n = drawer_to(control_app)
+        long_press(n)
+        nodes = shot("control_app_menu")
+        check("control: the app menu offers Restricciones…", find(nodes, text="Restricciones…"))
+        tap_text(nodes, "Restricciones…")
+        time.sleep(1.5)
+        nodes = shot("control_app_sheet")
+        check("control: the sheet is about that app", find(nodes, text=f"Restricciones de {control_app}"))
+        check("control: pause, limit, lock, schedules and focus rows",
+              all(find(nodes, text=t) for t in ("Pausa antes de abrir", "Límite diario", "Pedir huella o PIN",
+                                                 "Bloquear en horarios", "Permitida en concentración")))
+        # Tightening a rule needs no wait
+        tap_text(nodes, "Pausa antes de abrir")
+        time.sleep(1)
+        nodes = shot("control_pause_choices")
+        check("control: the pause offers 10, 30 and 60 s", all(find(nodes, text=t) for t in ("Sin pausa", "10 s", "30 s", "60 s")))
+        tap_text(nodes, "10 s")
+        time.sleep(1)
+        nodes, _raw = dump()
+        check("control: a 10 s pause is set at once", find(nodes, text="10 s") and not find(nodes, text="Espera un momento"))
+        tap_text(nodes, "Cerrar")
+        home()
+
+        # Opening it: the breathing screen, and the app stays closed until the countdown ends
+        n = drawer_to(control_app)
+        tap(n)
+        time.sleep(1.5)
+        nodes = shot("gate_pause")
+        open_btn = find(nodes, text="Abrir")
+        check("gate: the pause screen comes up instead of the app",
+              find(nodes, text="Respira. ¿De verdad quieres abrirla?") and focus() == PKG, focus())
+        check("gate: Abrir waits for the countdown", open_btn and open_btn.get("enabled") == "false", str(open_btn))
+        check("gate: Mejor no is there", find(nodes, text="Mejor no"))
+        check("gate: today's opens are shown", find(nodes, contains="Hoy:"))
+        check("gate: the countdown is spoken", find(nodes, contains="segundos"))
+        tap_text(nodes, "Mejor no")
+        time.sleep(1.5)
+        nodes = shot("gate_better_not")
+        check("gate: Mejor no goes back home, the app stays closed",
+              find(nodes, rid="clock") and not find(nodes, text="Mejor no") and focus() == PKG, focus())
+
+        n = drawer_to(control_app)
+        tap(n)
+        time.sleep(12)
+        nodes = shot("gate_ready")
+        open_btn = find(nodes, text="Abrir")
+        check("gate: after the countdown Abrir can be pressed", open_btn and open_btn.get("enabled") == "true", str(open_btn))
+        if open_btn:
+            tap(open_btn)
+            time.sleep(3)
+        check("gate: Abrir opens the app", focus() != PKG, focus())
+        home()
+
+        # Loosening it waits a minute first
+        n = drawer_to(control_app)
+        long_press(n)
+        nodes, _raw = dump()
+        tap_text(nodes, "Restricciones…")
+        time.sleep(1.5)
+        nodes, _raw = dump()
+        tap_text(nodes, "Pausa antes de abrir")
+        time.sleep(1)
+        nodes, _raw = dump()
+        tap_text(nodes, "Sin pausa")
+        time.sleep(1.5)
+        nodes = shot("protect_wait")
+        ok_btn = find(nodes, text="Confirmar")
+        check("protect: removing the pause asks to wait", find(nodes, text="Espera un momento"))
+        check("protect: Confirmar waits for the countdown", ok_btn and ok_btn.get("enabled") == "false", str(ok_btn))
+        tap_text(nodes, "Cancelar")
+        time.sleep(1)
+        nodes, _raw = dump()
+        check("protect: cancelling keeps the pause", find(nodes, text="10 s"))
+        tap_text(nodes, "Pausa antes de abrir")
+        time.sleep(1)
+        nodes, _raw = dump()
+        tap_text(nodes, "Sin pausa")
+        time.sleep(62)
+        nodes = shot("protect_ready")
+        ok_btn = find(nodes, text="Confirmar")
+        check("protect: after a minute Confirmar can be pressed", ok_btn and ok_btn.get("enabled") == "true", str(ok_btn))
+        if ok_btn:
+            tap(ok_btn)
+            time.sleep(1.5)
+        nodes, _raw = dump()
+        check("protect: then the pause is gone", find(nodes, text="Sin pausa") and not find(nodes, text="10 s"))
+
+        # The phone's own lock: a PIN on the emulator, asked by Android before the app opens
+        sh("locksettings set-pin 1234")
+        time.sleep(1)
+        nodes, _raw = dump()
+        tap_text(nodes, "Pedir huella o PIN")
+        time.sleep(1)
+        nodes, _raw = dump()
+        lock_row = find(nodes, contains="Pedir huella o PIN")
+        check("lock: turned on for the app", lock_row and "Sí" in lock_row.get("content-desc", ""), str(lock_row and lock_row.get("content-desc")))
+        tap_text(nodes, "Cerrar")
+        home()
+        n = drawer_to(control_app)
+        tap(n)
+        time.sleep(3)
+        nodes = shot("lock_prompt")
+        check("lock: Android asks for the PIN before it opens",
+              focus() != control_app and (find(nodes, contains=f"Abrir {control_app}") or find(nodes, contains="PIN")),
+              str([x.get("text") for x in nodes if x.get("text")][:12]))
+        sh("input text 1234")
+        sh("input keyevent 66")
+        time.sleep(3)
+        check("lock: the right PIN opens the app", focus() not in (PKG, "com.android.systemui"), focus())
+        home()
+        sh("locksettings clear --old 1234")
+        time.sleep(1)
+
+        # Daily limit: with usage access, the list shows what is left of today's minutes
+        sh(f"appops set {PKG} GET_USAGE_STATS allow")
+        time.sleep(1)
+        n = drawer_to(control_app)
+        long_press(n)
+        nodes, _raw = dump()
+        tap_text(nodes, "Restricciones…")
+        time.sleep(2)
+        nodes, _raw = dump()
+        tap_text(nodes, "Límite diario")
+        time.sleep(1)
+        nodes = shot("limit_choices")
+        check("limit: 15 min to 2 h a day", all(find(nodes, text=t) for t in ("Sin límite", "15 min", "30 min", "1 h", "2 h")))
+        tap_text(nodes, "30 min")
+        time.sleep(2.5)
+        nodes = shot("limit_set")
+        check("limit: set, with today's time and what is left", find(nodes, contains="quedan"))
+        tap_text(nodes, "Bloquear en horarios")
+        time.sleep(1)
+        tap_text(dump()[0], "Cerrar")
+        home()
+        open_drawer()
+        found = None
+        for _ in range(12):
+            nodes, _raw = dump()
+            found = next((x for x in nodes if x.get("resource-id", "").endswith("/appTitle")
+                          and x.get("text", "").startswith(control_app) and "quedan" in x.get("text", "")), None)
+            if found:
+                break
+            swipe(W // 2, int(H * 0.68), W // 2, int(H * 0.38), 500)
+        shot("limit_in_list")
+        check("limit: the app list shows the minutes left", found, str(found and found.get("text")))
+        if found:
+            tap(found)
+            time.sleep(3)
+            check("limit: under the limit it opens without a gate", focus() != PKG, focus())
+        home()
+
+        # Focus: from the home menu; only the allowed apps open, the rest ask to wait
+        if check("focus: the home menu starts focus", home_menu("Empezar concentración")):
+            time.sleep(1)
+            nodes = shot("focus_how_long")
+            check("focus: 25, 50 or 90 minutes", all(find(nodes, text=t) for t in ("25 min", "50 min", "1 h 30 min")))
+            tap_text(nodes, "25 min")
+            time.sleep(2)
+            home()
+            nodes = shot("focus_home")
+            status = find(nodes, rid="homeFocus")
+            check("focus: home shows what is left", status and "Concentración" in status.get("text", ""), str(status and status.get("text")))
+            open_drawer()
+            nodes, _raw = dump()
+            n = next((x for x in nodes if x.get("resource-id", "").endswith("/appTitle")
+                      and x.get("text", "").startswith(control_app)), None) or drawer_to(control_app)
+            if n is None:
+                for _ in range(12):
+                    swipe(W // 2, int(H * 0.68), W // 2, int(H * 0.38), 500)
+                    nodes, _raw = dump()
+                    n = next((x for x in nodes if x.get("resource-id", "").endswith("/appTitle")
+                              and x.get("text", "").startswith(control_app)), None)
+                    if n:
+                        break
+            if n:
+                tap(n)
+                time.sleep(2)
+            nodes = shot("focus_blocked")
+            anyway = find(nodes, text="Abrir igualmente")
+            check("focus: a distracting app is held back", find(nodes, contains="modo concentración") and focus() == PKG, focus())
+            check("focus: Abrir igualmente waits", anyway and anyway.get("enabled") == "false", str(anyway))
+            tap_text(nodes, "Volver")
+            time.sleep(1)
+            n = drawer_to("Reloj") or drawer_to("Clock")
+            if n:
+                tap(n)
+                time.sleep(3)
+                check("focus: an allowed app (the clock) opens", focus() != PKG, focus())
+            home()
+            nodes, _raw = dump()
+            status = find(nodes, rid="homeFocus")
+            if status:
+                tap(status)
+                time.sleep(1.5)
+            nodes = shot("control_sheet")
+            check("control: the sheet lists focus, schedules, the app and protection",
+                  all(find(nodes, text=t) for t in ("Modo concentración", "Apps permitidas", "Añadir horario")))
+            tap_text(nodes, "Modo concentración")
+            time.sleep(1.5)
+            nodes, _raw = dump()
+            check("focus: ending it early asks to wait", find(nodes, text="Espera un momento"))
+            time.sleep(62)
+            nodes, _raw = dump()
+            tap_text(nodes, "Confirmar")
+            time.sleep(1.5)
+            # A schedule: name, days, from and to
+            nodes, _raw = dump()
+            for _ in range(4):
+                if find(nodes, text="Añadir horario"):
+                    break
+                swipe(W // 2, int(H * 0.62), W // 2, int(H * 0.40), 400)
+                nodes, _raw = dump()
+            tap_text(nodes, "Añadir horario")
+            time.sleep(1.5)
+            nodes = shot("schedule_editor")
+            check("schedule: the editor has days, from, to and strict",
+                  all(find(nodes, text=t) for t in ("Desde", "Hasta", "Estricto")) and find(nodes, contains="lunes"))
+            field = find(nodes, cls="EditText")
+            if field:
+                tap(field)
+                sh("input text Trabajo")
+                time.sleep(0.5)
+                if keyboard_shown():
+                    back()
+            nodes, _raw = dump()
+            tap_text(nodes, "Guardar")
+            time.sleep(1.5)
+            nodes = shot("schedule_saved")
+            check("schedule: saved and listed with its days and hours",
+                  find(nodes, text="Trabajo") and find(nodes, contains="De lunes a viernes"))
+            check("schedule: it blocks the marked app", find(nodes, contains="Bloquea 1 app"))
+            back()
+        home()
+        nodes = shot("focus_ended")
+        status = find(nodes, rid="homeFocus")
+        # The new schedule (weekdays 9:00-14:00) may be on right now: then home shows it instead
+        check("focus: ended, home no longer shows it", not status or "Concentración" not in status.get("text", ""),
+              str(status and status.get("text")))
+
     for name in ("Órbita", "Duna", "Medianoche"):
         if not home_menu("Fondo de pantalla", "Wallpaper"):
             break

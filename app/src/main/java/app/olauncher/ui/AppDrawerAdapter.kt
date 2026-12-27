@@ -51,18 +51,20 @@ class AppDrawerAdapter(
         private const val ICON_DP = 30
         private const val ICON_GAP_DP = 16
         const val VIEW_TYPE_PRIVATE_HEADER = 1
+        private const val BLOCKED_ALPHA = 0.45f
+        private const val LEFT_SIZE = 0.72f
 
         /** The name dims and leans in under the finger, so every touch is answered at once. */
         private val PRESS_FEEDBACK = View.OnTouchListener { view, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> view.animate()
-                    .alpha(0.55f)
+                    .alpha(view.alpha * 0.55f)
                     .translationX(view.resources.displayMetrics.density * 6f)
                     .setDuration(90)
                     .start()
 
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> view.animate()
-                    .alpha(1f)
+                    .alpha(if (view.getTag(R.id.appTitle) == true) BLOCKED_ALPHA else 1f)
                     .translationX(0f)
                     .setDuration(220)
                     .start()
@@ -97,6 +99,21 @@ class AppDrawerAdapter(
     private val myUserHandle = android.os.Process.myUserHandle()
 
     var appsList: MutableList<AppModel> = mutableListOf()
+
+    /** Minutes left today for apps with a daily limit, shown after their names. */
+    private var minutesLeft: Map<String, Int> = emptyMap()
+
+    /** Apps a focus session or schedule keeps closed now, drawn faded. */
+    private var blockedNow: (String) -> Boolean = { false }
+    private var hasControl = false
+
+    fun setControl(left: Map<String, Int>, blocked: ((String) -> Boolean)?) {
+        if (!hasControl && left.isEmpty() && blocked == null) return
+        hasControl = left.isNotEmpty() || blocked != null
+        minutesLeft = left
+        blockedNow = blocked ?: { false }
+        notifyItemRangeChanged(0, itemCount)
+    }
     var appFilteredList: MutableList<AppModel> = mutableListOf()
 
     override fun getItemViewType(position: Int): Int {
@@ -155,6 +172,8 @@ class AppDrawerAdapter(
                     appFavoriteListener,
                     appLongClickListener,
                     showIcons,
+                    minutesLeft[appModel.appPackage],
+                    appModel.appPackage.isNotEmpty() && blockedNow(appModel.appPackage),
                 )
             }
         } catch (e: Exception) {
@@ -297,19 +316,32 @@ class AppDrawerAdapter(
             appFavoriteListener: (AppModel) -> Unit,
             appLongClickListener: (AppModel) -> Boolean,
             showIcons: Boolean,
+            minutesLeft: Int? = null,
+            blocked: Boolean = false,
         ) = with(binding) {
             appHideLayout.visibility = View.GONE
             renameLayout.visibility = View.GONE
             appTitle.visibility = View.VISIBLE
             appTitle.animate().cancel()
-            appTitle.alpha = 1f
+            appTitle.animate().cancel()
+            appTitle.alpha = if (blocked) BLOCKED_ALPHA else 1f
+            appTitle.setTag(R.id.appTitle, blocked)
             appTitle.translationX = 0f
             appTitle.setOnTouchListener(if (appModel.appPackage.isEmpty()) null else PRESS_FEEDBACK)
 
             // Show indicators in title based on app type and state
-            appTitle.text = buildString {
+            appTitle.text = android.text.SpannableStringBuilder().apply {
                 append(appModel.appLabel)
                 if (appModel.isNew) append(" ✦")
+                if (minutesLeft != null) {
+                    val start = length
+                    val context = root.context
+                    append("  ")
+                    append(context.getString(R.string.control_left_short, ControlUi.minutesLabel(context, minutesLeft)))
+                    setSpan(android.text.style.RelativeSizeSpan(LEFT_SIZE), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    setSpan(android.text.style.ForegroundColorSpan(appTitle.currentTextColor and 0x00FFFFFF or 0x99000000.toInt()),
+                        start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
             }
             appTitle.gravity = appLabelGravity
             showIcon(appModel, showIcons && appModel.appPackage.isNotEmpty(), appLabelGravity)

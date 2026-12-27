@@ -112,6 +112,22 @@
                     tools:text="10:30 Reunión de equipo"
                     tools:visibility="visible" />
 
+                <!-- Focus session or schedule on: what is left; tap for app control -->
+                <TextView
+                    android:id="@+id/homeFocus"
+                    style="@style/TextSmallBold"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="32dp"
+                    android:gravity="center_vertical"
+                    android:shadowColor="#66000000"
+                    android:shadowRadius="8"
+                    android:textColor="#8AB4F8"
+                    android:textSize="13sp"
+                    android:visibility="gone"
+                    tools:text="Concentración · quedan 24 min"
+                    tools:visibility="visible" />
+
                 <TextView
                     android:id="@+id/homeInfo"
                     style="@style/TextSmall"

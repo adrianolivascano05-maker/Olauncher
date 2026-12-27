@@ -16,6 +16,8 @@ import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.helper.LaunchHistory
 import app.olauncher.helper.SingleLiveEvent
+import app.olauncher.helper.AppGuard
+import app.olauncher.data.AppControl
 import app.olauncher.helper.formattedTimeSpent
 import app.olauncher.helper.getAppsList
 import app.olauncher.helper.getPrivateSpaceApps
@@ -57,6 +59,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     var isPrivateSpaceToggling = false
 
     val showDialog = SingleLiveEvent<String>()
+    /** An app with rules (pause, limit, lock, schedules) was tapped: MainActivity shows its gate. */
+    val appGate = SingleLiveEvent<AppModel>()
     val checkForMessages = SingleLiveEvent<Unit?>()
     val resetLauncherLiveData = SingleLiveEvent<Unit?>()
     // Home button for recents feature disabled
@@ -64,6 +68,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectedApp(appModel: AppModel, flag: Int) {
         if (appModel is AppModel.PrivateSpaceHeader) return
+        if ((flag == Constants.FLAG_LAUNCH_APP || flag == Constants.FLAG_HIDDEN_APPS) &&
+            AppGuard.needsGate(appContext, appModel.appPackage)
+        ) {
+            appGate.value = appModel
+            return
+        }
         when (flag) {
             Constants.FLAG_LAUNCH_APP -> {
                 when (appModel) {
@@ -95,6 +105,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             Constants.FLAG_SET_CLOCK_APP -> saveClockApp(appModel)
             Constants.FLAG_SET_CALENDAR_APP -> saveCalendarApp(appModel)
             Constants.FLAG_SET_SCREEN_TIME_APP -> saveScreenTimeApp(appModel)
+        }
+    }
+
+    /** Opens [appModel] once its gate (pause, limit, lock…) has been passed. */
+    fun launchPastGate(appModel: AppModel) {
+        when (appModel) {
+            is AppModel.PinnedShortcut -> launchShortcut(appModel)
+            is AppModel.App -> launchApp(appModel.appPackage, appModel.activityClassName, appModel.user)
+            else -> {}
         }
     }
 
@@ -379,6 +398,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         LaunchHistory.record(appContext, packageName, component.className, userHandle.toString())
+        AppControl(appContext).countOpen(packageName)
         try {
             launcher.startMainActivity(component, userHandle, null, null)
         } catch (e: SecurityException) {

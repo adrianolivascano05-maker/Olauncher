@@ -34,6 +34,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import app.olauncher.MainViewModel
 import app.olauncher.R
+import app.olauncher.data.AppControl
+import app.olauncher.helper.AppGuard
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.data.Favorites
@@ -310,6 +312,7 @@ class AppDrawerFragment : BaseFragment() {
             actions = actions,
             leading = leading,
             appInfo = false,
+            onControlChanged = { if (_binding != null) loadControl() },
         )
         return true
     }
@@ -902,7 +905,30 @@ class AppDrawerFragment : BaseFragment() {
         super.onStart()
         setWallpaperBlur(prefs.drawerBackground == Constants.DrawerBackground.GLASS)
         cachedIsCjkKeyboard = null
+        loadControl()
         binding.search.showKeyboard(prefs.autoShowKeyboard)
+    }
+
+    /** Minutes left for apps with a daily limit, and which apps focus or a schedule keeps closed. */
+    private fun loadControl() {
+        val appContext = requireContext().applicationContext
+        val control = AppControl(appContext)
+        val focus = control.focusUntil > 0
+        val rules = control.rules()
+        if (!focus && rules.isEmpty()) {
+            adapter.setControl(emptyMap(), null)
+            return
+        }
+        Thread {
+            val left = AppGuard.minutesLeft(appContext)
+            val schedule = control.activeSchedule() != null
+            val allowed = if (focus) AppGuard.focusAllowed(appContext, control) else emptySet()
+            val blocked: ((String) -> Boolean)? = if (focus || schedule) { pkg ->
+                pkg != appContext.packageName &&
+                        ((focus && pkg !in allowed) || (schedule && rules[pkg]?.distracting == true))
+            } else null
+            view?.post { if (_binding != null) adapter.setControl(left, blocked) }
+        }.start()
     }
 
     override fun onStop() {

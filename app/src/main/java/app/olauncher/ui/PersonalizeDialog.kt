@@ -233,6 +233,16 @@ object PersonalizeDialog {
         list.addView(gestureRow(context, R.string.gesture_right, { prefs.gestureRight }, { prefs.gestureRight = it }, sideways = true, onChanged = onChanged))
         list.addView(gestureRow(context, R.string.gesture_double_tap, { prefs.gestureDoubleTap }, { prefs.gestureDoubleTap = it }, sideways = false, onChanged = onChanged))
 
+        list.addView(section(context, R.string.control_title))
+        lateinit var controlRow: LinearLayout
+        controlRow = row(context, R.string.control_row, { controlLabel(context) }) {
+            ControlDialog.show(context) {
+                onChanged()
+                refreshValue(controlRow, controlLabel(context))
+            }
+        }
+        list.addView(controlRow)
+
         list.addView(section(context, R.string.general_section))
         list.addView(row(context, R.string.haptics, { onOff(context, prefs.haptics) }) {
             prefs.haptics = !prefs.haptics
@@ -392,6 +402,16 @@ object PersonalizeDialog {
             shown == 0 -> context.getString(R.string.agenda_calendars_none)
             else -> context.getString(R.string.agenda_calendars_some, shown, all.size)
         }
+    }
+
+    /** "Off", or how many apps have rules (and focus when it is on). */
+    private fun controlLabel(context: Context): String {
+        val control = app.olauncher.data.AppControl(context)
+        val until = control.focusUntil
+        if (until > 0) return context.getString(R.string.focus_until, ControlUi.clock(context, until))
+        val count = control.rules().size
+        return if (count == 0 && control.schedules().isEmpty()) context.getString(R.string.off)
+        else context.resources.getQuantityString(R.plurals.control_apps_count, count, count)
     }
 
     /** Sets the value text of a row made by [row]. */

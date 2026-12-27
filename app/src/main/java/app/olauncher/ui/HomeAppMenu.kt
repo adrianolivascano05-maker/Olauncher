@@ -1,5 +1,7 @@
 package app.olauncher.ui
 
+import android.app.Activity
+import app.olauncher.helper.AppGuard
 import app.olauncher.helper.haptic
 import android.content.Context
 import android.content.Intent
@@ -43,6 +45,7 @@ object HomeAppMenu {
         actions: List<MenuAction>,
         leading: List<MenuAction> = emptyList(),
         appInfo: Boolean = true,
+        onControlChanged: () -> Unit = {},
     ) {
         val dialog = OlDialog(context)
         val list = LinearLayout(context).apply {
@@ -68,7 +71,10 @@ object HomeAppMenu {
                 val label = shortcut.shortLabel ?: shortcut.longLabel ?: return@forEach
                 list.addView(row(context, label.toString(), primary = true) {
                     dialog.dismiss()
-                    startShortcut(context, shortcut)
+                    // An app's own shortcuts pass the same pause, limit and lock as the app
+                    if (context is Activity && AppGuard.needsGate(context, packageName))
+                        GateScreen.show(context, title, packageName) { startShortcut(context, shortcut) }
+                    else startShortcut(context, shortcut)
                 })
             }
         }
@@ -77,6 +83,12 @@ object HomeAppMenu {
             list.addView(row(context, action.label, primary = false) {
                 dialog.dismiss()
                 action.onClick()
+            })
+        }
+        if (packageName.isNotEmpty() && packageName != context.packageName) {
+            list.addView(row(context, context.getString(R.string.control_menu), primary = false) {
+                dialog.dismiss()
+                AppRulesDialog.show(context, if (isShortcut) ControlUi.appLabel(context, packageName) else title, packageName, onControlChanged)
             })
         }
         if (appInfo && packageName.isNotEmpty()) {

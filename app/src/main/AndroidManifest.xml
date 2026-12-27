@@ -4,6 +4,8 @@
 
     <!-- Only to draw today's events on the clock ring; asked once, optional -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- The phone's own fingerprint or PIN prompt for apps locked in the launcher -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
     <uses-permission

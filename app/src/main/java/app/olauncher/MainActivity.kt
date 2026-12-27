@@ -24,6 +24,8 @@ import androidx.navigation.findNavController
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.ActivityMainBinding
+import app.olauncher.helper.DeviceAuth
+import app.olauncher.ui.GateScreen
 import app.olauncher.helper.HomeWidgetHost
 import app.olauncher.helper.WidgetFlow
 import app.olauncher.helper.getColorFromAttr
@@ -179,6 +181,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         isResumed = false
+        GateScreen.dismiss()
         backToHomeScreen()
         try {
             HomeWidgetHost.get(this).stopListening()
@@ -196,6 +199,7 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent?) {
         // Home button for recents feature disabled
         // val alreadyHome = navController.currentDestination?.id == R.id.mainFragment
+        GateScreen.dismiss()
         backToHomeScreen()
         // if (alreadyHome && isResumed && prefs.homeButtonShowRecents)
         //     viewModel.showRecentApps.call()
@@ -220,6 +224,9 @@ class MainActivity : AppCompatActivity() {
         }
         viewModel.checkForMessages.observe(this) {
             checkForMessages()
+        }
+        viewModel.appGate.observe(this) { app ->
+            GateScreen.show(this, app.appLabel, app.appPackage) { viewModel.launchPastGate(app) }
         }
         viewModel.showDialog.observe(this) {
             when (it) {
@@ -364,6 +371,7 @@ class MainActivity : AppCompatActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (WidgetFlow.onActivityResult(this, requestCode, resultCode, data)) return
+        if (DeviceAuth.onActivityResult(requestCode, resultCode)) return
         when (requestCode) {
             Constants.REQUEST_CODE_ENABLE_ADMIN -> {
                 if (resultCode == Activity.RESULT_OK)
