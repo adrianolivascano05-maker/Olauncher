@@ -284,25 +284,8 @@ internal object WallpapersMore {
         c.restore()
     }
 
-    /** Faint thin strands, like fibres in handmade paper. */
-    private fun fibers(c: Canvas, w: Float, h: Float, rnd: Random, n: Int, top: Float, rgb: Int, alpha: Int) {
-        val unit = w / 360f
-        repeat(n) {
-            val x = rnd.nextFloat() * w
-            val y = h * (top + rnd.nextFloat() * (1 - top))
-            val len = w * (0.08f + rnd.nextFloat() * 0.25f)
-            val a = rnd.nextFloat() * 6.28f
-            val path = Path().apply {
-                moveTo(x, y)
-                cubicTo(
-                    x + cos(a) * len * 0.4f + (rnd.nextFloat() - .5f) * len * .6f, y + sin(a) * len * 0.4f,
-                    x + cos(a) * len * 0.7f, y + sin(a) * len * 0.7f + (rnd.nextFloat() - .5f) * len * .6f,
-                    x + cos(a) * len, y + sin(a) * len,
-                )
-            }
-            c.drawPath(path, stroke(rgb, (alpha * (0.4f + rnd.nextFloat() * 0.6f)).toInt(), unit * (0.5f + rnd.nextFloat() * 0.7f)))
-        }
-    }
+    /** Moves the generator on by [n] numbers, so that a scorched edge keeps the shape it was chosen for. */
+    private fun Random.skip(n: Int) = repeat(n) { nextFloat() }
 
     // ------------------------------------------------------------ realistic scenes
 
@@ -632,28 +615,26 @@ internal object WallpapersMore {
     fun scorched(c: Canvas, w: Float, h: Float) {
         vertical(c, w, h, 0xFF0B0E1E.toInt(), 0xFF090B18.toInt(), 0xFF05060D.toInt())
         val rnd = Random(81)
-        fibers(c, w, h, rnd, 26, 0.55f, 0x5C6BC0, 70)
+        rnd.skip(208)
         burn(c, w, h, rnd, -20f, 0.36f, argb(255, 0x7682C6), argb(255, 0x4656B8), argb(190, 0x05060D), argb(150, 0x7986CB))
     }
 
     fun ash(c: Canvas, w: Float, h: Float) {
         vertical(c, w, h, 0xFF0C0A09.toInt(), 0xFF0F0C0B.toInt(), 0xFF14100E.toInt())
-        burn(c, w, h, Random(83), 186f, 0.30f, argb(255, 0x5E544D), argb(255, 0x3A302B), argb(210, 0x0A0706),
+        burn(c, w, h, Random(83), 186f, 0.30f, argb(255, 0x3F3732), argb(255, 0x2A221E), argb(210, 0x0A0706),
             argb(120, 0x8D7B70), ember = argb(230, 0xFF8A50))
     }
 
     fun copper(c: Canvas, w: Float, h: Float) {
         vertical(c, w, h, 0xFF06100F.toInt(), 0xFF050C0C.toInt(), 0xFF030707.toInt())
         val rnd = Random(85)
-        fibers(c, w, h, rnd, 20, 0f, 0x26A69A, 50)
+        rnd.skip(160)
         burn(c, w, h, rnd, 145f, 0.40f, argb(255, 0x2C6F69), argb(255, 0x174640), argb(200, 0x020606), argb(140, 0x4DB6AC))
     }
 
     fun smoke(c: Canvas, w: Float, h: Float) {
         vertical(c, w, h, 0xFF0F0810.toInt(), 0xFF0B060C.toInt(), 0xFF060307.toInt())
-        val rnd = Random(87)
-        burn(c, w, h, rnd, 70f, 0.33f, argb(255, 0xB06A8E), argb(255, 0x5E2F4D), argb(200, 0x060307), argb(140, 0xC48BA8))
-        fibers(c, w, h, rnd, 18, 0.5f, 0xF48FB1, 45)
+        burn(c, w, h, Random(87), 70f, 0.33f, argb(255, 0xB06A8E), argb(255, 0x5E2F4D), argb(200, 0x060307), argb(140, 0xC48BA8))
     }
 
     fun amber(c: Canvas, w: Float, h: Float) {
@@ -665,8 +646,8 @@ internal object WallpapersMore {
     fun storm(c: Canvas, w: Float, h: Float) {
         vertical(c, w, h, 0xFF0B0D10.toInt(), 0xFF090B0D.toInt(), 0xFF050607.toInt())
         val rnd = Random(91)
-        fibers(c, w, h, rnd, 22, 0f, 0x90A4AE, 45)
-        burn(c, w, h, rnd, 208f, 0.34f, argb(255, 0x6E7B87), argb(255, 0x3B4652), argb(210, 0x040506), argb(140, 0x9AA8B4))
+        rnd.skip(176)
+        burn(c, w, h, rnd, 208f, 0.34f, argb(255, 0x49535D), argb(255, 0x2A333D), argb(210, 0x040506), argb(140, 0x9AA8B4))
     }
 
     // ------------------------------------------------------------ simple designs
@@ -740,7 +721,7 @@ internal object WallpapersMore {
         glow(c, cx, cy, r * 3, 0x9FA8DA, 60)
         val crescent = Path().apply { addCircle(cx, cy, r, Path.Direction.CW) }
         crescent.op(Path().apply { addCircle(cx + r * 0.42f, cy - r * 0.22f, r * 0.9f, Path.Direction.CW) }, Path.Op.DIFFERENCE)
-        c.drawPath(crescent, fill(0xE8EAF6, 240))
+        c.drawPath(crescent, fill(0x9499B8, 240))
         band(c, w * 0.35f, h * 0.70f, w * 1.1f, 0.05f, -4f, 0x5C6BC0, 50)
         band(c, w * 0.8f, h * 0.80f, w * 0.9f, 0.05f, -4f, 0x3949AB, 45)
     }
@@ -751,7 +732,7 @@ internal object WallpapersMore {
         vertical(c, w, h, 0xFF0A0614.toInt(), 0xFF150A22.toInt(), 0xFF2A0E26.toInt())
         val cx = w * 0.5f
         val r = w * 0.3f
-        glow(c, cx, horizon, w * 0.95f, 0xFF6E40, 70)
+        glow(c, cx, horizon, w * 0.95f, 0xFF6E40, 55)
         val sun = Path().apply { addCircle(cx, horizon, r, Path.Direction.CW) }
         sun.op(Path().apply { addRect(0f, 0f, w, horizon, Path.Direction.CW) }, Path.Op.INTERSECT)
         val cuts = Path()
@@ -761,11 +742,11 @@ internal object WallpapersMore {
         }
         sun.op(cuts, Path.Op.DIFFERENCE)
         c.drawPath(sun, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(0f, horizon - r, 0f, horizon, argb(235, 0xFFB74D), argb(235, 0xD81B60), Shader.TileMode.CLAMP)
+            shader = LinearGradient(0f, horizon - r, 0f, horizon, argb(235, 0xC27C36), argb(235, 0x9E1748), Shader.TileMode.CLAMP)
         })
         c.drawRect(0f, horizon, w, h, fill(0x08040E))
         val unit = w / 360f
-        val line = stroke(0xFF4081, 70, unit * 0.9f)
+        val line = stroke(0xFF4081, 55, unit * 0.9f)
         for (i in 1 until 12) { // receding rows
             val y = horizon + (h - horizon) * (i / 11f).pow(1.9f)
             c.drawLine(0f, y, w, y, line)
