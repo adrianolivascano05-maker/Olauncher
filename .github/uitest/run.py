@@ -439,9 +439,9 @@ def drawer_to(label):
         if n and n["box"][3] < H * 0.86:
             return n
         t = titles(nodes)
-        if t and t[0] == seen_first:
+        if t and t == seen_first:
             return n
-        seen_first = t[0] if t else None
+        seen_first = t
         swipe(W // 2, int(H * 0.68), W // 2, int(H * 0.38), 500)
     return None
 
@@ -1710,11 +1710,21 @@ def main():
     home()
 
     # ------------------------------------------------------------ app control: pause, limit, lock, focus, schedules
+    # The swipe to the right just before can leave Google's sign-in on top, a few seconds late
+    for _ in range(6):
+        time.sleep(3)
+        home()
+        nodes, _raw = dump()
+        if focus() == PKG and find(nodes, rid="clock"):
+            break
+        back()
     control_app = None
     for label in ("YouTube", "Fotos", "Gmail", "Maps"):
         if drawer_to(label):
             control_app = label
             break
+    if not control_app:
+        shot("control_no_app")
     check("control: an app to restrict is in the list", control_app, str(control_app))
     if control_app:
         n = drawer_to(control_app)
