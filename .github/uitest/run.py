@@ -435,14 +435,18 @@ def drawer_to(label):
     open_drawer()
     for _ in range(12):
         nodes, _raw = dump()
+        # Scroll inside the list itself: with the keyboard set to come up on its own, half the screen is keyboard
+        lst = find(nodes, rid="recyclerView")
+        top, bottom = (lst["box"][1], lst["box"][3]) if lst and lst["box"][3] - lst["box"][1] > 300 else (int(H * 0.3), int(H * 0.86))
         n = find(nodes, text=label, rid="appTitle")
-        if n and n["box"][3] < H * 0.86:
+        if n and n["box"][3] <= bottom:
             return n
         t = titles(nodes)
         if t and t == seen_first:
             return n
         seen_first = t
-        swipe(W // 2, int(H * 0.68), W // 2, int(H * 0.38), 500)
+        span = bottom - top
+        swipe(W // 2, top + int(span * 0.8), W // 2, top + int(span * 0.25), 500)
     return None
 
 
@@ -1703,8 +1707,16 @@ def main():
     shot("after_swipe_down")
     back()
     home()
-    swipe(int(W * 0.15), int(H * 0.5), int(W * 0.85), int(H * 0.5))
-    time.sleep(1.5)
+    # The shade pulled down just before may still be settling: give it time, and one more try if needed
+    time.sleep(2)
+    for attempt in range(2):
+        swipe(int(W * 0.15), int(H * 0.5), int(W * 0.85), int(H * 0.5))
+        time.sleep(2)
+        if focus() != PKG:
+            break
+        print("swipe right: still home after attempt", attempt + 1, flush=True)
+        home()
+        time.sleep(2)
     check("gestures: swipe right opens the calendar", focus() != PKG, focus())
     shot("after_swipe_right")
     home()
