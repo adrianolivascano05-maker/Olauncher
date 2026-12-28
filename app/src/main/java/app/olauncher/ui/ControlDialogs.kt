@@ -209,9 +209,7 @@ object ProtectWait {
         }
         val sheet = ControlUi.Sheet(context, context.getString(R.string.protect_title))
         sheet.body.addView(ControlUi.hint(context, context.getString(R.string.protect_message, what, AppControl.PROTECT_SECONDS)))
-        val count = ControlUi.text(context, R.style.TextLarge, "").apply {
-            textSize = 44f
-            gravity = Gravity.CENTER
+        val count = CountView(context, ControlUi.text(context, R.style.TextLarge, ""), 44f).apply {
             setPadding(0, 18.dpToPx(), 0, 18.dpToPx())
         }
         sheet.body.addView(count, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -230,15 +228,16 @@ object ProtectWait {
         val tick = object : Runnable {
             override fun run() {
                 if (left <= 0) {
-                    count.text = context.getString(R.string.gate_ready_mark)
-                    count.contentDescription = context.getString(R.string.protect_ready)
+                    count.value = context.getString(R.string.gate_ready_mark)
+                    count.say(context.getString(R.string.protect_ready))
                     ok.isEnabled = true
                     ok.alpha = 1f
                     ok.setTextColor(ControlUi.accent(context))
                     return
                 }
-                count.text = left.toString()
-                count.contentDescription = context.resources.getQuantityString(R.plurals.gate_seconds_left, left, left)
+                count.value = left.toString()
+                if (CountView.worthSaying(left, AppControl.PROTECT_SECONDS))
+                    count.say(context.resources.getQuantityString(R.plurals.gate_seconds_left, left, left))
                 left--
                 handler.postDelayed(this, 1000)
             }

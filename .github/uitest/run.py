@@ -435,9 +435,7 @@ def drawer_to(label):
     open_drawer()
     for _ in range(12):
         nodes, _raw = dump()
-        # Scroll inside the list itself: with the keyboard set to come up on its own, half the screen is keyboard
-        lst = find(nodes, rid="recyclerView")
-        top, bottom = (lst["box"][1], lst["box"][3]) if lst and lst["box"][3] - lst["box"][1] > 300 else (int(H * 0.3), int(H * 0.86))
+        top, bottom = drawer_list_span(nodes)
         n = find(nodes, text=label, rid="appTitle")
         if n and n["box"][3] <= bottom:
             return n
@@ -445,9 +443,23 @@ def drawer_to(label):
         if t and t == seen_first:
             return n
         seen_first = t
-        span = bottom - top
-        swipe(W // 2, top + int(span * 0.8), W // 2, top + int(span * 0.25), 500)
+        drawer_scroll(nodes)
     return None
+
+
+def drawer_list_span(nodes):
+    """Top and bottom of the app list on screen. With the keyboard set to come up on its own, half the screen is keyboard."""
+    lst = find(nodes, rid="recyclerView")
+    if lst and lst["box"][3] - lst["box"][1] > 300:
+        return lst["box"][1], lst["box"][3]
+    return int(H * 0.3), int(H * 0.86)
+
+
+def drawer_scroll(nodes):
+    """One page down, swiping inside the list itself."""
+    top, bottom = drawer_list_span(nodes)
+    span = bottom - top
+    swipe(W // 2, top + int(span * 0.8), W // 2, top + int(span * 0.25), 500)
 
 
 def home_menu(*labels):
@@ -1881,7 +1893,7 @@ def main():
                           and x.get("text", "").startswith(control_app) and "quedan" in x.get("text", "")), None)
             if found:
                 break
-            swipe(W // 2, int(H * 0.68), W // 2, int(H * 0.38), 500)
+            drawer_scroll(nodes)
         shot("limit_in_list")
         check("limit: the app list shows the minutes left", found, str(found and found.get("text")))
         if found:
@@ -1907,7 +1919,7 @@ def main():
                       and x.get("text", "").startswith(control_app)), None) or drawer_to(control_app)
             if n is None:
                 for _ in range(12):
-                    swipe(W // 2, int(H * 0.68), W // 2, int(H * 0.38), 500)
+                    drawer_scroll(nodes)
                     nodes, _raw = dump()
                     n = next((x for x in nodes if x.get("resource-id", "").endswith("/appTitle")
                               and x.get("text", "").startswith(control_app)), None)

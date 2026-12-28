@@ -79,7 +79,7 @@ object GateScreen {
         private var waited = false
 
         private lateinit var message: TextView
-        private lateinit var count: TextView
+        private lateinit var count: CountView
         private lateinit var hint: TextView
         private lateinit var stats: TextView
         private lateinit var primary: TextView
@@ -111,8 +111,8 @@ object GateScreen {
             }
             if (block.strict) {
                 showStep(text, null, activity.getString(R.string.gate_back), 0) {}
-                count.text = until
-                count.contentDescription = activity.getString(R.string.gate_blocked_until, until)
+                count.value = until
+                count.say(activity.getString(R.string.gate_blocked_until, until))
                 hint.text = activity.getString(R.string.gate_blocked_until, until)
                 return
             }
@@ -200,14 +200,15 @@ object GateScreen {
             val runnable = object : Runnable {
                 override fun run() {
                     if (left <= 0) {
-                        count.text = activity.getString(R.string.gate_ready_mark)
-                        count.contentDescription = activity.getString(R.string.gate_ready)
+                        count.value = activity.getString(R.string.gate_ready_mark)
+                        count.say(activity.getString(R.string.gate_ready))
                         hint.text = activity.getString(R.string.gate_ready)
                         setReady(true)
                         return
                     }
-                    count.text = left.toString()
-                    count.contentDescription = activity.resources.getQuantityString(R.plurals.gate_seconds_left, left, left)
+                    count.value = left.toString()
+                    if (CountView.worthSaying(left, seconds))
+                        count.say(activity.resources.getQuantityString(R.plurals.gate_seconds_left, left, left))
                     hint.text = activity.getString(if ((seconds - left) / BREATH_SECONDS % 2 == 0) R.string.gate_breathe_in else R.string.gate_breathe_out)
                     left--
                     handler.postDelayed(this, 1000)
@@ -245,10 +246,7 @@ object GateScreen {
             val circle = FrameLayout(activity)
             breath = BreathView(activity, accent)
             circle.addView(breath, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            count = text(R.style.TextLarge, "").apply {
-                textSize = 44f
-                gravity = Gravity.CENTER
-            }
+            count = CountView(activity, text(R.style.TextLarge, ""), 44f)
             circle.addView(count, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             root.addView(circle, LinearLayout.LayoutParams(0, 0, 1f).apply {
                 width = ViewGroup.LayoutParams.MATCH_PARENT
@@ -361,4 +359,51 @@ object GateScreen {
     }
 
     private const val BREATH_SECONDS = 4
+}
+
+/**
+ * A big countdown number drawn by hand. A TextView whose text changed every second would send an accessibility
+ * event every second, so the window would never be quiet: screen readers get flooded and UI tools that wait for
+ * a quiet moment never get one. Here the number only redraws, and what is spoken ([say]) changes now and then.
+ */
+internal class CountView(context: Context, like: TextView, sizeSp: Float) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = like.currentTextColor
+        typeface = like.typeface
+        textAlign = Paint.Align.CENTER
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sizeSp, context.resources.displayMetrics)
+    }
+
+    var value: String = ""
+        set(v) {
+            if (field == v) return
+            field = v
+            invalidate()
+        }
+
+    init {
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+    }
+
+    fun say(text: String) {
+        if (contentDescription?.toString() != text) contentDescription = text
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val fm = paint.fontMetrics
+        val h = (fm.descent - fm.ascent).toInt() + paddingTop + paddingBottom
+        val w = paint.measureText(value).toInt() + paddingLeft + paddingRight
+        setMeasuredDimension(resolveSize(w, widthMeasureSpec), resolveSize(h, heightMeasureSpec))
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val fm = paint.fontMetrics
+        val cy = paddingTop + (height - paddingTop - paddingBottom) / 2f
+        canvas.drawText(value, width / 2f, cy - (fm.ascent + fm.descent) / 2f, paint)
+    }
+
+    companion object {
+        /** Speak the time left at the start and every ten seconds, not every second. */
+        fun worthSaying(left: Int, total: Int) = left == total || left % 10 == 0
+    }
 }
