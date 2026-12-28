@@ -997,20 +997,25 @@ def main():
         nodes = shot("wallpaper_chooser")
         check("wallpaper: the chooser opens with designs to pick", find(nodes, contains="Fondo Medianoche"))
         check("wallpaper: a photo from the gallery is offered first", find(nodes, contains="galería"))
-        for _ in range(4):
+        last = None
+        for _ in range(30):
             swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.3), 400)
             time.sleep(0.8)
+            nodes, _raw = dump()
+            last = find(nodes, contains="Fondo Seda")
+            if last:
+                break
         nodes = shot("wallpaper_chooser_scrolled")
-        check("wallpaper: the new designs are at the end", find(nodes, contains="Fondo Ciudad"))
+        check("wallpaper: the list goes on to the last design", last)
         back()
     seen = []
-    for i in range(18):
+    for i in range(43):
         if not home_menu("Fondo de pantalla", "Wallpaper"):
             print("no wallpaper entry", flush=True)
             break
         time.sleep(2)
         cell = None
-        for _ in range(9):
+        for _ in range(30):
             nodes, _raw = dump()
             cells = [n for n in nodes if n.get("content-desc", "").startswith(("Fondo ", "Wallpaper "))]
             # The last row ends near the bottom of the sheet: enough of it in view to tap is enough
@@ -1024,11 +1029,11 @@ def main():
             break
         seen.append(cell["content-desc"])
         tap((center(cell)[0], (cell["box"][1] + min(cell["box"][3], int(H * 0.9))) // 2))
-        time.sleep(5)
+        time.sleep(6)
         home()
         time.sleep(1.5)
         shot("wallpaper_" + cell["content-desc"].split(" ", 1)[1])
-    check("wallpaper: all eighteen designs can be applied", len(seen) == 18, str(seen))
+    check("wallpaper: all 43 designs can be applied", len(seen) == 43, str(seen))
 
     # One design without widgets and with few favourites is checked at the end, on a clean home screen
     if home_menu("Personalizar inicio", "Personalizar", "Personalize home", "Personalize"):

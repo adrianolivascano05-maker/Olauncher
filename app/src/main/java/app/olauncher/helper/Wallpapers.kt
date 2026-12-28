@@ -20,7 +20,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Eighteen dark wallpapers drawn by the app itself (no downloads, no image files): the user
+ * Forty-three dark wallpapers drawn by the app itself (the second set is in WallpapersMore) (no downloads, no image files): the user
  * picks one in the wallpaper chooser, or a photo of their own. Nothing here is ever
  * applied without the user choosing it.
  */
@@ -47,6 +47,31 @@ object Wallpapers {
         Design("prism", R.string.wallpaper_prism, ::prism),
         Design("dots", R.string.wallpaper_dots, ::dots),
         Design("city", R.string.wallpaper_city, ::city),
+        Design("moonsea", R.string.wallpaper_moonsea, WallpapersMore::moonSea),
+        Design("milkyway", R.string.wallpaper_milkyway, WallpapersMore::milkyWay),
+        Design("range", R.string.wallpaper_range, WallpapersMore::mountainRange),
+        Design("planet", R.string.wallpaper_planet, WallpapersMore::planet),
+        Design("rainglass", R.string.wallpaper_rainglass, WallpapersMore::rainOnGlass),
+        Design("northern", R.string.wallpaper_northern, WallpapersMore::northernLights),
+        Design("sparks", R.string.wallpaper_sparks, WallpapersMore::sparks),
+        Design("scorched", R.string.wallpaper_scorched, WallpapersMore::scorched),
+        Design("ash", R.string.wallpaper_ash, WallpapersMore::ash),
+        Design("copper", R.string.wallpaper_copper, WallpapersMore::copper),
+        Design("smoke", R.string.wallpaper_smoke, WallpapersMore::smoke),
+        Design("amber", R.string.wallpaper_amber, WallpapersMore::amber),
+        Design("storm", R.string.wallpaper_storm, WallpapersMore::storm),
+        Design("forest", R.string.wallpaper_forest, WallpapersMore::forest),
+        Design("contour", R.string.wallpaper_contour, WallpapersMore::contour),
+        Design("moon", R.string.wallpaper_moon, WallpapersMore::moon),
+        Design("sunset", R.string.wallpaper_sunset, WallpapersMore::sunset),
+        Design("honeycomb", R.string.wallpaper_honeycomb, WallpapersMore::honeycomb),
+        Design("lights", R.string.wallpaper_lights, WallpapersMore::lights),
+        Design("galaxy", R.string.wallpaper_galaxy, WallpapersMore::galaxy),
+        Design("emerald", R.string.wallpaper_emerald, WallpapersMore::emerald),
+        Design("wave", R.string.wallpaper_wave, WallpapersMore::wave),
+        Design("meteors", R.string.wallpaper_meteors, WallpapersMore::meteors),
+        Design("rosette", R.string.wallpaper_rosette, WallpapersMore::rosette),
+        Design("silk", R.string.wallpaper_silk, WallpapersMore::silk),
     )
 
     fun render(design: Design, width: Int, height: Int): Bitmap {
@@ -80,7 +105,7 @@ object Wallpapers {
 
     // ------------------------------------------------------------ drawing helpers
 
-    private fun vertical(canvas: Canvas, w: Float, h: Float, vararg colors: Int) {
+    internal fun vertical(canvas: Canvas, w: Float, h: Float, vararg colors: Int) {
         val paint = Paint().apply {
             shader = LinearGradient(0f, 0f, 0f, h, colors, null, Shader.TileMode.CLAMP)
             isDither = true
@@ -89,7 +114,7 @@ object Wallpapers {
     }
 
     /** A soft light: [color] at the centre fading to nothing at [radius]. */
-    private fun glow(canvas: Canvas, cx: Float, cy: Float, radius: Float, color: Int, alpha: Int) {
+    internal fun glow(canvas: Canvas, cx: Float, cy: Float, radius: Float, color: Int, alpha: Int) {
         val inner = Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
         val mid = Color.argb(alpha / 3, Color.red(color), Color.green(color), Color.blue(color))
         val outer = Color.argb(0, Color.red(color), Color.green(color), Color.blue(color))
@@ -101,7 +126,7 @@ object Wallpapers {
     }
 
     /** A glow stretched into a band: wide, flat and tilted. */
-    private fun band(canvas: Canvas, cx: Float, cy: Float, radius: Float, flat: Float, tilt: Float, color: Int, alpha: Int) {
+    internal fun band(canvas: Canvas, cx: Float, cy: Float, radius: Float, flat: Float, tilt: Float, color: Int, alpha: Int) {
         canvas.save()
         canvas.translate(cx, cy)
         canvas.rotate(tilt)
