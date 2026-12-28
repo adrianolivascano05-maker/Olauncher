@@ -2025,8 +2025,24 @@ def main():
             or "AppWidget" in l]
     open(f"{OUT}/logcat.txt", "w").write("\n".join(keep[-4000:]))
     print("logcat lines kept:", len(keep), flush=True)
-    crashed = [l for l in log.splitlines() if "FATAL EXCEPTION" in l or ("AndroidRuntime" in l and PKG in l)]
-    check("no crash in the whole run", not crashed, str(crashed[:2]))
+    # Every crash, of any process, keeps its whole stack in crashes.txt (logcat.txt only keeps
+    # the last lines). A crash of another app (Google services on an emulator without an
+    # account, say) is reported but only a crash of the launcher fails the run.
+    lines = log.splitlines()
+    blocks = []
+    for i, l in enumerate(lines):
+        if "FATAL EXCEPTION" in l:
+            pid_tag = l[l.find("("):l.find(")") + 1]
+            block = [x for x in lines[i:i + 80] if pid_tag in x and "AndroidRuntime" in x]
+            blocks.append(block)
+    open(f"{OUT}/crashes.txt", "w").write("\n\n".join("\n".join(b) for b in blocks))
+    ours = [b for b in blocks if any(f"Process: {PKG}," in x for x in b)]
+    others = [b for b in blocks if b not in ours]
+    for b in others:
+        proc = next((x.split("Process: ", 1)[1] for x in b if "Process: " in x), "?")
+        print("NOTE  another app crashed (not the launcher):", b[0][:18], proc, flush=True)
+    stray = [l for l in lines if "AndroidRuntime" in l and PKG in l and "Process: " not in l]
+    check("no crash in the whole run", not ours and not stray, str([b[:4] for b in ours[:2]] + stray[:2]))
     check("the launcher is still running", bool(pid))
 
     failed = [n for n, ok in RESULTS if not ok]
