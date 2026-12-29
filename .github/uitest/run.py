@@ -1363,15 +1363,27 @@ def widgets():
               not any("plegar" in n.get("content-desc", "").lower() for n in nodes), first_widget)
         open_box = heads[0]["box"]
         check("widgets: the widget is tall enough to read", open_box[3] - open_box[1] > H * 0.15, str(open_box))
-        # A tap goes to the widget itself: its app opens. Until the app has sent what it shows, the
-        # widget is Android's placeholder, which leads nowhere
-        # (Calendar has needed over a minute and a half for that on this emulator)
-        until = time.time() + 240
-        while time.time() < until and not any("homeWidgets" in n["anc"] and n.get("text") for n in nodes):
-            time.sleep(3)
-            nodes, _raw = dump()
-        tap(((open_box[0] + open_box[2]) // 2, open_box[1] + max(30, (open_box[3] - open_box[1]) // 12)))
-        time.sleep(2.5)
+        # A tap goes to the widget itself: its app opens. On a fresh emulator Android freezes
+        # Calendar in the background before it has drawn anything but its placeholder; a tap on
+        # that one reaches Calendar, which wakes up and draws the widget, and opens nothing yet
+        spot = ((open_box[0] + open_box[2]) // 2, open_box[1] + max(30, (open_box[3] - open_box[1]) // 12))
+
+        def drawn(seconds):
+            until = time.time() + seconds
+            while True:
+                if any("homeWidgets" in n["anc"] and n.get("text") for n in dump()[0]):
+                    return True
+                if time.time() > until:
+                    return False
+                time.sleep(2)
+
+        if not drawn(10):
+            tap(spot)
+            check("widgets: a tap on the placeholder gets the widget drawn", focus() != PKG or drawn(90), focus())
+            home()
+        shot("widget_drawn")
+        tap(spot)
+        time.sleep(4)
         shot("widget_tapped")
         check("widgets: a tap on the widget opens its app", focus() != PKG, focus())
         home()
