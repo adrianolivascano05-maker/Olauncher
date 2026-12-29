@@ -25,6 +25,7 @@ import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.ActivityMainBinding
 import app.olauncher.helper.DeviceAuth
+import app.olauncher.ui.HomeIntro
 import app.olauncher.ui.GateScreen
 import app.olauncher.helper.HomeWidgetHost
 import app.olauncher.helper.WidgetFlow
@@ -180,6 +181,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         isResumed = false
+        // Screen off: coming back is an arrival, wherever in the launcher it was left
+        if ((getSystemService(POWER_SERVICE) as? android.os.PowerManager)?.isInteractive == false) HomeIntro.due = true
         GateScreen.dismiss()
         backToHomeScreen()
         try {

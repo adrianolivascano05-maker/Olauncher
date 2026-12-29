@@ -22,8 +22,16 @@ internal open class OnSwipeTouchListener(c: Context?) : OnTouchListener {
     /** This touch already ran its swipe. */
     private var swiped = false
 
-    override fun onTouch(view: View, motionEvent: MotionEvent): Boolean =
-        gestureDetector.onTouchEvent(motionEvent)
+    /** The view being touched, so a swipe answered early can keep the rest of the touch. */
+    private var touched: View? = null
+
+    override fun onTouch(view: View, motionEvent: MotionEvent): Boolean {
+        touched = view
+        val handled = gestureDetector.onTouchEvent(motionEvent)
+        if (motionEvent.actionMasked == MotionEvent.ACTION_UP || motionEvent.actionMasked == MotionEvent.ACTION_CANCEL)
+            touched = null
+        return handled
+    }
 
     private inner class GestureListener : SimpleOnGestureListener() {
         private val SWIPE_THRESHOLD: Int = 100
@@ -55,6 +63,9 @@ internal open class OnSwipeTouchListener(c: Context?) : OnTouchListener {
             val diffY = e2.y - e1.y
             if (maxOf(abs(diffX), abs(diffY)) < earlyDistance) return false
             swiped = true
+            // This touch has done its gesture: the home screen must not read a second one
+            // (a sideways swipe) into what is left of it
+            touched?.parent?.requestDisallowInterceptTouchEvent(true)
             swipe(diffX, diffY)
             return true
         }

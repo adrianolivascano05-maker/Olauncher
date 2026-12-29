@@ -354,8 +354,8 @@
     <string name="agenda_hide_series">Ocultar todas sus repeticiones</string>
     <string name="agenda_hide_calendar">Ocultar el calendario «%1$s»</string>
     <string name="agenda_open_event">Abrir en Calendar</string>
-    <string name="agenda_event_hidden">Oculto en inicio. Para volver a verlo: Personalizar › Agenda › Eventos ocultos</string>
-    <string name="agenda_calendar_hidden">Calendario oculto en inicio. Para volver a verlo: Personalizar › Agenda › Calendarios</string>
+    <string name="agenda_event_hidden">Oculto en inicio. Para volver a verlo: Ajustes › Agenda › Eventos ocultos</string>
+    <string name="agenda_calendar_hidden">Calendario oculto en inicio. Para volver a verlo: Ajustes › Agenda › Calendarios</string>
     <string name="agenda_hidden_events">Eventos ocultos</string>
     <string name="agenda_hidden_events_none">Ninguno</string>
     <string name="agenda_hidden_events_empty">Todavía ninguno. Mantén pulsado un evento de la agenda de inicio para ocultarlo.</string>

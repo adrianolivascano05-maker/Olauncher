@@ -487,7 +487,9 @@ def home_menu(*labels):
         home()
         long_press(empty_spot())
         nodes, _raw = dump()
-        if tap_text(nodes, *labels):
+        # Only in the menu itself: home has a favourite called "Ajustes" too (the phone's settings)
+        in_menu = find(nodes, text="Añadir widget") or find(nodes, text="Add widget")
+        if in_menu and tap_text(nodes, *labels):
             return True
         shot(f"home_menu_missing_{attempt}")
         back()

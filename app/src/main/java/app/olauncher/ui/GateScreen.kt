@@ -57,6 +57,8 @@ object GateScreen {
         if (AppControl(appContext).rule(pkg).limit <= 0) {
             val flow = Flow(activity, label, AppGuard.check(appContext, pkg, withUsage = false), onOpen)
             flow.start()
+            // Nothing on screen (a lock only, or no step left): nothing to fill in
+            if (!flow.showing) return
             Thread {
                 val used = AppGuard.usedMinutesToday(appContext, pkg)
                 main.post { flow.usedKnown(used) }
@@ -99,6 +101,8 @@ object GateScreen {
         private lateinit var primary: TextView
         private lateinit var secondary: TextView
         private lateinit var breath: BreathView
+
+        val showing: Boolean get() = dialog != null
 
         /** Today's minutes arrived after the screen was shown. */
         fun usedKnown(minutes: Int) {

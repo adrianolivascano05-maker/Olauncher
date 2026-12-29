@@ -250,8 +250,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         loadEvents()
         // The entrance is for arriving (the phone was unlocked, the launcher just started), not
         // for every return from an app or from the list: then home is simply there
-        playHomeIntro(introDue)
-        introDue = false
+        playHomeIntro(HomeIntro.due)
+        HomeIntro.due = false
         recheckFavourites()
         ContextCompat.registerReceiver(
             requireContext(), minuteTicker, IntentFilter(Intent.ACTION_TIME_TICK), ContextCompat.RECEIVER_NOT_EXPORTED
@@ -276,7 +276,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     override fun onPause() {
-        noteScreenOff()
         _binding?.homeAgenda?.fold()
         try {
             (requireContext().getSystemService(Context.CAMERA_SERVICE) as? CameraManager)?.unregisterTorchCallback(torchCallback)
@@ -294,17 +293,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             e.printStackTrace()
         }
         super.onPause()
-    }
-
-    override fun onStop() {
-        noteScreenOff()
-        super.onStop()
-    }
-
-    /** With the screen off, the next time home shows is an arrival: it plays its entrance. */
-    private fun noteScreenOff() {
-        val power = context?.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager ?: return
-        if (!power.isInteractive) introDue = true
     }
 
     private val homeFitter = android.view.ViewTreeObserver.OnGlobalLayoutListener { fitHome() }
@@ -801,7 +789,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
         container.removeAllViews()
         // The same widgets in the same order as before the view was built again: the same cards
-        if (widgetCards.keys.toList() == ids && widgetCards.values.all { detached(it) }) {
+        if (widgetCards.keys.toList() == ids && ids.all { HomeWidgetHost.providerInfo(context, it) != null } &&
+            widgetCards.values.all { detached(it) }
+        ) {
             widgetCards.values.forEach { container.addView(it) }
             shownWidgetIds = ids
             return
@@ -1200,7 +1190,11 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         favorites = Favorites.load(prefs)
         // Asking Android whether each favourite is still installed is the slow part of coming
         // home: the answers are kept, and checked again in the background (recheckFavourites)
-        val present = favorites.map { favorite -> available.getOrPut(favorite) { isAvailable(context, favorite) ?: true } }
+        // No answer (a shortcut while this is not the default launcher, a locked profile) counts
+        // as not there, as it always did, and is asked again next time
+        val present = favorites.map { favorite ->
+            available[favorite] ?: (isAvailable(context, favorite)?.also { available[favorite] = it } ?: false)
+        }
         val built = favouritesKey(present)
         if (built == favouritesShown) return
         favouritesShown = built
@@ -2007,9 +2001,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private companion object {
-        /** True until home has shown once, and again whenever the screen went off in between. */
-        var introDue = true
-
         /** Whether each favourite is still installed, as last asked. */
         val available = HashMap<Favorite, Boolean>()
 
@@ -2048,4 +2039,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         const val EVENTS_REFRESH_MS = 5 * 60 * 1000L
         const val GOOGLE_PACKAGE = "com.google.android.googlequicksearchbox"
     }
+}
+
+/**
+ * Whether home plays its entrance the next time it shows: on the first show, and again after
+ * the screen has been off (MainActivity notes that). Not on a return from an app or the list.
+ */
+internal object HomeIntro {
+    var due = true
 }

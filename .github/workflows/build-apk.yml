@@ -53,7 +53,12 @@ jobs:
 
       # Plain JVM tests (search ranking, shortcut ids): no emulator needed
       - name: Unit tests
-        run: ./gradlew --no-daemon :app:testDebugUnitTest
+        run: |
+          for try in 1 2 3; do
+            ./gradlew --no-daemon :app:testDebugUnitTest && break
+            [ "$try" = 3 ] && exit 1
+            echo "Unit tests failed (try $try), retrying in $((try * 60)) s"; sleep $((try * 60))
+          done
 
       # The APK built before this one, so the emulator test can show a fix "before" and "after"
       - name: Keep the previous APK

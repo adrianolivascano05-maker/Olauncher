@@ -51,6 +51,9 @@ internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListen
             if (maxOf(abs(diffX), abs(diffY)) < earlyDistance) return false
             swiped = true
             view.isPressed = false
+            // This touch has done its gesture: the home screen must not read a second one
+            // (a sideways swipe) into what is left of it
+            view.parent?.requestDisallowInterceptTouchEvent(true)
             swipe(diffX, diffY)
             return true
         }

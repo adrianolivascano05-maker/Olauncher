@@ -119,7 +119,7 @@ class AppDrawerAdapter(
     }
     var appFilteredList: MutableList<AppModel> = mutableListOf()
 
-    /** The first result while searching: Enter opens it, and it is drawn in the accent colour. */
+    /** The first result while searching, drawn in the accent colour: the one Enter opens. */
     private var topApp: AppModel? = null
 
     /** Names made ready for the search, kept between key presses. */
@@ -228,16 +228,20 @@ class AppDrawerAdapter(
                 results?.values?.let {
                     val items = it as MutableList<AppModel>
                     appFilteredList = items
-                    val oldTop = topApp
                     val newTop = if (constraint.isNullOrBlank()) null
                     else items.firstOrNull { app -> app !is AppModel.PrivateSpaceHeader && app.appPackage.isNotEmpty() }
-                    topApp = newTop
                     submitList(appFilteredList) {
-                        if (oldTop != newTop) {
-                            // Rows that only moved keep their colour: redraw the old first one and the new
-                            val oldAt = if (oldTop != null) currentList.indexOf(oldTop) else -1
-                            if (oldAt >= 0) notifyItemChanged(oldAt)
-                            if (newTop != null && itemCount > 0 && oldAt != 0) notifyItemChanged(0)
+                        // Only here, once the list is the one on screen (a list overtaken by the
+                        // next key press never gets this far). Rows that merely moved keep the
+                        // colour they were drawn with, so the one that had it and the one that
+                        // gets it are both drawn again.
+                        val was = topApp
+                        if (was != newTop) {
+                            topApp = newTop
+                            val wasAt = if (was != null) currentList.indexOf(was) else -1
+                            val nowAt = if (newTop != null) currentList.indexOf(newTop) else -1
+                            if (wasAt >= 0) notifyItemChanged(wasAt)
+                            if (nowAt >= 0 && nowAt != wasAt) notifyItemChanged(nowAt)
                         }
                         autoLaunch(constraint?.toString())
                     }

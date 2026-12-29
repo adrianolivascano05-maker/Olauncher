@@ -388,8 +388,8 @@
     <string name="agenda_hide_series">Hide it every time it repeats</string>
     <string name="agenda_hide_calendar">Hide the calendar “%1$s”</string>
     <string name="agenda_open_event">Open in Calendar</string>
-    <string name="agenda_event_hidden">Hidden from home. To show it again: Personalize › Agenda › Hidden events</string>
-    <string name="agenda_calendar_hidden">Calendar hidden from home. To show it again: Personalize › Agenda › Calendars</string>
+    <string name="agenda_event_hidden">Hidden from home. To show it again: Settings › Agenda › Hidden events</string>
+    <string name="agenda_calendar_hidden">Calendar hidden from home. To show it again: Settings › Agenda › Calendars</string>
     <string name="agenda_hidden_events">Hidden events</string>
     <string name="agenda_hidden_events_none">None</string>
     <string name="agenda_hidden_events_empty">None yet. Hold an event on the home agenda to hide it.</string>
