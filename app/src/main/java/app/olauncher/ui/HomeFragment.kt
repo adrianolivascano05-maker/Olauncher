@@ -2226,7 +2226,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         const val WIDEST_TIME = "00:00"
         /** The ring: how much of the clock's growth it takes, the air inside it, and its most of the screen */
         const val RING_GROWTH = 0.7f
-        const val RING_GAP_DP = 34
+        const val RING_GAP_DP = 44
         const val RING_MOST = 0.45f
         /** What goes with the clock, as in the layout */
         const val DATE_SP = 17f

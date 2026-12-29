@@ -806,9 +806,10 @@ def finish():
         if "FATAL EXCEPTION" in l:
             pid_tag = l[l.find("("):l.find(")") + 1]
             block = [x for x in lines[i:i + 80] if pid_tag in x and "AndroidRuntime" in x]
-            blocks.append(block)
+            # A crash told under another tag has no stack here: its first line still counts
+            blocks.append(block or [l])
     open(f"{OUT}/crashes.txt", "w").write("\n\n".join("\n".join(b) for b in blocks))
-    ours = [b for b in blocks if any(f"Process: {PKG}," in x for x in b)]
+    ours = [b for b in blocks if any(f"Process: {PKG}," in x or ("FATAL EXCEPTION" in x and PKG in x) for x in b)]
     others = [b for b in blocks if b not in ours]
     for b in others:
         proc = next((x.split("Process: ", 1)[1] for x in b if "Process: " in x), "?")
@@ -2856,7 +2857,11 @@ def main():
         print(f"TIME  {getattr(step, '__name__', 'step')}: {time.time() - at:.0f} s", flush=True)
     home()
     shot("home_final")
-    finish()
+    try:
+        finish()
+    except Exception:
+        # Without its totals a part would look as if nothing had failed in it
+        print("FAIL  the end of the run broke\n" + traceback.format_exc(), flush=True)
     print(f"TIME  {PART}: {time.time() - started:.0f} s", flush=True)
 
 
