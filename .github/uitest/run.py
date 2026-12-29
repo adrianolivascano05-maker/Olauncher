@@ -5,7 +5,12 @@ screenshot of every step.
 Each step saves NN_name.png and NN_name.xml (the UI tree) into the output directory.
 Every check prints PASS or FAIL; the totals are the last lines of the output. Logcat of
 the app goes to logcat.txt, so a crash or a caught exception is visible afterwards.
+
+UITEST_PART says which part to run, so that CI can run both at once on an emulator each:
+"main" is everything but the round of wallpapers (it applies three), "wallpapers" applies
+every design. Without it, all of it runs in one go.
 """
+import os
 import re
 import subprocess
 import sys
@@ -20,6 +25,8 @@ step_no = 0
 W, H = 1080, 2400
 EMPTY = (900, 1400)
 RESULTS = []
+PART = os.environ.get("UITEST_PART", "all")
+DESIGNS = 43
 
 
 def adb(*args, check=False, timeout=60):
@@ -395,6 +402,14 @@ def titles(nodes):
     return [n["text"] for n in nodes if n.get("resource-id", "").endswith("/appTitle") and n.get("text")]
 
 
+def title_tops(nodes):
+    """Where each app name in the drawer starts, in pixels from the top. Names cut by the top edge are left out."""
+    lst = find(nodes, rid="recyclerView")
+    edge = lst["box"][1] if lst else 0
+    return {n["text"]: n["box"][1] for n in nodes
+            if n.get("resource-id", "").endswith("/appTitle") and n.get("text") and n["box"][1] > edge}
+
+
 def favourites(nodes):
     """Favourite labels on the home screen, top to bottom."""
     return [n for n in nodes if "homeAppsLayout" in n["anc"] and "TextView" in n.get("class", "") and n.get("text")
@@ -550,6 +565,99 @@ def probe_before():
             print("BEFORE logcat:", line, flush=True)
 
 
+def add_favourites(*labels):
+    """Puts the apps on home from the app list. Returns how many went on."""
+    added = 0
+    for label in labels:
+        n = drawer_to(label)
+        if not n:
+            continue
+        long_press(n)
+        nodes, _raw = dump()
+        if tap_text(nodes, "Añadir a la pantalla principal"):
+            added += 1
+        else:
+            back()
+    return added
+
+
+def apply_wallpapers(count):
+    """Applies the first [count] designs from the chooser, one by one, with a screenshot of home on each. Returns their names."""
+    seen = []
+    for i in range(count):
+        if not home_menu("Fondo de pantalla", "Wallpaper"):
+            print("no wallpaper entry", flush=True)
+            break
+        time.sleep(2)
+        cell = None
+        for _ in range(30):
+            nodes, _raw = dump()
+            cells = [n for n in nodes if n.get("content-desc", "").startswith(("Fondo ", "Wallpaper "))]
+            # The last row ends near the bottom of the sheet: enough of it in view to tap is enough
+            cell = next((n for n in cells if n["content-desc"] not in seen
+                         and n["box"][3] - n["box"][1] > 150 and n["box"][1] < H * 0.8), None)
+            if cell:
+                break
+            swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.45), 500)
+        if not cell:
+            back()
+            break
+        seen.append(cell["content-desc"])
+        tap((center(cell)[0], (cell["box"][1] + min(cell["box"][3], int(H * 0.9))) // 2))
+        time.sleep(6)
+        home()
+        time.sleep(1.5)
+        shot("wallpaper_" + cell["content-desc"].split(" ", 1)[1])
+    return seen
+
+
+def wallpapers_only():
+    """The round of every design, on a home with apps on it, to see how the names read on each."""
+    names = ("Calendar", "Chrome", "Cámara", "Contactos", "Ajustes", "Archivos", "Fotos",
+             "Gmail", "Google", "Maps", "Mensajes", "Reloj", "Teléfono", "YouTube")
+    added = add_favourites(*names)
+    home()
+    check("wallpaper: home has apps on it to read against the designs", added >= 10, str(added))
+    seen = apply_wallpapers(DESIGNS)
+    check(f"wallpaper: all {DESIGNS} designs can be applied", len(seen) == DESIGNS, str(seen))
+    finish()
+
+
+def finish():
+    """Looks for crashes in the system log, saves it and prints the totals."""
+    log = adb("logcat", "-d", "-v", "time", timeout=120).stdout.decode(errors="replace")
+    pid = sh(f"pidof {PKG}").strip()
+    keep = [l for l in log.splitlines()
+            if "AndroidRuntime" in l or "System.err" in l or "olauncher" in l.lower() or (pid and f"({pid:>5})" in l)
+            or "AppWidget" in l]
+    open(f"{OUT}/logcat.txt", "w").write("\n".join(keep[-4000:]))
+    print("logcat lines kept:", len(keep), flush=True)
+    # Every crash, of any process, keeps its whole stack in crashes.txt (logcat.txt only keeps
+    # the last lines). A crash of another app (Google services on an emulator without an
+    # account, say) is reported but only a crash of the launcher fails the run.
+    lines = log.splitlines()
+    blocks = []
+    for i, l in enumerate(lines):
+        if "FATAL EXCEPTION" in l:
+            pid_tag = l[l.find("("):l.find(")") + 1]
+            block = [x for x in lines[i:i + 80] if pid_tag in x and "AndroidRuntime" in x]
+            blocks.append(block)
+    open(f"{OUT}/crashes.txt", "w").write("\n\n".join("\n".join(b) for b in blocks))
+    ours = [b for b in blocks if any(f"Process: {PKG}," in x for x in b)]
+    others = [b for b in blocks if b not in ours]
+    for b in others:
+        proc = next((x.split("Process: ", 1)[1] for x in b if "Process: " in x), "?")
+        print("NOTE  another app crashed (not the launcher):", b[0][:18], proc, flush=True)
+    stray = [l for l in lines if "AndroidRuntime" in l and PKG in l and "Process: " not in l]
+    check("no crash in the whole run", not ours and not stray, str([b[:4] for b in ours[:2]] + stray[:2]))
+    check("the launcher is still running", bool(pid))
+
+    failed = [n for n, ok in RESULTS if not ok]
+    print(f"\nCHECKS: {len(RESULTS) - len(failed)} passed, {len(failed)} failed", flush=True)
+    for n in failed:
+        print("  FAILED:", n, flush=True)
+
+
 def main():
     global W, H, EMPTY
     m = re.search(r"(\d+)x(\d+)", sh("wm size"))
@@ -609,6 +717,9 @@ def main():
     check("home: clock on screen", find(nodes, rid="clock"))
     check("home: empty favourites explain themselves", find(nodes, contains="Desliza a la izquierda"))
     check("home: no first-run tips over the screen", not find(nodes, rid="firstRunTips"))
+    if PART == "wallpapers":
+        wallpapers_only()
+        return
 
     # ------------------------------------------------------------ the app list
     nodes = open_drawer()
@@ -901,17 +1012,7 @@ def main():
 
     # ------------------------------------------------------------ more favourites than room
     open_drawer()
-    extra = 0
-    for label in ["Ajustes", "Archivos", "Fotos", "Gmail", "Google", "Maps", "Mensajes", "Reloj", "Teléfono", "YouTube"]:
-        n = drawer_to(label)
-        if not n:
-            continue
-        long_press(n)
-        nodes, _raw = dump()
-        if tap_text(nodes, "Añadir a la pantalla principal"):
-            extra += 1
-        else:
-            back()
+    extra = add_favourites("Ajustes", "Archivos", "Fotos", "Gmail", "Google", "Maps", "Mensajes", "Reloj", "Teléfono", "YouTube")
     print("extra favourites:", extra, flush=True)
     home()
     nodes = shot("home_many_favourites")
@@ -1008,32 +1109,11 @@ def main():
         nodes = shot("wallpaper_chooser_scrolled")
         check("wallpaper: the list goes on to the last design", last)
         back()
-    seen = []
-    for i in range(43):
-        if not home_menu("Fondo de pantalla", "Wallpaper"):
-            print("no wallpaper entry", flush=True)
-            break
-        time.sleep(2)
-        cell = None
-        for _ in range(30):
-            nodes, _raw = dump()
-            cells = [n for n in nodes if n.get("content-desc", "").startswith(("Fondo ", "Wallpaper "))]
-            # The last row ends near the bottom of the sheet: enough of it in view to tap is enough
-            cell = next((n for n in cells if n["content-desc"] not in seen
-                         and n["box"][3] - n["box"][1] > 150 and n["box"][1] < H * 0.8), None)
-            if cell:
-                break
-            swipe(W // 2, int(H * 0.7), W // 2, int(H * 0.45), 500)
-        if not cell:
-            back()
-            break
-        seen.append(cell["content-desc"])
-        tap((center(cell)[0], (cell["box"][1] + min(cell["box"][3], int(H * 0.9))) // 2))
-        time.sleep(6)
-        home()
-        time.sleep(1.5)
-        shot("wallpaper_" + cell["content-desc"].split(" ", 1)[1])
-    check("wallpaper: all 43 designs can be applied", len(seen) == 43, str(seen))
+    if PART == "main":
+        check("wallpaper: designs can be applied", len(apply_wallpapers(3)) == 3)
+    else:
+        seen = apply_wallpapers(DESIGNS)
+        check(f"wallpaper: all {DESIGNS} designs can be applied", len(seen) == DESIGNS, str(seen))
 
     # One design without widgets and with few favourites is checked at the end, on a clean home screen
     if home_menu("Personalizar inicio", "Personalizar", "Personalize home", "Personalize"):
@@ -1104,10 +1184,13 @@ def main():
         search = find(nodes, rid="search")
         ime_top = search["box"][3] if search else H // 2
         check("keyboard on: the search sits above the keyboard", search and search["box"][3] < H * 0.75, str(search and search["box"]))
-        first = titles(nodes)
+        before = title_tops(nodes)
         swipe(W // 2, int(ime_top * 0.75), W // 2, int(ime_top * 0.25), 300)
         nodes = shot("drawer_with_keyboard_scrolled")
-        check("keyboard on: the list still scrolls", titles(nodes)[:1] != first[:1], f"{first[:1]} -> {titles(nodes)[:1]}")
+        after = title_tops(nodes)
+        # By how far the names moved: a sliver of the first one may still show at the top
+        moved = [before[t] - after[t] for t in before if t in after]
+        check("keyboard on: the list still scrolls", moved and max(moved) > 40, f"moved up by {moved}")
         t = [n for n in nodes if n.get("resource-id", "").endswith("/appTitle") and n.get("text")]
         if t:
             tap(t[1] if len(t) > 1 else t[0])
@@ -2017,42 +2100,10 @@ def main():
         shot("calm_" + name)
     home()
     shot("home_final")
-
-    log = adb("logcat", "-d", "-v", "time", timeout=120).stdout.decode(errors="replace")
-    pid = sh(f"pidof {PKG}").strip()
-    keep = [l for l in log.splitlines()
-            if "AndroidRuntime" in l or "System.err" in l or "olauncher" in l.lower() or (pid and f"({pid:>5})" in l)
-            or "AppWidget" in l]
-    open(f"{OUT}/logcat.txt", "w").write("\n".join(keep[-4000:]))
-    print("logcat lines kept:", len(keep), flush=True)
-    # Every crash, of any process, keeps its whole stack in crashes.txt (logcat.txt only keeps
-    # the last lines). A crash of another app (Google services on an emulator without an
-    # account, say) is reported but only a crash of the launcher fails the run.
-    lines = log.splitlines()
-    blocks = []
-    for i, l in enumerate(lines):
-        if "FATAL EXCEPTION" in l:
-            pid_tag = l[l.find("("):l.find(")") + 1]
-            block = [x for x in lines[i:i + 80] if pid_tag in x and "AndroidRuntime" in x]
-            blocks.append(block)
-    open(f"{OUT}/crashes.txt", "w").write("\n\n".join("\n".join(b) for b in blocks))
-    ours = [b for b in blocks if any(f"Process: {PKG}," in x for x in b)]
-    others = [b for b in blocks if b not in ours]
-    for b in others:
-        proc = next((x.split("Process: ", 1)[1] for x in b if "Process: " in x), "?")
-        print("NOTE  another app crashed (not the launcher):", b[0][:18], proc, flush=True)
-    stray = [l for l in lines if "AndroidRuntime" in l and PKG in l and "Process: " not in l]
-    check("no crash in the whole run", not ours and not stray, str([b[:4] for b in ours[:2]] + stray[:2]))
-    check("the launcher is still running", bool(pid))
-
-    failed = [n for n, ok in RESULTS if not ok]
-    print(f"\nCHECKS: {len(RESULTS) - len(failed)} passed, {len(failed)} failed", flush=True)
-    for n in failed:
-        print("  FAILED:", n, flush=True)
+    finish()
 
 
 if __name__ == "__main__":
-    import os
     if os.environ.get("PROBE_BEFORE"):
         probe_before()
     else:

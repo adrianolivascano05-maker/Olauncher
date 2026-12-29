@@ -118,11 +118,14 @@ jobs:
 
   # Installs the APK on an emulator, drives it with adb and keeps a screenshot of every
   # step on the "shots" branch, so the real screens can be looked at without a phone
+  # Two parts at once, each on its own emulator: every wallpaper, and everything else
   uitest:
     needs: build
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [main, wallpapers]
     steps:
       - uses: actions/checkout@v4
 
@@ -164,12 +167,36 @@ jobs:
             mkdir -p shots
             adb install -r apk/olauncher-personal.apk
             adb install -r extras/probe-widget.apk
-            python3 .github/uitest/run.py shots > shots/run.txt 2>&1 || true
+            UITEST_PART=${{ matrix.part }} python3 .github/uitest/run.py shots > shots/run.txt 2>&1 || true
             cat shots/run.txt
-            if [ -f extras/previous.apk ]; then adb uninstall app.olauncher.personal; adb install extras/previous.apk && PROBE_BEFORE=1 python3 .github/uitest/run.py shots > shots/before.txt 2>&1 || true; cat shots/before.txt 2>/dev/null || true; fi
+            if [ "${{ matrix.part }}" = main ] && [ -f extras/previous.apk ]; then adb uninstall app.olauncher.personal; adb install extras/previous.apk && PROBE_BEFORE=1 python3 .github/uitest/run.py shots > shots/before.txt 2>&1 || true; cat shots/before.txt 2>/dev/null || true; fi
+
+      - name: Keep this part's screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-${{ matrix.part }}
+          path: shots
+
+  # Both parts on one branch: the main one at the top, the wallpapers in their own folder
+  shots:
+    needs: uitest
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: shots-main
+          path: shots
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: shots-wallpapers
+          path: shots/wallpapers
 
       - name: Publish screenshots to the shots branch
-        if: always()
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
