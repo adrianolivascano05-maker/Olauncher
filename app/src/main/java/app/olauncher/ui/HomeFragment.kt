@@ -91,6 +91,7 @@ import app.olauncher.helper.openAlarmApp
 import app.olauncher.helper.openCalendar
 import app.olauncher.helper.openCameraApp
 import app.olauncher.helper.setWallpaperFromPhoto
+import app.olauncher.helper.setFullSp
 import app.olauncher.helper.showToast
 import app.olauncher.helper.visibleCalendars
 import app.olauncher.helper.upcomingEvents
@@ -373,7 +374,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val options = sequence {
             // Written bigger on purpose, the favourites keep that size: the agenda gives way first,
             // or one more step of the slider could make them smaller
-            if (agendaWanted && favScale() > 1f) for (rows in AgendaCardView.MAX_ROWS downTo 0) yield(rows to 0)
+            if (agendaWanted && favScale() * resources.configuration.fontScale > 1f) for (rows in AgendaCardView.MAX_ROWS downTo 0) yield(rows to 0)
             if (agendaWanted) {
                 for (rows in AgendaCardView.MAX_ROWS downTo 1) for (fit in 0..1) yield(rows to fit)
                 for (rows in AgendaCardView.MAX_ROWS downTo 1) yield(rows to 2)
@@ -420,7 +421,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun favouriteRowHeight(option: FavouriteFit): Int {
-        scratchText.textSize = option.sp * favScale()
+        scratchText.setFullSp(option.sp * favScale())
         val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
         scratchText.measure(unspecified, unspecified)
         return scratchText.measuredHeight + 2 * favouritePadding(option)
@@ -437,7 +438,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val padding = favouritePadding(option)
         homeAppViews.forEach { view ->
             (view.parent as? ViewGroup)?.removeView(view)
-            view.textSize = option.sp * favScale()
+            view.setFullSp(option.sp * favScale())
             view.setPadding(0, padding, 0, padding)
             favouriteIcon(view)?.let { putFavouriteIcon(view, it) }
         }
@@ -999,8 +1000,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         applyCornerAction()
     }
 
-    /** The ring's width and the clock's size in pixels, as the layout has them (font scale included). */
-    private var ringClockSize = Pair(0, 0f)
+    /** The ring's width in pixels, as the layout has it. */
+    private var ringWidth = 0
 
     /**
      * "Anillo": the clock inside the day ring, the day's info beside it.
@@ -1009,7 +1010,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private fun applyClockStyle() {
         val frame = binding.clockFrame
         val info = binding.dayInfo
-        if (ringClockSize.first == 0) ringClockSize = Pair(frame.layoutParams.width, binding.clock.textSize)
+        if (ringWidth == 0) ringWidth = frame.layoutParams.width
         binding.clock.typeface = requireContext().appTypeface(if (prefs.clockStyle == Constants.ClockStyle.LARGE) FontWeight.LIGHT else FontWeight.REGULAR)
         val large = prefs.clockStyle == Constants.ClockStyle.LARGE
         val ring = sizeClock(large)
@@ -1041,21 +1042,15 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val clock = binding.clock
         val scale = prefs.clockScale
         val metrics = resources.displayMetrics
-        // Pixels for the ring's size: Android scales big text less than small (non-linear font
-        // scaling), so turning pixels back into sp would shrink the clock
-        if (large) clock.setTextSize(
-            TypedValue.COMPLEX_UNIT_SP,
-            scale * if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) LARGE_CLOCK_LAND_SP
-            else LARGE_CLOCK_SP
-        )
-        else clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, ringClockSize.second * scale)
+        val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        clock.setFullSp(scale * if (!large) RING_CLOCK_SP else if (landscape) LARGE_CLOCK_LAND_SP else LARGE_CLOCK_SP)
         val wide = clock.paint.measureText(WIDEST_TIME)
         val most = if (large) metrics.widthPixels - 72.dpToPx().toFloat()
         else minOf(metrics.widthPixels, metrics.heightPixels) * RING_MOST
         val gap = if (large) 0 else RING_GAP_DP.dpToPx()
         if (wide + gap > most) clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, clock.textSize * (most - gap) / wide)
         if (large) return 0
-        val ring = ringClockSize.first * (1f + (scale - 1f) * RING_GROWTH)
+        val ring = ringWidth * (1f + (scale - 1f) * RING_GROWTH)
         return maxOf(ring, wide + gap).coerceAtMost(most).toInt()
     }
 
@@ -1330,7 +1325,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                     text = favorite.label
                     tag = index
                     typeface = requireContext().nameTypeface()
-                    textSize = APP_TEXT_SP * favScale()
+                    setFullSp(APP_TEXT_SP * favScale())
                     maxLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END
                     gravity = prefs.homeAlignment
@@ -2226,6 +2221,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         const val APP_TEXT_SP = 24f
         /** The clock in the "Grande" style, with no ring around it */
         const val LARGE_CLOCK_SP = 64f
+        const val RING_CLOCK_SP = 32f
         const val LARGE_CLOCK_LAND_SP = 44f
         const val WIDEST_TIME = "00:00"
         /** The ring: how much of the clock's growth it takes, the air inside it, and its most of the screen */

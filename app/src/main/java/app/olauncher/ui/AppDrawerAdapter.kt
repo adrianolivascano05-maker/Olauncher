@@ -27,6 +27,7 @@ import app.olauncher.helper.AppIcons
 import app.olauncher.helper.SearchKey
 import app.olauncher.helper.SearchQuery
 import app.olauncher.helper.hideKeyboard
+import app.olauncher.helper.setFullSp
 import app.olauncher.helper.showKeyboard
 import java.util.concurrent.ConcurrentHashMap
 
@@ -177,7 +178,7 @@ class AppDrawerAdapter(
                     false
                 ).also {
                     if (flatText) it.appTitle.setShadowLayer(0f, 0f, 0f, 0)
-                    it.appTitle.textSize = NAME_SP * nameScale
+                    it.appTitle.setFullSp(NAME_SP * nameScale)
                 }
             )
         }

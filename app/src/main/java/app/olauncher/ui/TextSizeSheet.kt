@@ -40,7 +40,11 @@ object TextSizeSheet {
 
     private const val STEP = 5
     private const val PLAIN = 100
-    private const val SAMPLE_DP = 116
+    private const val SAMPLE_DP = 112
+    /** Most of the screen's height it takes: every slider in view at once on a common phone */
+    private const val HEIGHT_FRACTION = 0.88f
+    /** Height of a line against its letters */
+    private const val LINE = 1.4f
     /** Home is written again once the finger rests, not at every step. */
     private const val SETTLE_MS = 180L
 
@@ -146,7 +150,7 @@ object TextSizeSheet {
             })
             list.addView(LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
-                setPadding(0, 10.dpToPx(), 0, 0)
+                setPadding(0, 8.dpToPx(), 0, 0)
                 addView(text(context, R.style.TextSmall, name), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 addView(value)
             })
@@ -186,7 +190,7 @@ object TextSizeSheet {
             addView(list, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         sample.show(0)
-        dialog.setView(pinnedSheet(context, header, scroll, footer))
+        dialog.setView(pinnedSheet(context, header, scroll, footer, HEIGHT_FRACTION))
         dialog.setOnDismissListener {
             sample.view.removeCallbacks(apply)
             if (waiting) apply.run()
@@ -227,11 +231,17 @@ object TextSizeSheet {
             return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, metrics)
         }
 
-        private fun write(view: TextView, value: String, sp: Float, light: Boolean = false) {
-            view.visibility = if (value.isEmpty()) View.GONE else View.VISIBLE
+        /** The clock and the names grow in full, as [app.olauncher.helper.fullSp] writes them. */
+        private fun big(sp: Float) = sp * context.resources.displayMetrics.density * prefs.textSizeScale
+
+        private fun write(view: TextView, value: String, pixels: Float, light: Boolean = false) {
+            // Too big for two lines, one is enough to see the size
+            val room = SAMPLE_DP.dpToPx() / LINE
+            val fits = view === first || first.textSize + pixels <= room
+            view.visibility = if (value.isEmpty() || !fits) View.GONE else View.VISIBLE
             view.text = value
             view.typeface = context.appTypeface(if (light) FontWeight.LIGHT else FontWeight.REGULAR)
-            view.setTextSize(TypedValue.COMPLEX_UNIT_PX, pixels(sp))
+            view.setTextSize(TypedValue.COMPLEX_UNIT_PX, minOf(pixels, room))
         }
 
         fun show(part: Int) {
@@ -240,28 +250,28 @@ object TextSizeSheet {
             when (part) {
                 1 -> {
                     val large = prefs.clockStyle == Constants.ClockStyle.LARGE
-                    write(first, DateFormat.getTimeFormat(context).format(Date()), (if (large) 64f else 32f) * prefs.clockScale, large)
-                    write(second, "", 13f)
+                    write(first, DateFormat.getTimeFormat(context).format(Date()), big((if (large) 64f else 32f) * prefs.clockScale), large)
+                    write(second, "", 0f)
                 }
                 2 -> {
-                    write(first, date, 17f * prefs.dayScale)
-                    write(second, context.getString(R.string.home_info_battery, 82), 13f * prefs.dayScale)
+                    write(first, date, pixels(17f * prefs.dayScale))
+                    write(second, context.getString(R.string.home_info_battery, 82), pixels(13f * prefs.dayScale))
                 }
                 3 -> {
-                    write(first, apps.first(), 24f * prefs.favScale)
-                    write(second, apps.getOrElse(1) { "" }, 24f * prefs.favScale)
+                    write(first, apps.first(), big(24f * prefs.favScale))
+                    write(second, apps.getOrElse(1) { "" }, big(24f * prefs.favScale))
                 }
                 4 -> {
-                    write(first, event, 14f * prefs.agendaScale)
-                    write(second, "", 13f)
+                    write(first, event, pixels(14f * prefs.agendaScale))
+                    write(second, "", 0f)
                 }
                 5 -> {
-                    write(first, apps.first(), 18f * prefs.listScale)
-                    write(second, apps.getOrElse(1) { "" }, 18f * prefs.listScale)
+                    write(first, apps.first(), big(18f * prefs.listScale))
+                    write(second, apps.getOrElse(1) { "" }, big(18f * prefs.listScale))
                 }
                 else -> {
-                    write(first, date, 17f * prefs.dayScale)
-                    write(second, apps.first(), 24f * prefs.favScale)
+                    write(first, date, pixels(17f * prefs.dayScale))
+                    write(second, apps.first(), big(24f * prefs.favScale))
                 }
             }
         }

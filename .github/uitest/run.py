@@ -2104,6 +2104,9 @@ def text_sizes():
     for label in SIZES:
         seen[label] = size_bar(label)[0] is not None
     check("text size: a slider for each part", all(seen.values()), str(seen))
+    bars = [n for n in nodes if "SeekBar" in n.get("class", "")]
+    check("text size: every slider is in view at once", len(bars) == len(SIZES)
+          and all(height(n) >= 40 * DENSITY for n in bars), str([height(n) for n in bars]))
     # Moving over the sheet to scroll it must not move the sliders under the finger
     shown = {}
     for label in SIZES:
@@ -2184,7 +2187,7 @@ def text_sizes():
     home()
     now = home_sizes()
     nodes = shot("home_biggest")
-    check("text size: at 150 % everything on home is bigger", all(now[k] > before[k] * 1.03 for k in ("clock", "date", "info", "favourite")),
+    check("text size: at 150 % everything on home is bigger", all(now[k] > before[k] * 1.15 for k in ("clock", "date", "info", "favourite", "day")),
           f"{before} -> {now}")
     check("text size: at 150 % the favourites are all there", now["favourites"] == before["favourites"], str(now["favourites"]))
     open_drawer()

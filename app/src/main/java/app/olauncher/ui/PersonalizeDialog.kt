@@ -147,7 +147,8 @@ object PersonalizeDialog {
                 setBackgroundResource(outValue.resourceId)
                 addView(text(context, R.style.TextSmall, context.getString(label)),
                     LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                addView(valueView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                addView(valueView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    .apply { marginStart = 6.dpToPx() })
                 setOnClickListener {
                     it.haptic(HapticFeedbackConstants.VIRTUAL_KEY)
                     onTap()
