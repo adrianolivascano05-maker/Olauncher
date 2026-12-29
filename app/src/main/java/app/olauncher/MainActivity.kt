@@ -141,7 +141,7 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         restartLauncherOrCheckTheme()
         try {
-            HomeWidgetHost.get(this).startListening()
+            HomeWidgetHost.listening(this).shown(this)
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -193,7 +193,7 @@ class MainActivity : AppCompatActivity() {
         if (!isChangingConfigurations) PersonalizeDialog.forgetPlace()
         backToHomeScreen()
         try {
-            HomeWidgetHost.get(this).stopListening()
+            HomeWidgetHost.listening(this).gone(this)
         } catch (e: Exception) {
             e.printStackTrace()
         }

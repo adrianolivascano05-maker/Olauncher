@@ -544,7 +544,7 @@ def widget_headers(nodes):
 
 
 def widget_drawn(nodes, name):
-    """True once the widget has something to read in it (the "loading" card of its app has not)."""
+    """True once the widget has something to read in it (the card Android puts first has not)."""
     box = next((n["box"] for n in widget_headers(nodes) if n["content-desc"].startswith(f"Widget {name}")), None)
     return bool(box) and any("homeWidgets" in n["anc"] and n.get("text") and box[1] <= n["box"][1] < box[3] for n in nodes)
 
@@ -1380,15 +1380,16 @@ def widgets():
         first_name = widget_titles(nodes)[0]
         open_box = heads[0]["box"]
         check("widgets: the widget is tall enough to read", open_box[3] - open_box[1] > H * 0.15, str(open_box))
-        # On a fresh emulator Calendar has never run: it answers with a "loading" card, and the
-        # launcher asks it again (after 3, 12 and 40 s) until it has drawn the widget
+        # Until Calendar answers, Android shows a card with its icon. What it sends must reach the
+        # widget with nothing else done: once made the default launcher, home had stopped listening
+        # to its widgets until another app had been opened (nothing in this part has opened one)
         began = time.time()
         shown = False
-        while not shown and time.time() < began + 100:
+        while not shown and time.time() < began + 60:
             shown = widget_drawn(dump()[0], first_name)
             if not shown:
                 time.sleep(2)
-        check("widgets: a widget whose app was not running gets drawn by itself", shown, f"{time.time() - began:.0f} s")
+        check("widgets: a widget just added gets drawn by itself", shown, f"{time.time() - began:.0f} s")
         shot("widget_drawn")
         # A tap goes to the widget itself: its app opens
         tap_widget(first_name)
