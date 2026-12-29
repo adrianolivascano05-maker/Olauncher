@@ -21,29 +21,32 @@ import app.olauncher.R
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.databinding.AdapterAppDrawerBinding
+import app.olauncher.databinding.AdapterAppDrawerRenameBinding
 import app.olauncher.databinding.AdapterPrivateSpaceHeaderBinding
 import app.olauncher.helper.AppIcons
-import app.olauncher.helper.appLabelMatches
+import app.olauncher.helper.SearchKey
+import app.olauncher.helper.SearchQuery
 import app.olauncher.helper.hideKeyboard
-import app.olauncher.helper.isSystemApp
 import app.olauncher.helper.showKeyboard
+import java.util.concurrent.ConcurrentHashMap
 
 class AppDrawerAdapter(
     private var flag: Int,
     private val appLabelGravity: Int,
     private val appClickListener: (AppModel) -> Unit,
-    private val appInfoListener: (AppModel) -> Unit,
-    private val appDeleteListener: (AppModel) -> Unit,
-    private val appHideListener: (AppModel, Int) -> Unit,
     private val appRenameListener: (AppModel, String) -> Unit,
     private val privateSpaceToggleListener: () -> Unit = {},
     private val privateSpaceSettingsListener: () -> Unit = {},
-    private val isFavorite: (AppModel) -> Boolean = { false },
-    private val appFavoriteListener: (AppModel) -> Unit = {},
-    /** Long press on an app. True when the caller showed its own menu, so the inline bar stays away. */
+    /** Long press on an app: the caller shows its menu and answers true. */
     private val appLongClickListener: (AppModel) -> Boolean = { false },
     /** Each app's icon beside its name (Personalize: "Iconos en la lista"). */
     private val showIcons: Boolean = false,
+    /** Colour of the first search result, the one Enter opens. */
+    private val accentColor: Int = 0,
+    /** How often an app was opened: between equally good search results, the most used comes first. */
+    private val usageCount: (AppModel) -> Int = { 0 },
+    /** The list has a solid background: the names need no shadow (it is for the wallpaper). */
+    private val flatText: Boolean = false,
 ) : ListAdapter<AppModel, RecyclerView.ViewHolder>(DIFF_CALLBACK), Filterable {
 
     companion object {
@@ -116,6 +119,35 @@ class AppDrawerAdapter(
     }
     var appFilteredList: MutableList<AppModel> = mutableListOf()
 
+    /** The first result while searching: Enter opens it, and it is drawn in the accent colour. */
+    private var topApp: AppModel? = null
+
+    /** Names made ready for the search, kept between key presses. */
+    private val searchKeys = ConcurrentHashMap<String, SearchKey>()
+
+    private fun searchKey(app: AppModel): SearchKey {
+        val real = (app as? AppModel.App)?.realLabel
+        return searchKeys.getOrPut(app.appLabel + '\u0000' + real.orEmpty()) { SearchKey(app.appLabel, real) }
+    }
+
+    private class Ranked(val app: AppModel, val score: Int, val used: Int)
+
+    /**
+     * The apps that answer [text], best first: a name that starts with it, then a later word
+     * that does, then a match anywhere; between equals the most opened, then A to Z as listed.
+     */
+    private fun ranked(text: CharSequence): MutableList<AppModel> {
+        val query = SearchQuery(text)
+        return appsList
+            .mapNotNull { app ->
+                if (app is AppModel.PrivateSpaceHeader) return@mapNotNull null
+                val score = searchKey(app).score(query)
+                if (score > 0) Ranked(app, score, usageCount(app)) else null
+            }
+            .sortedWith(compareByDescending<Ranked> { it.score }.thenByDescending { it.used })
+            .mapTo(mutableListOf<AppModel>()) { it.app }
+    }
+
     override fun getItemViewType(position: Int): Int {
         return when (if (position in 0 until itemCount) getItem(position) else null) {
             is AppModel.PrivateSpaceHeader -> VIEW_TYPE_PRIVATE_HEADER
@@ -138,7 +170,7 @@ class AppDrawerAdapter(
                     LayoutInflater.from(parent.context),
                     parent,
                     false
-                )
+                ).also { if (flatText) it.appTitle.setShadowLayer(0f, 0f, 0f, 0) }
             )
         }
     }
@@ -159,21 +191,16 @@ class AppDrawerAdapter(
                 }
 
                 is ViewHolder -> holder.bind(
-                    flag,
                     appLabelGravity,
                     myUserHandle,
                     appModel,
                     appClickListener,
-                    appDeleteListener,
-                    appInfoListener,
-                    appHideListener,
                     appRenameListener,
-                    isFavorite,
-                    appFavoriteListener,
                     appLongClickListener,
                     showIcons,
                     minutesLeft[appModel.appPackage],
                     appModel.appPackage.isNotEmpty() && blockedNow(appModel.appPackage),
+                    if (topApp != null && appModel == topApp) accentColor else 0,
                 )
             }
         } catch (e: Exception) {
@@ -189,10 +216,7 @@ class AppDrawerAdapter(
                 isBangSearch = charSearch?.startsWith("!") ?: false
                 autoLaunch = allowAutoLaunch && (charSearch?.startsWith(" ")?.not() ?: true)
 
-                val appFilteredList = (if (charSearch.isNullOrBlank()) appsList
-                else appsList.filter { app ->
-                    app !is AppModel.PrivateSpaceHeader && appLabelMatches(app.appLabel, charSearch)
-                } as MutableList<AppModel>)
+                val appFilteredList = if (charSearch.isNullOrBlank()) appsList else ranked(charSearch)
 
                 val filterResults = FilterResults()
                 filterResults.values = appFilteredList
@@ -204,7 +228,17 @@ class AppDrawerAdapter(
                 results?.values?.let {
                     val items = it as MutableList<AppModel>
                     appFilteredList = items
+                    val oldTop = topApp
+                    val newTop = if (constraint.isNullOrBlank()) null
+                    else items.firstOrNull { app -> app !is AppModel.PrivateSpaceHeader && app.appPackage.isNotEmpty() }
+                    topApp = newTop
                     submitList(appFilteredList) {
+                        if (oldTop != newTop) {
+                            // Rows that only moved keep their colour: redraw the old first one and the new
+                            val oldAt = if (oldTop != null) currentList.indexOf(oldTop) else -1
+                            if (oldAt >= 0) notifyItemChanged(oldAt)
+                            if (newTop != null && itemCount > 0 && oldAt != 0) notifyItemChanged(0)
+                        }
                         autoLaunch(constraint?.toString())
                     }
                 }
@@ -275,6 +309,13 @@ class AppDrawerAdapter(
     class ViewHolder(private val binding: AdapterAppDrawerBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
+        private val nameColors = binding.appTitle.textColors
+        private var bound: AppModel? = null
+        private var renameListener: (AppModel, String) -> Unit = { _, _ -> }
+
+        /** The rename field: built the first time a row is renamed, not for every row of the list. */
+        private var rename: AdapterAppDrawerRenameBinding? = null
+
         /**
          * The app's icon at the side the name is aligned to. Until it loads, an empty square of
          * the same size holds its place, so the name never jumps.
@@ -298,36 +339,38 @@ class AppDrawerAdapter(
                 if (atEnd) appTitle.setCompoundDrawablesRelative(null, null, icon, null)
                 else appTitle.setCompoundDrawablesRelative(icon, null, null, null)
             }
-            put(AppIcons.cached(app) ?: android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+            val ready = AppIcons.cached(app)
+            if (ready != null) {
+                put(ready)
+                return@with
+            }
+            put(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
             AppIcons.load(root.context, app) { icon -> if (appTitle.tag == key) put(icon) }
         }
 
         fun bind(
-            flag: Int,
             appLabelGravity: Int,
             myUserHandle: UserHandle,
             appModel: AppModel,
             clickListener: (AppModel) -> Unit,
-            appDeleteListener: (AppModel) -> Unit,
-            appInfoListener: (AppModel) -> Unit,
-            appHideListener: (AppModel, Int) -> Unit,
             appRenameListener: (AppModel, String) -> Unit,
-            isFavorite: (AppModel) -> Boolean,
-            appFavoriteListener: (AppModel) -> Unit,
             appLongClickListener: (AppModel) -> Boolean,
             showIcons: Boolean,
             minutesLeft: Int? = null,
             blocked: Boolean = false,
+            /** The accent colour for the first search result, 0 for every other row. */
+            topColor: Int = 0,
         ) = with(binding) {
-            appHideLayout.visibility = View.GONE
-            renameLayout.visibility = View.GONE
+            bound = appModel
+            renameListener = appRenameListener
+            rename?.renameLayout?.visibility = View.GONE
             appTitle.visibility = View.VISIBLE
-            appTitle.animate().cancel()
             appTitle.animate().cancel()
             appTitle.alpha = if (blocked) BLOCKED_ALPHA else 1f
             appTitle.setTag(R.id.appTitle, blocked)
             appTitle.translationX = 0f
             appTitle.setOnTouchListener(if (appModel.appPackage.isEmpty()) null else PRESS_FEEDBACK)
+            if (topColor != 0) appTitle.setTextColor(topColor) else appTitle.setTextColor(nameColors)
 
             // Show indicators in title based on app type and state
             appTitle.text = android.text.SpannableStringBuilder().apply {
@@ -348,69 +391,41 @@ class AppDrawerAdapter(
             otherProfileIndicator.isVisible = appModel.user != myUserHandle
 
             appTitle.setOnClickListener { clickListener(appModel) }
-
             appTitle.setOnLongClickListener {
-                if (appModel.appPackage.isNotEmpty() && appLongClickListener(appModel)) {
+                if (appModel.appPackage.isNotEmpty() && appLongClickListener(appModel))
                     it.haptic(android.view.HapticFeedbackConstants.LONG_PRESS)
-                } else if (appModel.appPackage.isNotEmpty()) {
-                    appDelete.alpha = when (
-                        appModel is AppModel.PinnedShortcut || !root.context.isSystemApp(appModel.appPackage, appModel.user)
-                    ) {
-                        true -> 1.0f
-                        false -> 0.5f
-                    }
-                    appDelete.text = if (appModel is AppModel.PinnedShortcut)
-                        root.context.getString(R.string.remove)
-                    else
-                        root.context.getString(R.string.delete)
-                    appHide.text = if (flag == Constants.FLAG_HIDDEN_APPS)
-                        root.context.getString(R.string.adapter_show)
-                    else
-                        root.context.getString(R.string.adapter_hide)
-                    appTitle.visibility = View.INVISIBLE
-                    appHide.alpha = when (appModel is AppModel.PinnedShortcut) {
-                        true -> 0.5f
-                        false -> 1.0f
-                    }
-                    appHideLayout.visibility = View.VISIBLE
-                    // Only allow renaming non hidden apps
-                    appRename.isVisible = flag != Constants.FLAG_HIDDEN_APPS
-                    // Favourites are the apps on the home screen
-                    appFavorite.isVisible = flag == Constants.FLAG_LAUNCH_APP
-                    appFavorite.text = root.context.getString(
-                        if (isFavorite(appModel)) R.string.favorite_remove else R.string.favorite_add
-                    )
-                }
                 true
             }
+        }
 
-            // Configure rename behavior
-            appRename.setOnClickListener {
-                if (appModel.appPackage.isNotEmpty()) {
-                    etAppRename.hint = getAppName(etAppRename.context, appModel.appPackage, appModel.user)
-                    etAppRename.setText(appModel.appLabel)
-                    etAppRename.setSelectAllOnFocus(true)
-                    renameLayout.visibility = View.VISIBLE
-                    appHideLayout.visibility = View.GONE
-                    etAppRename.showKeyboard()
-                    etAppRename.imeOptions = EditorInfo.IME_ACTION_DONE
-                }
+        /** Opens this row's own rename field, with the keyboard. */
+        fun startRename() {
+            val app = bound?.takeIf { it.appPackage.isNotEmpty() } ?: return
+            val field = rename ?: AdapterAppDrawerRenameBinding.bind(binding.renameStub.inflate()).also {
+                rename = it
+                wireRename(it)
             }
+            with(field) {
+                etAppRename.hint = getAppName(etAppRename.context, app.appPackage, app.user)
+                etAppRename.setText(app.appLabel)
+                etAppRename.setSelectAllOnFocus(true)
+                renameLayout.visibility = View.VISIBLE
+                etAppRename.showKeyboard()
+                etAppRename.imeOptions = EditorInfo.IME_ACTION_DONE
+            }
+        }
+
+        private fun wireRename(field: AdapterAppDrawerRenameBinding) = with(field) {
             etAppRename.onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
-                appTitle.visibility = if (hasFocus) View.INVISIBLE else View.VISIBLE
+                binding.appTitle.visibility = if (hasFocus) View.INVISIBLE else View.VISIBLE
             }
             etAppRename.addTextChangedListener(object : TextWatcher {
                 override fun afterTextChanged(s: Editable?) {
-                    etAppRename.hint = getAppName(etAppRename.context, appModel.appPackage, appModel.user)
+                    val app = bound ?: return
+                    etAppRename.hint = getAppName(etAppRename.context, app.appPackage, app.user)
                 }
 
-                override fun beforeTextChanged(
-                    s: CharSequence?,
-                    start: Int,
-                    count: Int,
-                    after: Int,
-                ) {
-                }
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
 
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                     etAppRename.hint = ""
@@ -418,51 +433,28 @@ class AppDrawerAdapter(
             })
             etAppRename.setOnEditorActionListener { _, actionCode, _ ->
                 if (actionCode == EditorInfo.IME_ACTION_DONE) {
+                    val app = bound
                     val renameLabel = etAppRename.text.toString().trim()
-                    if (renameLabel.isNotBlank() && appModel.appPackage.isNotBlank()) {
-                        appRenameListener(appModel, renameLabel)
+                    if (app != null && renameLabel.isNotBlank() && app.appPackage.isNotBlank()) {
+                        renameListener(app, renameLabel)
                         renameLayout.visibility = View.GONE
                     }
-                    true
                 }
                 false
             }
             tvSaveRename.setOnClickListener {
                 etAppRename.hideKeyboard()
+                val app = bound ?: return@setOnClickListener
                 val renameLabel = etAppRename.text.toString().trim()
-                if (renameLabel.isNotBlank() && appModel.appPackage.isNotBlank()) {
-                    appRenameListener(appModel, renameLabel)
-                    renameLayout.visibility = View.GONE
-                } else {
-                    appRenameListener(
-                        appModel,
-                        getAppName(etAppRename.context, appModel.appPackage, appModel.user)
-                    )
-                    renameLayout.visibility = View.GONE
-                }
-            }
-            appInfo.setOnClickListener { appInfoListener(appModel) }
-            appDelete.setOnClickListener { appDeleteListener(appModel) }
-            appMenuClose.setOnClickListener {
-                appHideLayout.visibility = View.GONE
-                appTitle.visibility = View.VISIBLE
+                // An empty field gives the app its own name back
+                if (renameLabel.isNotBlank() && app.appPackage.isNotBlank()) renameListener(app, renameLabel)
+                else renameListener(app, getAppName(etAppRename.context, app.appPackage, app.user))
+                renameLayout.visibility = View.GONE
             }
             appRenameClose.setOnClickListener {
                 renameLayout.visibility = View.GONE
-                appTitle.visibility = View.VISIBLE
+                binding.appTitle.visibility = View.VISIBLE
             }
-            appHide.setOnClickListener { appHideListener(appModel, bindingAdapterPosition) }
-            appFavorite.setOnClickListener {
-                it.haptic(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-                appFavoriteListener(appModel)
-                appHideLayout.visibility = View.GONE
-                appTitle.visibility = View.VISIBLE
-            }
-        }
-
-        /** Opens the inline rename field of this row, as its Rename button does. */
-        fun startRename() {
-            binding.appRename.performClick()
         }
 
         private fun getAppName(context: Context, appPackage: String, user: UserHandle): String {

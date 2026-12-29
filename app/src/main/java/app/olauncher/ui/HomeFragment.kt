@@ -120,6 +120,16 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private var favorites: List<Favorite> = emptyList()
 
     private var shownWidgetIds: List<Int> = emptyList()
+
+    /**
+     * The widget cards by id, in the order shown. They outlive the home view (the app list
+     * replaces it and it is built again on the way back), so a widget is fetched from its app
+     * and inflated once, not on every return.
+     */
+    private val widgetCards = LinkedHashMap<Int, FrameLayout>()
+
+    /** What the favourites on screen were built from; null when there are none built yet. */
+    private var favouritesShown: String? = null
     /** Last level from the battery broadcast, so the ring and the text always agree. */
     private var batteryPercent = -1
     private var batteryCharging = false
@@ -238,7 +248,11 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         populateWidgets()
         applyWallpaperDim()
         loadEvents()
-        playHomeIntro()
+        // The entrance is for arriving (the phone was unlocked, the launcher just started), not
+        // for every return from an app or from the list: then home is simply there
+        playHomeIntro(introDue)
+        introDue = false
+        recheckFavourites()
         ContextCompat.registerReceiver(
             requireContext(), minuteTicker, IntentFilter(Intent.ACTION_TIME_TICK), ContextCompat.RECEIVER_NOT_EXPORTED
         )
@@ -262,6 +276,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     override fun onPause() {
+        noteScreenOff()
         _binding?.homeAgenda?.fold()
         try {
             (requireContext().getSystemService(Context.CAMERA_SERVICE) as? CameraManager)?.unregisterTorchCallback(torchCallback)
@@ -279,6 +294,17 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             e.printStackTrace()
         }
         super.onPause()
+    }
+
+    override fun onStop() {
+        noteScreenOff()
+        super.onStop()
+    }
+
+    /** With the screen off, the next time home shows is an arrival: it plays its entrance. */
+    private fun noteScreenOff() {
+        val power = context?.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager ?: return
+        if (!power.isInteractive) introDue = true
     }
 
     private val homeFitter = android.view.ViewTreeObserver.OnGlobalLayoutListener { fitHome() }
@@ -344,8 +370,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
         if (rows != agendaRows) {
             agendaRows = rows
-            binding.homeAgenda.isVisible = rows >= 0
+            // Rows first: the card builds itself once, as it comes into view
             if (rows >= 0) binding.homeAgenda.setMaxRows(rows)
+            binding.homeAgenda.isVisible = rows >= 0
             showNextEvent()
         }
         if (fit != favFit) {
@@ -441,6 +468,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
         binding.homeAgenda.onEvent = { event -> openEvent(event) }
         binding.homeAgenda.onEventHold = { event -> showEventMenu(event) }
+        // Back from the app list the events read before are shown at once, not a moment later
+        binding.homeAgenda.setEvents(events)
     }
 
     private fun openEvent(event: AgendaEvent) = openInCalendar(
@@ -553,7 +582,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     /** The battery ring draws itself and the apps rise in one after another. */
-    private fun playHomeIntro() {
+    private fun playHomeIntro(arriving: Boolean) {
+        if (!arriving) return
         val animate = !requireContext().isSystemAnimationsDisabled()
         binding.dayRing.playIntro(animate)
         if (!animate) return
@@ -763,12 +793,20 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             container.removeAllViews()
             container.isVisible = false
             shownWidgetIds = emptyList()
+            widgetCards.clear()
             return
         }
         container.isVisible = true
         if (ids == shownWidgetIds && container.childCount == ids.size) return
 
         container.removeAllViews()
+        // The same widgets in the same order as before the view was built again: the same cards
+        if (widgetCards.keys.toList() == ids && widgetCards.values.all { detached(it) }) {
+            widgetCards.values.forEach { container.addView(it) }
+            shownWidgetIds = ids
+            return
+        }
+        widgetCards.clear()
         val shown = mutableListOf<Int>()
         ids.forEach { id ->
             val hostView = HomeWidgetHost.createView(context, id)
@@ -777,11 +815,19 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 WidgetFlow.remove(context, id)
                 return@forEach
             }
-            container.addView(buildWidgetCard(id, hostView, shown.size))
+            val card = buildWidgetCard(id, hostView, shown.size)
+            container.addView(card)
+            widgetCards[id] = card
             shown.add(id)
         }
         shownWidgetIds = shown
         container.isVisible = shown.isNotEmpty()
+    }
+
+    /** Takes [card] out of the view it was in; false if that view would not let it go. */
+    private fun detached(card: View): Boolean {
+        (card.parent as? ViewGroup)?.removeView(card)
+        return card.parent == null
     }
 
     /**
@@ -1152,6 +1198,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val context = requireContext()
         val layout = binding.homeAppsLayout
         favorites = Favorites.load(prefs)
+        // Asking Android whether each favourite is still installed is the slow part of coming
+        // home: the answers are kept, and checked again in the background (recheckFavourites)
+        val present = favorites.map { favorite -> available.getOrPut(favorite) { isAvailable(context, favorite) ?: true } }
+        val built = favouritesKey(present)
+        if (built == favouritesShown) return
+        favouritesShown = built
         layout.removeAllViews()
         homeAppViews.clear()
 
@@ -1169,7 +1221,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
         val padding = resources.getDimensionPixelSize(R.dimen.home_app_padding_vertical)
         favorites.withIndex()
-            .filter { isAvailable(it.value) }
+            .filter { present[it.index] }
             .forEach { (index, favorite) ->
                 val view = TextView(context).apply {
                     TextViewCompat.setTextAppearance(this, R.style.TextLarge)
@@ -1198,12 +1250,47 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         setHomeAlignment()
     }
 
+    /** Everything the favourites are drawn from: while it stays the same they are left as they are. */
+    private fun favouritesKey(present: List<Boolean>): String = listOf(
+        favorites, present, prefs.favSize, prefs.homeAlignment, prefs.homeIcons, prefs.monoIcons,
+        prefs.appFont, prefs.boldFont,
+    ).joinToString("|")
+
+    /**
+     * Asks again, off the main thread, which favourites are still installed, and builds the
+     * list again only if an answer changed (an app was uninstalled or came back).
+     */
+    private fun recheckFavourites() {
+        val appContext = context?.applicationContext ?: return
+        val list = favorites
+        if (list.isEmpty()) return
+        val main = Handler(Looper.getMainLooper())
+        Thread {
+            val now = list.map { isAvailable(appContext, it) }
+            main.post {
+                var changed = false
+                list.forEachIndexed { i, favorite ->
+                    val answer = now[i] ?: return@forEachIndexed
+                    if (available.put(favorite, answer) != answer) changed = true
+                }
+                if (!changed || _binding == null || !isAdded) return@post
+                populateFavorites(isNightNow())
+                applyNightColors(isNightNow())
+            }
+        }.start()
+    }
+
     /** The app's icon beside a favourite's name; an empty square holds its place until it loads. */
     private fun showFavouriteIcon(view: TextView, favorite: Favorite) {
         val context = requireContext()
         val key = if (favorite.isShortcut) "${favorite.packageName}//${favorite.user}"
         else "${favorite.packageName}/${favorite.activityClassName}/${favorite.user}"
-        putFavouriteIcon(view, AppIcons.cached(key) ?: ColorDrawable(Color.TRANSPARENT))
+        val ready = AppIcons.cached(key)
+        if (ready != null) {
+            putFavouriteIcon(view, ready)
+            return
+        }
+        putFavouriteIcon(view, ColorDrawable(Color.TRANSPARENT))
         val user = try {
             getUserHandleFromString(context, favorite.user)
         } catch (e: Exception) {
@@ -1231,10 +1318,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         else view.setCompoundDrawablesRelative(icon, null, null, null)
     }
 
-    private fun isAvailable(favorite: Favorite): Boolean {
-        val context = requireContext()
-        if (!favorite.isShortcut) return isPackageInstalled(context, favorite.packageName, favorite.user)
-        return try {
+    /** Whether [favorite] can still be opened; null when Android would not say. */
+    private fun isAvailable(context: Context, favorite: Favorite): Boolean? = try {
+        if (!favorite.isShortcut) isPackageInstalled(context, favorite.packageName, favorite.user)
+        else {
             val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
             val query = LauncherApps.ShortcutQuery().apply {
                 setPackage(favorite.packageName)
@@ -1242,10 +1329,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             }
             launcherApps.getShortcuts(query, getUserHandleFromString(context, favorite.user))
                 ?.any { it.id == favorite.shortcutId } == true
-        } catch (e: Exception) {
-            e.printStackTrace()
-            false
         }
+    } catch (e: Exception) {
+        e.printStackTrace()
+        null
     }
 
     private fun launchFavorite(index: Int) {
@@ -1455,8 +1542,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 MenuAction(getString(R.string.wallpaper)) { chooseWallpaper() },
                 if (AppControl(context).focusUntil > 0) MenuAction(getString(R.string.home_menu_control)) { openControl() }
                 else MenuAction(getString(R.string.home_menu_focus)) { ControlDialog.startFocus(requireContext()) { showFocusStatus() } },
-                MenuAction(getString(R.string.personalize_home)) { openPersonalize() },
-                MenuAction(getString(R.string.home_menu_settings)) { openSettings() },
+                MenuAction(getString(R.string.home_menu_settings)) { openPersonalize() },
             )
         )
     }
@@ -1499,6 +1585,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                     requireContext().showToast(getString(R.string.unable_to_open_app))
                 }
             },
+            onSystem = { openSettings() },
         )
     }
 
@@ -1894,6 +1981,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             .withEndAction {
                 if (_binding == null) return@withEndAction
                 if (fromTag != null && toTag != null) Favorites.moveTo(prefs, fromTag, toTag)
+                // Built again whatever happened, so no name is left where the drag put it
+                favouritesShown = null
                 populateFavorites(isNightNow())
                 applyNightColors(isNightNow())
             }.start()
@@ -1903,6 +1992,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         _binding?.root?.viewTreeObserver?.removeOnGlobalLayoutListener(homeFitter)
         super.onDestroyView()
         homeAppViews.clear()
+        favouritesShown = null
         shownWidgetIds = emptyList()
         // The next view starts from its layout file: the agenda hidden, nothing lifted
         agendaRows = -1
@@ -1911,7 +2001,18 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         _binding = null
     }
 
+    override fun onDestroy() {
+        widgetCards.clear()
+        super.onDestroy()
+    }
+
     private companion object {
+        /** True until home has shown once, and again whenever the screen went off in between. */
+        var introDue = true
+
+        /** Whether each favourite is still installed, as last asked. */
+        val available = HashMap<Favorite, Boolean>()
+
         /** Warm amber for night mode, easy on the eyes in the dark */
         val NIGHT_COLOR = Color.rgb(0xD9, 0xB0, 0x86)
         val SHADOW = Color.argb(0x66, 0, 0, 0)

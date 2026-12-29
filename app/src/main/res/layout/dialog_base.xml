@@ -65,7 +65,7 @@
                 tools:text="@string/rate_us_message"
                 tools:visibility="visible" />
 
-            <!-- Custom content supplies its own margins, see dialog_text_size.xml -->
+            <!-- Custom content supplies its own margins -->
             <FrameLayout
                 android:id="@+id/contentContainer"
                 android:layout_width="match_parent"

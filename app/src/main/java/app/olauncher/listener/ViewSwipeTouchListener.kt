@@ -6,18 +6,16 @@ import android.view.GestureDetector.SimpleOnGestureListener
 import android.view.MotionEvent
 import android.view.View
 import android.view.View.OnTouchListener
-import app.olauncher.data.Constants
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
+/** [OnSwipeTouchListener] for a view that also shows itself pressed: a favourite on home. */
 internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListener {
-    private var longPressOn = false
     private val gestureDetector: GestureDetector
+    private val earlyDistance =
+        OnSwipeTouchListener.EARLY_SWIPE_DP * (c?.resources?.displayMetrics?.density ?: 2.5f)
+
+    /** This touch already ran its swipe. */
+    private var swiped = false
 
     override fun onTouch(view: View, motionEvent: MotionEvent): Boolean {
         when (motionEvent.action) {
@@ -32,6 +30,7 @@ internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListen
         private val SWIPE_VELOCITY_THRESHOLD: Int = 100
 
         override fun onDown(e: MotionEvent): Boolean {
+            swiped = false
             return true
         }
 
@@ -40,21 +39,20 @@ internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListen
             return super.onSingleTapUp(e)
         }
 
-        override fun onDoubleTap(e: MotionEvent): Boolean {
-            onDoubleClick()
-            return super.onDoubleTap(e)
+        override fun onLongPress(e: MotionEvent) {
+            if (!swiped) onLongClick(view)
+            super.onLongPress(e)
         }
 
-        override fun onLongPress(e: MotionEvent) {
-            longPressOn = true
-            GlobalScope.launch {
-                delay(Constants.LONG_PRESS_DELAY_MS)
-                withContext(Dispatchers.Main) {
-                    if (isActive && longPressOn)
-                        onLongClick(view)
-                }
-            }
-            super.onLongPress(e)
+        override fun onScroll(e1: MotionEvent?, e2: MotionEvent, distanceX: Float, distanceY: Float): Boolean {
+            if (swiped || e1 == null) return false
+            val diffX = e2.x - e1.x
+            val diffY = e2.y - e1.y
+            if (maxOf(abs(diffX), abs(diffY)) < earlyDistance) return false
+            swiped = true
+            view.isPressed = false
+            swipe(diffX, diffY)
+            return true
         }
 
         override fun onFling(
@@ -63,17 +61,14 @@ internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListen
             velocityX: Float,
             velocityY: Float,
         ): Boolean {
+            if (swiped) return false
             try {
                 val diffY = event2.y - (event1?.y ?: 0F)
                 val diffX = event2.x - (event1?.x ?: 0F)
                 if (abs(diffX) > abs(diffY)) {
-                    if (abs(diffX) > SWIPE_THRESHOLD && abs(velocityX) > SWIPE_VELOCITY_THRESHOLD) {
-                        if (diffX > 0) onSwipeRight() else onSwipeLeft()
-                    }
+                    if (abs(diffX) > SWIPE_THRESHOLD && abs(velocityX) > SWIPE_VELOCITY_THRESHOLD) swipe(diffX, diffY)
                 } else {
-                    if (abs(diffY) > SWIPE_THRESHOLD && abs(velocityY) > SWIPE_VELOCITY_THRESHOLD) {
-                        if (diffY < 0) onSwipeUp() else onSwipeDown()
-                    }
+                    if (abs(diffY) > SWIPE_THRESHOLD && abs(velocityY) > SWIPE_VELOCITY_THRESHOLD) swipe(diffX, diffY)
                 }
             } catch (exception: Exception) {
                 exception.printStackTrace()
@@ -82,12 +77,19 @@ internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListen
         }
     }
 
+    private fun swipe(diffX: Float, diffY: Float) {
+        if (abs(diffX) > abs(diffY)) {
+            if (diffX > 0) onSwipeRight() else onSwipeLeft()
+        } else {
+            if (diffY < 0) onSwipeUp() else onSwipeDown()
+        }
+    }
+
     open fun onSwipeRight() {}
     open fun onSwipeLeft() {}
     open fun onSwipeUp() {}
     open fun onSwipeDown() {}
     open fun onLongClick(view: View) {}
-    private fun onDoubleClick() {}
     open fun onClick(view: View) {}
 
     init {

@@ -911,4 +911,16 @@ class Prefs(context: Context) {
     fun getAppRenameLabel(appPackage: String): String = prefs.getString(appPackage, "").toString()
 
     fun setAppRenameLabel(appPackage: String, renameLabel: String) = prefs.edit { putString(appPackage, renameLabel) }
+
+    companion object {
+        @Volatile
+        private var shared: Prefs? = null
+
+        /**
+         * One instance for the places that ask on every tap, row or frame (haptics, icon tint,
+         * animations on or off), so they do not build a new one each time.
+         */
+        fun shared(context: Context): Prefs =
+            shared ?: Prefs(context.applicationContext).also { shared = it }
+    }
 }

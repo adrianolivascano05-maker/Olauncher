@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One row of the app list coming in: it rises a little and fades in. The layout animation
-     starts each row about 30 ms after the one above, so the list arrives as a cascade. -->
+     starts each row about 11 ms after the one above, so the list arrives as a quick cascade
+     and is at rest about as soon as the panel is. -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
-    android:duration="260"
+    android:duration="180"
     android:interpolator="@android:anim/decelerate_interpolator"
     android:shareInterpolator="true">
 
     <translate
-        android:fromYDelta="40%"
+        android:fromYDelta="24%"
         android:toYDelta="0" />
 
     <alpha

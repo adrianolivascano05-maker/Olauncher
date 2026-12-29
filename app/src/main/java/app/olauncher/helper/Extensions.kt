@@ -1,5 +1,10 @@
 package app.olauncher.helper
 
+import android.widget.TextView
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.FrameLayout
+import android.widget.ScrollView
 import android.app.Activity
 import android.app.AppOpsManager
 import android.app.SearchManager
@@ -152,11 +157,11 @@ private fun isKnownEinkModel(): Boolean {
 
 /** A tap or long-press vibration, unless turned off in Personalize. */
 fun android.view.View.haptic(type: Int): Boolean =
-    if (app.olauncher.data.Prefs(context).haptics) performHapticFeedback(type) else false
+    if (app.olauncher.data.Prefs.shared(context).haptics) performHapticFeedback(type) else false
 
 /** True when the system's animations are off, or the launcher's own in Personalize. */
 fun Context.isSystemAnimationsDisabled(): Boolean {
-    if (!app.olauncher.data.Prefs(this).animations) return true
+    if (!app.olauncher.data.Prefs.shared(this).animations) return true
     return try {
         Settings.Global.getFloat(contentResolver, Settings.Global.WINDOW_ANIMATION_SCALE, 1f) == 0f
                 || Settings.Global.getFloat(contentResolver, Settings.Global.TRANSITION_ANIMATION_SCALE, 1f) == 0f
@@ -238,4 +243,30 @@ fun Long.hasBeenMinutes(minutes: Int): Boolean =
 
 fun Int.dpToPx(): Int {
     return (this * Resources.getSystem().displayMetrics.density).toInt()
+}
+
+/**
+ * Takes the text shadow off everything under this view, and off whatever is added to it later.
+ * The shadow is there for names written straight on the wallpaper; on a panel it only smudges
+ * them (dark labels on a coloured button most of all) and costs a blurred copy of every line.
+ */
+fun View.flattenText() {
+    when (this) {
+        is TextView -> setShadowLayer(0f, 0f, 0f, 0)
+        is ViewGroup -> {
+            for (i in 0 until childCount) getChildAt(i).flattenText()
+            // Only the plain containers: others (a radio group, a table) keep a listener of their own
+            val plain = javaClass == LinearLayout::class.java || javaClass == FrameLayout::class.java ||
+                    javaClass == ScrollView::class.java
+            if (plain) setOnHierarchyChangeListener(FlatTextChildren)
+        }
+    }
+}
+
+private object FlatTextChildren : ViewGroup.OnHierarchyChangeListener {
+    override fun onChildViewAdded(parent: View?, child: View?) {
+        child?.flattenText()
+    }
+
+    override fun onChildViewRemoved(parent: View?, child: View?) {}
 }

@@ -52,11 +52,15 @@ object AppGuard {
         return Block.Schedule(schedule.name, schedule.endsAfter(now), schedule.strict)
     }
 
-    /** The full picture for the gate screen. Queries usage, so call it off the main thread. */
-    fun check(context: Context, pkg: String): Check {
+    /**
+     * The full picture for the gate screen. With [withUsage] it asks Android for today's usage,
+     * which can take a moment: call it off the main thread. Without, the minutes used are left
+     * out (-1) and the answer is immediate; enough when the app has no daily limit.
+     */
+    fun check(context: Context, pkg: String, withUsage: Boolean = true): Check {
         val control = AppControl(context)
         val rule = control.rule(pkg)
-        val used = usedMinutesToday(context, pkg)
+        val used = if (withUsage) usedMinutesToday(context, pkg) else -1
         val allowed = if (rule.limit > 0) rule.limit + control.extraMinutes(pkg) else 0
         return Check(pkg, rule, blockFor(context, control, pkg), used, allowed, control.opensToday(pkg))
     }
@@ -95,16 +99,36 @@ object AppGuard {
     fun usedMinutesToday(context: Context, pkgs: Set<String>): Map<String, Int> {
         if (pkgs.isEmpty() || !hasUsageAccess(context)) return emptyMap()
         return try {
-            val stats = EventLogWrapper(context).getForegroundStatsByRelativeDay(0)
-            pkgs.associateWith { pkg ->
-                val ms = stats.filter { it.packageName == pkg }.sumOf { (it.endTime - it.beginTime).coerceAtLeast(0) }
-                (ms / 60_000L).toInt()
-            }
+            val today = usageToday(context)
+            pkgs.associateWith { pkg -> ((today[pkg] ?: 0L) / 60_000L).toInt() }
         } catch (e: Exception) {
             e.printStackTrace()
             emptyMap()
         }
     }
+
+    private var usageRead: Map<String, Long> = emptyMap()
+    private var usageReadAt = 0L
+
+    /**
+     * Milliseconds each app was on screen today. Reading the whole day's log is the slow part
+     * of opening an app with a limit, and the app list has usually just asked for the same
+     * thing: one reading serves for half a minute.
+     */
+    @Synchronized
+    private fun usageToday(context: Context): Map<String, Long> {
+        val now = System.currentTimeMillis()
+        if (now - usageReadAt in 0 until USAGE_FRESH_MS) return usageRead
+        val perApp = HashMap<String, Long>()
+        EventLogWrapper(context).getForegroundStatsByRelativeDay(0).forEach {
+            perApp[it.packageName] = (perApp[it.packageName] ?: 0L) + (it.endTime - it.beginTime).coerceAtLeast(0)
+        }
+        usageRead = perApp
+        usageReadAt = now
+        return perApp
+    }
+
+    private const val USAGE_FRESH_MS = 30_000L
 
     /** Minutes left today for each app with a limit, for the app list; empty without usage access. */
     fun minutesLeft(context: Context): Map<String, Int> {

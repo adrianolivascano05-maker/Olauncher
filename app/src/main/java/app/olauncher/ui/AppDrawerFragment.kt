@@ -90,6 +90,15 @@ class AppDrawerFragment : BaseFragment() {
     private var currentPrivateSpaceLocked: Boolean = true
     private var currentPrivateSpaceAvailable: Boolean = false
 
+    /** What the list on screen was built from: the same again changes nothing. */
+    private var combinedFrom: List<Any?>? = null
+    private var shownRecents: List<AppModel>? = null
+
+    /** Read once when the list opens; neither changes while it is open. */
+    private var launchCounts: Map<String, Int> = emptyMap()
+    private var lettersOn = false
+    private val indexLetters = HashMap<String, String>()
+
     private val viewModel: MainViewModel by activityViewModels()
     private var _binding: FragmentAppDrawerBinding? = null
     private val binding get() = _binding!!
@@ -197,6 +206,8 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     private fun initAdapter() {
+        launchCounts = LaunchHistory.counts(prefs)
+        lettersOn = prefs.drawerLetters && !byUsage() && flag == Constants.FLAG_LAUNCH_APP
         adapter = AppDrawerAdapter(
             flag,
             prefs.appLabelAlignment,
@@ -207,9 +218,6 @@ class AppDrawerFragment : BaseFragment() {
                 else
                     closeDrawer()
             },
-            appInfoListener = { showAppInfo(it) },
-            appDeleteListener = { deleteApp(it) },
-            appHideListener = { appModel, position -> hideApp(appModel, position) },
             appRenameListener = { appModel, renameLabel ->
                 val identifier = when (appModel) {
                     is AppModel.PinnedShortcut -> appModel.identity
@@ -226,10 +234,12 @@ class AppDrawerFragment : BaseFragment() {
                 viewModel.openPrivateSpaceSettings()
                 findNavController().popBackStack(R.id.mainFragment, false)
             },
-            isFavorite = { Favorites.contains(prefs, it) },
-            appFavoriteListener = { toggleFavorite(it) },
             appLongClickListener = { showAppMenu(it) },
             showIcons = prefs.drawerIcons,
+            accentColor = Constants.Accent.color(prefs.accent),
+            usageCount = { LaunchHistory.countOf(launchCounts, it) },
+            flatText = prefs.drawerBackground != Constants.DrawerBackground.GLASS &&
+                    prefs.drawerBackground != Constants.DrawerBackground.CLEAR,
         )
 
         linearLayoutManager = LinearLayoutManager(requireContext())
@@ -244,7 +254,7 @@ class AppDrawerFragment : BaseFragment() {
                 letterAt = { position ->
                     adapter.currentList.getOrNull(position)?.takeIf { it.appPackage.isNotEmpty() }?.let { indexLetter(it.appLabel) }
                 },
-                shown = { prefs.drawerLetters && !byUsage() && flag == Constants.FLAG_LAUNCH_APP && _binding?.search?.query.isNullOrEmpty() },
+                shown = { lettersOn && _binding?.search?.query.isNullOrEmpty() },
                 color = Constants.Accent.color(prefs.accent),
                 typeface = requireContext().manrope(R.font.manrope_semibold),
                 density = resources.displayMetrics.density,
@@ -416,8 +426,19 @@ class AppDrawerFragment : BaseFragment() {
         }
     }
 
+    /**
+     * The list arrives in pieces (the apps, three facts about the private space) and again
+     * when it is refreshed on opening; it is put together once for each real change.
+     */
     private fun updateCombinedAppList() {
         val apps = currentAppList ?: return
+        val privateSpace = flag == Constants.FLAG_LAUNCH_APP && currentPrivateSpaceAvailable
+        val from = listOf(
+            apps, privateSpace, privateSpace && currentPrivateSpaceLocked,
+            if (privateSpace && !currentPrivateSpaceLocked) currentPrivateSpaceApps else null,
+        )
+        if (from == combinedFrom) return
+        combinedFrom = from
         val combined = sorted(apps).toMutableList()
 
         if (flag == Constants.FLAG_LAUNCH_APP && currentPrivateSpaceAvailable) {
@@ -439,20 +460,26 @@ class AppDrawerFragment : BaseFragment() {
     /** A to Z as the list comes, or the most opened apps first (then A to Z). */
     private fun sorted(apps: List<AppModel>): List<AppModel> {
         if (!byUsage()) return apps
-        val counts = LaunchHistory.counts(prefs)
-        return apps.sortedByDescending { LaunchHistory.countOf(counts, it) }
+        return apps.sortedByDescending { LaunchHistory.countOf(launchCounts, it) }
     }
 
     /** Up to five apps opened last, each a tap away, above the list. */
     private fun showRecents() {
         val row = _binding?.drawerRecents ?: return
-        val apps = currentAppList.orEmpty()
         val searching = !binding.search.query.isNullOrBlank()
-        val recents = if (flag == Constants.FLAG_LAUNCH_APP && prefs.drawerRecents && !searching)
-            LaunchHistory.load(prefs).mapNotNull { entry ->
-                apps.firstOrNull { it is AppModel.App && it.appPackage == entry.pkg && it.user.toString() == entry.user }
-            }.distinct().take(RECENTS)
-        else emptyList()
+        val recents = if (flag == Constants.FLAG_LAUNCH_APP && prefs.drawerRecents && !searching) {
+            val byKey = HashMap<String, AppModel>()
+            currentAppList.orEmpty().forEach { if (it is AppModel.App) byKey.getOrPut("${it.appPackage}|${it.user}") { it } }
+            val found = LinkedHashSet<AppModel>()
+            for (entry in LaunchHistory.load(prefs)) {
+                byKey["${entry.pkg}|${entry.user}"]?.let { found.add(it) }
+                if (found.size == RECENTS) break
+            }
+            found.toList()
+        } else emptyList()
+        // Every key press asks again; the row is only built when what it shows changed
+        if (recents == shownRecents) return
+        shownRecents = recents
         row.isVisible = recents.isNotEmpty()
         row.removeAllViews()
         val context = requireContext()
@@ -482,8 +509,12 @@ class AppDrawerFragment : BaseFragment() {
                 icon.setBounds(0, 0, iconSize, iconSize)
                 name.setCompoundDrawablesRelative(null, icon, null, null)
             }
-            put(AppIcons.cached(app) ?: android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
-            AppIcons.load(context, app) { icon -> if (name.isAttachedToWindow || name.parent != null) put(icon) }
+            val ready = AppIcons.cached(app)
+            if (ready != null) put(ready)
+            else {
+                put(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+                AppIcons.load(context, app) { icon -> if (name.isAttachedToWindow || name.parent != null) put(icon) }
+            }
             row.addView(name, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
         // Fewer than five keep their width, from the start
@@ -492,19 +523,31 @@ class AppDrawerFragment : BaseFragment() {
 
     /** First letter of an app name as the index shows it: accents dropped, anything else under #. */
     private fun indexLetter(label: String): String? {
-        val first = label.trim().firstOrNull() ?: return null
-        val plain = Normalizer.normalize(first.toString(), Normalizer.Form.NFD).firstOrNull() ?: return null
-        return if (plain.isLetter()) plain.uppercaseChar().toString() else "#"
+        indexLetters[label]?.let { return it.ifEmpty { null } }
+        val first = label.trim().firstOrNull()
+        val plain = first?.let { Normalizer.normalize(it.toString(), Normalizer.Form.NFD).firstOrNull() }
+        val letter = when {
+            plain == null -> null
+            plain.isLetter() -> plain.uppercaseChar().toString()
+            else -> "#"
+        }
+        // Asked for every row on every frame the list scrolls: worked out once per name
+        indexLetters[label] = letter.orEmpty()
+        return letter
     }
 
     /** The index is for browsing the whole list: hidden while searching and for short lists. */
     private fun showLetterIndex() {
         val searching = binding.search.query.isNullOrBlank().not()
+        if (searching || byUsage() || adapter.appsList.size <= 12) {
+            binding.letterIndex.isVisible = false
+            return
+        }
         val letters = adapter.appsList
             .filter { it !is AppModel.PrivateSpaceHeader }
             .mapNotNull { indexLetter(it.appLabel) }
             .distinct()
-        val show = !searching && !byUsage() && adapter.appsList.size > 12 && letters.size > 3
+        val show = letters.size > 3
         binding.letterIndex.isVisible = show
         if (show) binding.letterIndex.setLetters(letters)
     }
@@ -942,6 +985,8 @@ class AppDrawerFragment : BaseFragment() {
         velocity?.recycle()
         velocity = null
         sheetBackground = null
+        combinedFrom = null
+        shownRecents = null
         super.onDestroyView()
         searchTextView = null
         _binding = null
@@ -960,6 +1005,6 @@ class AppDrawerFragment : BaseFragment() {
         private const val FLING_DP_PER_S = 900
         private const val SPRING_MS = 320L
         private const val SLIDE_MS = 240L
-        private const val CASCADE_SETTLE_MS = 700L
+        private const val CASCADE_SETTLE_MS = 380L
     }
 }

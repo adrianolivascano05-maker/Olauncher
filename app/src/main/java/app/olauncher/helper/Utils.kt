@@ -91,15 +91,17 @@ suspend fun getAppsList(
                 }
                 for (app in activityList) {
                     try {
+                        val ownLabel = app.label.toString()
                         val appLabelShown = prefs.getAppRenameLabel(app.applicationInfo.packageName)
-                            .ifBlank { app.label.toString() }
+                            .ifBlank { ownLabel }
                         val appModel = AppModel.App(
                             appLabel = appLabelShown,
-                            key = collator.getCollationKey(app.label.toString()),
+                            key = collator.getCollationKey(ownLabel),
                             appPackage = app.applicationInfo.packageName,
                             activityClassName = app.componentName.className,
                             isNew = (System.currentTimeMillis() - app.firstInstallTime) < Constants.ONE_HOUR_IN_MILLIS,
-                            user = profile
+                            user = profile,
+                            realLabel = ownLabel.takeIf { it != appLabelShown },
                         )
 
                         // if the current app is not OLauncher

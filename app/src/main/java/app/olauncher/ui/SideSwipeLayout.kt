@@ -18,7 +18,7 @@ class SideSwipeLayout @JvmOverloads constructor(
     attrs: AttributeSet? = null,
 ) : LinearLayout(context, attrs) {
 
-    /** Called when the finger lifts after a sideways swipe; true for right-to-left. */
+    /** Called once the finger has clearly gone sideways, while it is still down; true for right-to-left. */
     var onSideSwipe: ((toLeft: Boolean) -> Unit)? = null
 
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
@@ -26,6 +26,7 @@ class SideSwipeLayout @JvmOverloads constructor(
     private var downX = 0f
     private var downY = 0f
     private var stolen = false
+    private var reported = false
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
@@ -33,6 +34,7 @@ class SideSwipeLayout @JvmOverloads constructor(
                 downX = ev.x
                 downY = ev.y
                 stolen = false
+                reported = false
             }
 
             MotionEvent.ACTION_MOVE -> {
@@ -47,10 +49,14 @@ class SideSwipeLayout @JvmOverloads constructor(
     override fun onTouchEvent(ev: MotionEvent): Boolean {
         if (!stolen) return super.onTouchEvent(ev)
         when (ev.actionMasked) {
-            MotionEvent.ACTION_UP -> {
-                stolen = false
+            // Answered as the finger gets there, not when it lifts
+            MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP -> {
                 val dx = ev.x - downX
-                if (abs(dx) > minDistance && abs(dx) > abs(ev.y - downY)) onSideSwipe?.invoke(dx < 0)
+                if (!reported && abs(dx) > minDistance && abs(dx) > abs(ev.y - downY)) {
+                    reported = true
+                    onSideSwipe?.invoke(dx < 0)
+                }
+                if (ev.actionMasked == MotionEvent.ACTION_UP) stolen = false
             }
 
             MotionEvent.ACTION_CANCEL -> stolen = false

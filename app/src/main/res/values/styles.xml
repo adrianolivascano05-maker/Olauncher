@@ -38,7 +38,7 @@
         <item name="primaryColorTrans80">@color/blackTrans80</item>
         <item name="primaryColorInverseTrans50">@color/blackInverseTrans50</item>
         <item name="primaryColorInverseTrans80">@color/blackInverseTrans80</item>
-        <item name="primaryColorInverseTrans90">@color/blackInverseTrans90</item>
+        <item name="primaryColorInverseTrans90">@color/panelDay</item>
         <item name="primaryShadeColor">@color/blackInverseTrans10</item>
         <item name="primaryShadeDarkColor">@color/blackInverseTrans25</item>
         <item name="dialogShadeColor">@color/blackInverseTrans50</item>

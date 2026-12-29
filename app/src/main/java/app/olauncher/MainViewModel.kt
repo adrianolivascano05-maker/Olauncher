@@ -40,7 +40,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = Prefs(appContext)
 
     val firstOpen = MutableLiveData<Boolean>()
-    val refreshHome = MutableLiveData<Boolean>()
+    /** Home draws itself again. Told once: a home view built later starts from the settings anyway. */
+    val refreshHome = SingleLiveEvent<Boolean>()
     val toggleDateTime = MutableLiveData<Unit>()
     val updateSwipeApps = MutableLiveData<Any>()
     val appList = MutableLiveData<List<AppModel>?>()
@@ -397,8 +398,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }.also { prefs.updateAppActivityClassName(packageName, it.className) }
         }
 
-        LaunchHistory.record(appContext, packageName, component.className, userHandle.toString())
-        AppControl(appContext).countOpen(packageName)
         try {
             launcher.startMainActivity(component, userHandle, null, null)
         } catch (e: SecurityException) {
@@ -410,6 +409,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } catch (e: Exception) {
             appContext.showToast(appContext.getString(R.string.unable_to_open_app))
         }
+        // The app is on its way first; the note of it (recents, most used, opens today) after
+        LaunchHistory.record(appContext, packageName, component.className, userHandle.toString())
+        AppControl(appContext).countOpen(packageName)
     }
 
     fun getAppList(includeHiddenApps: Boolean = false) {

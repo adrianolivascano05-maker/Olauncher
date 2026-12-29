@@ -69,7 +69,7 @@ object AppIcons {
 
     /** Black and white when the person chose that in Personalize; the app's colours otherwise. */
     fun tint(context: Context, icon: Drawable): Drawable {
-        icon.colorFilter = if (Prefs(context).monoIcons) grey else null
+        icon.colorFilter = if (Prefs.shared(context).monoIcons) grey else null
         return icon
     }
 

@@ -51,6 +51,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/extras"
           cp .github/uitest/probewidget/build/outputs/apk/debug/probewidget-debug.apk "$RUNNER_TEMP/extras/probe-widget.apk"
 
+      # Plain JVM tests (search ranking, shortcut ids): no emulator needed
+      - name: Unit tests
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
+
       # The APK built before this one, so the emulator test can show a fix "before" and "after"
       - name: Keep the previous APK
         run: |

@@ -30,8 +30,9 @@ import app.olauncher.helper.hasCalendarPermission
 import app.olauncher.helper.visibleCalendars
 
 /**
- * One blurred sheet with the home-screen choices: wallpaper photo, how much to dim it,
- * night mode, and what each gesture does. Tapping a row cycles its value.
+ * The settings, in one sheet: how home, the agenda and the app list look, what each gesture
+ * does, app control, and a last row that leads to the system page. Tapping a row cycles its
+ * value or opens its chooser.
  */
 object PersonalizeDialog {
 
@@ -52,6 +53,7 @@ object PersonalizeDialog {
         onAlignment: (Int) -> Unit = {},
         onExport: () -> Unit = {},
         onImport: () -> Unit = {},
+        onSystem: () -> Unit = {},
     ) {
         val prefs = Prefs(context)
         val dialog = OlDialog(context)
@@ -60,7 +62,7 @@ object PersonalizeDialog {
             setPadding(24.dpToPx(), 22.dpToPx(), 20.dpToPx(), 14.dpToPx())
         }
 
-        list.addView(text(context, R.style.TextLarge, context.getString(R.string.personalize_home)).apply {
+        list.addView(text(context, R.style.TextLarge, context.getString(R.string.home_menu_settings)).apply {
             setPadding(0, 0, 0, 12.dpToPx())
         })
 
@@ -257,6 +259,12 @@ object PersonalizeDialog {
         list.addView(row(context, R.string.backup_import, { "›" }) {
             dialog.dismiss()
             onImport()
+        })
+        // What belongs to the phone rather than to how home looks: default launcher, theme,
+        // status bar, keyboard, the apps of the sideways swipes, hidden apps
+        list.addView(row(context, R.string.system_settings, { "›" }) {
+            dialog.dismiss()
+            onSystem()
         })
 
         list.addView(text(context, R.style.TextSmallBold, context.getString(R.string.close)).apply {

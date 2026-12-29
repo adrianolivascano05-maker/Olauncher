@@ -231,7 +231,7 @@ def stable_dump():
 
 def personalize(*taps):
     """Opens Personalize, taps the rows with these labels in turn, returns the values shown after."""
-    if not home_menu("Personalizar inicio", "Personalizar", "Personalize home", "Personalize"):
+    if not home_menu("Ajustes", "Settings"):
         return None
     time.sleep(1.5)
     for label in taps:
@@ -260,7 +260,7 @@ def find_in_personalize(label):
 
 def personalize_open(label):
     """Opens Personalize and taps one row, leaving what it opens on screen. True when tapped."""
-    if not home_menu("Personalizar inicio", "Personalizar", "Personalize home", "Personalize"):
+    if not home_menu("Ajustes", "Settings"):
         return False
     time.sleep(1.5)
     row = find_in_personalize(label)
@@ -301,7 +301,7 @@ def close_personalize():
     """Back out of Personalize (and the keyboard) to the bare home screen."""
     for _ in range(3):
         nodes, _raw = dump()
-        if not (find(nodes, text="Apariencia") or find(nodes, text="Personalizar inicio") or keyboard_shown()):
+        if not (find(nodes, text="Apariencia") or find(nodes, text="Sistema y lanzador") or keyboard_shown()):
             break
         back()
     home()
@@ -338,7 +338,7 @@ def set_night_mode_off():
     """Night mode follows the clock, and the emulator's clock may well be in the night:
     switch it off so every run sees the daytime home screen. True when it reads No."""
     label = "Modo noche (23:00 – 7:00)"
-    if not home_menu("Personalizar inicio", "Personalizar", "Personalize home", "Personalize"):
+    if not home_menu("Ajustes", "Settings"):
         return False
     time.sleep(1.5)
     nodes, _raw = stable_dump()
@@ -793,6 +793,15 @@ def main():
         check("drawer: typing narrows the list", 0 < len(found) <= 4 and all("ca" in t.lower().replace("á", "a") for t in found), str(found))
         sh("input keyevent KEYCODE_DEL")
         sh("input keyevent KEYCODE_DEL")
+        # Best match first: "ma" is how Maps starts, and only somewhere inside Cámara and Gmail
+        sh("input text ma")
+        time.sleep(1.5)
+        nodes = shot("drawer_search_ma")
+        found = titles(nodes)
+        check("drawer: the name that starts with what was typed comes first", found[:1] == ["Maps"], str(found))
+        check("drawer: names that only contain it follow", len(found) >= 2 and all("ma" in t.lower().replace("á", "a") for t in found), str(found))
+        sh("input keyevent KEYCODE_DEL")
+        sh("input keyevent KEYCODE_DEL")
         sh("input text gma")
         time.sleep(3)
         check("drawer: a single match opens the app", focus() != PKG, focus())
@@ -853,6 +862,17 @@ def main():
                 n = drawer_to("Nube")
                 shot("drawer_renamed")
                 check("drawer: the app shows its new name", n)
+                # Its own name still finds it
+                nodes, _raw = dump()
+                search = find(nodes, rid="search_src_text") or find(nodes, rid="search")
+                if search:
+                    tap(search)
+                    time.sleep(1)
+                    sh("input text driv")
+                    time.sleep(3)
+                    check("drawer: a renamed app is still found by its own name", "docs" in focus(), focus())
+                    home()
+                    open_drawer()
 
     # Tap an app: it opens
     n = drawer_to("Ajustes") or drawer_to("Settings")
@@ -932,7 +952,8 @@ def main():
     long_press(empty_spot())
     nodes = shot("home_menu")
     check("home: long press on empty space opens the home menu",
-          all(find(nodes, text=t) for t in ("Añadir widget", "Fondo de pantalla", "Personalizar inicio", "Ajustes")))
+          all(find(nodes, text=t) for t in ("Añadir widget", "Fondo de pantalla", "Ajustes"))
+          and not find(nodes, text="Personalizar inicio"))
     back()
 
     first_widget = add_widget(sys.argv[2:] or ["Agenda", "Schedule"])
@@ -1120,7 +1141,7 @@ def main():
         check(f"wallpaper: all {DESIGNS} designs can be applied", len(seen) == DESIGNS, str(seen))
 
     # One design without widgets and with few favourites is checked at the end, on a clean home screen
-    if home_menu("Personalizar inicio", "Personalizar", "Personalize home", "Personalize"):
+    if home_menu("Ajustes", "Settings"):
         time.sleep(1.5)
         nodes = shot("personalize")
         check("personalize: opens with appearance, home and agenda",
@@ -1160,9 +1181,13 @@ def main():
     check("app list: full screen starts at the top", title and title["box"][1] < H * 0.08, str(title and title["box"]))
     home()
 
-    if home_menu("Ajustes", "Settings"):
+    # One menu: the system page hangs from the last row of Settings
+    if check("settings: the system page is reached from Settings", personalize_open("Sistema y lanzador")):
         time.sleep(2)
         nodes = shot("settings")
+        check("settings: the system page no longer repeats what Settings has",
+              find(nodes, rid="setLauncher") and not find(nodes, text="Personalizar inicio")
+              and not find(nodes, text="Posición de aplicaciones") and not find(nodes, text="Widgets"))
         tap_text(nodes, "De acuerdo")
         nodes = shot("settings_top")
         for _ in range(4):

@@ -5,7 +5,6 @@ import android.app.WallpaperManager
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
-import androidx.activity.result.PickVisualMediaRequest
 import android.app.admin.DevicePolicyManager
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -23,7 +22,6 @@ import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
@@ -35,12 +33,7 @@ import app.olauncher.R
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.DialogNotWorkingBinding
-import app.olauncher.databinding.DialogTextSizeBinding
 import app.olauncher.databinding.FragmentSettingsBinding
-import app.olauncher.helper.HomeWidgetHost
-import app.olauncher.helper.hasCalendarPermission
-import app.olauncher.helper.setWallpaperFromPhoto
-import app.olauncher.helper.WidgetFlow
 import app.olauncher.helper.appUsagePermissionGranted
 import app.olauncher.helper.createDialog
 import app.olauncher.helper.getColorFromAttr
@@ -71,17 +64,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private val binding get() = _binding!!
     private val showPentastic = System.currentTimeMillis() % 2 == 0L
 
-    private val askCalendar = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (!granted) {
-            prefs.ringEvents = false
-            context?.showToast(R.string.calendar_permission_denied)
-        }
-        viewModel.refreshHome(false)
-    }
-
-    private val pickWallpaper = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) requireContext().setWallpaperFromPhoto(uri)
-    }
     private var dialog: OlDialog? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -107,15 +89,12 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         populateProMessage()
         populateKeyboardText()
         populateScreenTimeOnOff()
-        populateCalendarWidget()
         populateLockSettings()
         // Home button for recents feature disabled
         // populateHomeButtonRecents()
         populateWallpaperText()
         populateAppThemeText()
-        populateTextSize()
         populateBoldFont()
-        populateAlignment()
         populateStatusBar()
         populateDateTime()
         populateSwipeApps()
@@ -132,8 +111,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.olauncherHiddenApps -> showHiddenApps()
             R.id.moreFeatures -> viewModel.showDialog.postValue(Constants.Dialog.PRO_MESSAGE)
             R.id.screenTimeOnOff -> viewModel.showDialog.postValue(Constants.Dialog.DIGITAL_WELLBEING)
-            R.id.calendarWidget -> manageWidgets()
-            R.id.personalizeHome, R.id.personalizeHomeLayout -> openPersonalize()
             R.id.appInfo -> openAppInfo(requireContext(), Process.myUserHandle(), BuildConfig.APPLICATION_ID)
             R.id.setLauncher -> viewModel.resetLauncherLiveData.call()
             R.id.toggleLock -> toggleLockMode()
@@ -143,11 +120,9 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.homeAppsNum -> showHomeAppsNumMenu(view)
             R.id.dailyWallpaperUrl -> requireContext().openUrl(prefs.dailyWallpaperUrl)
             R.id.dailyWallpaper -> toggleDailyWallpaperUpdate()
-            R.id.alignment -> showAlignmentMenu(view)
             R.id.statusBar -> toggleStatusBar()
             R.id.dateTime -> showDateTimeMenu(view)
             R.id.appThemeText -> showAppThemeMenu(view, showSystem = false)
-            R.id.textSizeValue -> showTextSizeDialog()
             R.id.boldFont -> toggleBoldFont()
 
             R.id.swipeLeftApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_LEFT_APP)
@@ -177,14 +152,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     override fun onLongClick(view: View): Boolean {
         when (view.id) {
-            R.id.alignment -> {
-                prefs.appLabelAlignment = prefs.homeAlignment
-                findNavController().navigate(R.id.action_settingsFragment_to_appListFragment)
-                requireContext().showToast(getString(R.string.alignment_changed))
-            }
-
             R.id.dailyWallpaper -> removeWallpaper()
-            R.id.calendarWidget -> manageWidgets()
             R.id.appThemeText -> showAppThemeMenu(view, showSystem = true)
             R.id.swipeLeftApp -> toggleSwipeLeft()
             R.id.swipeRightApp -> toggleSwipeRight()
@@ -204,19 +172,13 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         // binding.homeButtonRecents.setOnClickListener(this)
         binding.homeAppsNum.setOnClickListener(this)
         binding.screenTimeOnOff.setOnClickListener(this)
-        binding.calendarWidget.setOnClickListener(this)
-        binding.personalizeHome.setOnClickListener(this)
-        binding.personalizeHomeLayout.setOnClickListener(this)
-        binding.calendarWidget.setOnLongClickListener(this)
         binding.dailyWallpaperUrl.setOnClickListener(this)
         binding.dailyWallpaper.setOnClickListener(this)
-        binding.alignment.setOnClickListener(this)
         binding.statusBar.setOnClickListener(this)
         binding.dateTime.setOnClickListener(this)
         binding.swipeLeftApp.setOnClickListener(this)
         binding.swipeRightApp.setOnClickListener(this)
         binding.appThemeText.setOnClickListener(this)
-        binding.textSizeValue.setOnClickListener(this)
         binding.boldFont.setOnClickListener(this)
 
         binding.share.setOnClickListener(this)
@@ -227,7 +189,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.footer.setOnClickListener(this)
 
         binding.dailyWallpaper.setOnLongClickListener(this)
-        binding.alignment.setOnLongClickListener(this)
         binding.appThemeText.setOnLongClickListener(this)
         binding.swipeLeftApp.setOnLongClickListener(this)
         binding.swipeRightApp.setOnLongClickListener(this)
@@ -242,9 +203,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 binding.setLauncher.text = getString(R.string.change_default_launcher)
                 prefs.toShowHintCounter += 1
             }
-        }
-        viewModel.homeAppAlignment.observe(viewLifecycleOwner) {
-            populateAlignment()
         }
         viewModel.updateSwipeApps.observe(viewLifecycleOwner) {
             populateSwipeApps()
@@ -271,24 +229,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         }
     }
 
-    private fun showAlignmentMenu(anchor: View) {
-        anchor.showPopupMenu(
-            R.menu.alignment,
-            configure = { menu ->
-                menu.findItem(R.id.alignmentBottom).setTitle(
-                    if (prefs.homeBottomAlignment) R.string.bottom_on else R.string.bottom_off
-                )
-            }
-        ) { item ->
-            when (item.itemId) {
-                R.id.alignmentLeft -> viewModel.updateHomeAlignment(Gravity.START)
-                R.id.alignmentCenter -> viewModel.updateHomeAlignment(Gravity.CENTER)
-                R.id.alignmentRight -> viewModel.updateHomeAlignment(Gravity.END)
-                R.id.alignmentBottom -> updateHomeBottomAlignment()
-            }
-        }
-    }
-
     // "System" stays hidden unless the row is long pressed
     private fun showAppThemeMenu(anchor: View, showSystem: Boolean) {
         anchor.showPopupMenu(
@@ -309,20 +249,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         dialog?.dismiss()
         dialog = newDialog
         newDialog.showRespectingStatusBar()
-    }
-
-    private fun showTextSizeDialog() {
-        var stepper: DialogTextSizeBinding? = null
-        val dialog = requireContext().createDialog(R.string.text_size, R.string.okay) { container ->
-            DialogTextSizeBinding.inflate(layoutInflater, container, false).also { stepper = it }.root
-        }
-        stepper?.apply {
-            textSizeCurrent.text = formatScale(pendingOrCurrentTextSizeScale())
-            textSizeMinus.setOnClickListener { adjustTextSizePreview(-0.1f, this) }
-            textSizePlus.setOnClickListener { adjustTextSizePreview(0.1f, this) }
-        }
-        dialog.setOnDismissListener { applyTextSizeScale() }
-        showDialog(dialog)
     }
 
     private fun toggleSwipeLeft() {
@@ -457,37 +383,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         viewModel.refreshHome(true)
     }
 
-    private var pendingTextSizeScale: Float = -1f
-
-    private fun pendingOrCurrentTextSizeScale(): Float =
-        if (pendingTextSizeScale > 0) pendingTextSizeScale else prefs.textSizeScale
-
-    private fun formatScale(scale: Float): String = String.format("%.1f", scale)
-
-    private fun adjustTextSizePreview(delta: Float, dialogBinding: DialogTextSizeBinding) {
-        val maxScale = if (isTablet(requireContext())) 2.0f else 1.5f
-        val current = pendingOrCurrentTextSizeScale()
-        val newScale = Math.round((current + delta) * 10f) / 10f
-        val clamped = newScale.coerceIn(0.5f, maxScale)
-        if (clamped == current) return
-        pendingTextSizeScale = clamped
-        val formatted = formatScale(clamped)
-        binding.textSizeValue.text = formatted
-        dialogBinding.textSizeCurrent.text = formatted
-    }
-
-    private fun applyTextSizeScale() {
-        if (pendingTextSizeScale < 0 || prefs.textSizeScale == pendingTextSizeScale) {
-            pendingTextSizeScale = -1f
-            return
-        }
-        prefs.textSizeScale = pendingTextSizeScale
-        pendingTextSizeScale = -1f
-        val activity = activity ?: return
-        if (activity.isChangingConfigurations.not())
-            activity.recreate()
-    }
-
     private fun toggleKeyboardText() {
         prefs.autoShowKeyboard = !prefs.autoShowKeyboard
         populateKeyboardText()
@@ -558,10 +453,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         }
     }
 
-    private fun populateTextSize() {
-        binding.textSizeValue.text = formatScale(prefs.textSizeScale)
-    }
-
     private fun toggleBoldFont() {
         prefs.boldFont = !prefs.boldFont
         populateBoldFont()
@@ -570,55 +461,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     private fun populateBoldFont() {
         binding.boldFont.text = getString(if (prefs.boldFont) R.string.on else R.string.off)
-    }
-
-    private fun populateCalendarWidget() {
-        val context = context ?: return
-        val labels = prefs.homeWidgetIds.mapNotNull { HomeWidgetHost.providerInfo(context, it)?.loadLabel(context.packageManager) }
-        binding.calendarWidget.text = when (labels.size) {
-            0 -> getString(R.string.add_widget)
-            1 -> labels.first()
-            else -> labels.size.toString()
-        }
-    }
-
-    /** Widgets on home: add another, or remove one. */
-    private fun manageWidgets() {
-        val context = context ?: return
-        val actions = mutableListOf(MenuAction(getString(R.string.add_widget)) { WidgetFlow.showPicker(requireActivity()) })
-        prefs.homeWidgetIds.forEach { id ->
-            val label = HomeWidgetHost.providerInfo(context, id)?.loadLabel(context.packageManager) ?: return@forEach
-            actions.add(MenuAction(getString(R.string.remove_widget) + " · " + label) {
-                WidgetFlow.remove(context, id)
-                populateCalendarWidget()
-                viewModel.refreshHome(false)
-                context.showToast(R.string.widget_removed)
-            })
-        }
-        HomeAppMenu.showActions(context, getString(R.string.widgets), actions)
-    }
-
-    override fun onResume() {
-        super.onResume()
-        populateCalendarWidget()
-    }
-
-    /** Opens the system widget picker; the chosen widget (e.g. Calendar's day view) goes on the home screen. */
-    private fun openPersonalize() {
-        PersonalizeDialog.show(
-            requireContext(),
-            onPickPhoto = {
-                WallpaperChooser.show(requireContext()) {
-                    pickWallpaper.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                }
-            },
-            onChanged = { viewModel.refreshHome(false) },
-            onAddWidget = { WidgetFlow.showPicker(requireActivity()) },
-            onRingEventsOn = {
-                if (!requireContext().hasCalendarPermission())
-                    askCalendar.launch(android.Manifest.permission.READ_CALENDAR)
-            },
-        )
     }
 
     private fun populateScreenTimeOnOff() {
@@ -636,24 +478,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private fun populateWallpaperText() {
         // No network in this build, so the daily wallpaper row is hidden
         (binding.dailyWallpaper.parent as? View)?.visibility = View.GONE
-    }
-
-    private fun updateHomeBottomAlignment() {
-        if (viewModel.isOlauncherDefault.value != true) {
-            requireContext().showToast(getString(R.string.please_set_olauncher_as_default_first), Toast.LENGTH_LONG)
-            return
-        }
-        prefs.homeBottomAlignment = !prefs.homeBottomAlignment
-        populateAlignment()
-        viewModel.updateHomeAlignment(prefs.homeAlignment)
-    }
-
-    private fun populateAlignment() {
-        when (prefs.homeAlignment) {
-            Gravity.START -> binding.alignment.text = getString(R.string.left)
-            Gravity.CENTER -> binding.alignment.text = getString(R.string.center)
-            Gravity.END -> binding.alignment.text = getString(R.string.right)
-        }
     }
 
     // Home button for recents feature disabled
@@ -732,10 +556,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     override fun onDestroyView() {
-        // Dismissing the text size dialog applies any pending scale via its dismiss listener
         dialog?.dismiss()
         dialog = null
-        applyTextSizeScale()
         super.onDestroyView()
         _binding = null
     }

@@ -292,6 +292,7 @@
     <string name="drawer_recents">Apps recientes</string>
     <string name="drawer_recent_app">Reciente: %1$s</string>
     <string name="general_section">General</string>
+    <string name="system_settings">Sistema y lanzador</string>
     <string name="haptics">Vibración al tocar</string>
     <string name="animations">Animaciones</string>
     <string name="backup">Copia de seguridad</string>

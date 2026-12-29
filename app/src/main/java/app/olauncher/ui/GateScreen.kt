@@ -45,11 +45,24 @@ object GateScreen {
 
     private var current: Dialog? = null
 
-    /** Works out the steps for [pkg] (off the main thread), then shows them; [onOpen] opens it. */
+    /**
+     * Works out the steps for [pkg], then shows them; [onOpen] opens it. Only a daily limit
+     * needs today's usage to decide what to show, and reading it takes a moment: without one
+     * the gate is there at once, and the "used today" line is filled in when it is known.
+     */
     fun show(activity: Activity, label: String, pkg: String, onOpen: () -> Unit) {
         dismiss()
         val appContext = activity.applicationContext
         val main = Handler(Looper.getMainLooper())
+        if (AppControl(appContext).rule(pkg).limit <= 0) {
+            val flow = Flow(activity, label, AppGuard.check(appContext, pkg, withUsage = false), onOpen)
+            flow.start()
+            Thread {
+                val used = AppGuard.usedMinutesToday(appContext, pkg)
+                main.post { flow.usedKnown(used) }
+            }.start()
+            return
+        }
         Thread {
             val check = AppGuard.check(appContext, pkg)
             main.post {
@@ -77,6 +90,7 @@ object GateScreen {
         private var dialog: Dialog? = null
         private var tick: Runnable? = null
         private var waited = false
+        private var usedMinutes = check.usedMinutes
 
         private lateinit var message: TextView
         private lateinit var count: CountView
@@ -85,6 +99,12 @@ object GateScreen {
         private lateinit var primary: TextView
         private lateinit var secondary: TextView
         private lateinit var breath: BreathView
+
+        /** Today's minutes arrived after the screen was shown. */
+        fun usedKnown(minutes: Int) {
+            usedMinutes = minutes
+            if (dialog != null && ::stats.isInitialized) stats.text = statsText()
+        }
 
         fun start() {
             when {
@@ -294,7 +314,7 @@ object GateScreen {
             d.setCancelable(true)
             d.setOnCancelListener { skip() }
             d.window?.apply {
-                setBackgroundDrawable(ColorDrawable(Color.argb(0xF5, 0x10, 0x11, 0x14)))
+                setBackgroundDrawable(ColorDrawable(Color.rgb(0x10, 0x11, 0x14)))
                 setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             }
             d.show()
@@ -306,13 +326,15 @@ object GateScreen {
 
         private fun statsText(): String {
             val opens = activity.resources.getQuantityString(R.plurals.gate_opens_today, check.opensToday, check.opensToday)
-            return if (check.usedMinutes >= 0) activity.getString(R.string.gate_stats_used, check.usedMinutes, opens)
+            return if (usedMinutes >= 0) activity.getString(R.string.gate_stats_used, usedMinutes, opens)
             else activity.getString(R.string.gate_stats_opens, opens)
         }
 
         private fun text(style: Int, value: String) = TextView(activity).apply {
             TextViewCompat.setTextAppearance(this, style)
             setTextColor(Color.WHITE)
+            // The gate is a screen of its own: no wallpaper behind, no shadow under the text
+            setShadowLayer(0f, 0f, 0f, 0)
             text = value
         }
     }

@@ -64,6 +64,9 @@ class AgendaCardView @JvmOverloads constructor(
     private var ink = Color.WHITE
     private var shownDay = -1
 
+    /** True while what the card would show is newer than its views (it changed out of sight). */
+    private var stale = false
+
     /** The day unfolded, as a Julian day number, or null while folded. */
     private var openDay: Int? = null
     val unfolded: Boolean get() = openDay != null
@@ -157,7 +160,19 @@ class AgendaCardView @JvmOverloads constructor(
         return if (count == 0) 1 else minOf(limit, count)
     }
 
+    override fun setVisibility(visibility: Int) {
+        super.setVisibility(visibility)
+        if (visibility == VISIBLE && stale) rebuild()
+    }
+
     private fun rebuild() {
+        // Out of sight nothing is built: home sets colours, rows and events one after another
+        // before the card shows, and it is built once, when it does
+        if (visibility != VISIBLE) {
+            stale = true
+            return
+        }
+        stale = false
         val now = System.currentTimeMillis()
         val today = julianDay(now)
         // A new day folds the card: the day it showed has moved along the strip

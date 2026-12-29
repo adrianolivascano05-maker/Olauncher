@@ -30,7 +30,6 @@ import app.olauncher.helper.HomeWidgetHost
 import app.olauncher.helper.WidgetFlow
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.hasBeenDays
-import app.olauncher.helper.hasBeenHours
 import app.olauncher.helper.hasBeenMinutes
 import app.olauncher.helper.isDarkThemeOn
 import app.olauncher.helper.isDaySince
@@ -330,10 +329,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Builds the screens again only when the theme no longer matches the system's. (The launcher
+     * used to do it every four hours as well, which made coming home slow a few times a day.)
+     */
     private fun restartLauncherOrCheckTheme(forceRestart: Boolean = false) {
-        if (forceRestart || prefs.launcherRestartTimestamp.hasBeenHours(4)) {
+        if (forceRestart) {
             prefs.launcherRestartTimestamp = System.currentTimeMillis()
-            cacheDir.deleteRecursively()
             recreate()
         } else
             checkTheme()

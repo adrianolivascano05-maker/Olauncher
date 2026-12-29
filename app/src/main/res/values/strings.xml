@@ -326,6 +326,7 @@
     <string name="drawer_recents">Recent apps</string>
     <string name="drawer_recent_app">Recent: %1$s</string>
     <string name="general_section">General</string>
+    <string name="system_settings">System and launcher</string>
     <string name="haptics">Vibrate on touch</string>
     <string name="animations">Animations</string>
     <string name="backup">Backup</string>

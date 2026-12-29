@@ -44,6 +44,12 @@ class OlDialog(context: Context) : AlertDialog(context) {
 
     private var blur: WindowBlur? = null
 
+    /** A dialog is a panel: its text is written without the shadow the wallpaper needs. */
+    override fun setView(view: View?) {
+        view?.flattenText()
+        super.setView(view)
+    }
+
     fun showRespectingStatusBar() {
         val window = window
         if (window == null || Prefs(context).showStatusBar) {

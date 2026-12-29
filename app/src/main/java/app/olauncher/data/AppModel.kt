@@ -17,6 +17,8 @@ sealed class AppModel : Comparable<AppModel> {
         val activityClassName: String?,
         override val isNew: Boolean = false,
         override val user: UserHandle,
+        /** The app's own name when the person gave it another one; the search still finds it by this. */
+        val realLabel: String? = null,
     ) : AppModel()
 
     data class PinnedShortcut(
