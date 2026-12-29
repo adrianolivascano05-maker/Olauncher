@@ -237,6 +237,7 @@ class AppDrawerFragment : BaseFragment() {
                 findNavController().popBackStack(R.id.mainFragment, false)
             },
             appLongClickListener = { showAppMenu(it) },
+            nameScale = prefs.listScale,
             showIcons = prefs.drawerIcons,
             accentColor = Constants.Accent.color(prefs.accent),
             usageCount = { LaunchHistory.countOf(launchCounts, it) },
@@ -501,7 +502,7 @@ class AppDrawerFragment : BaseFragment() {
             val name = TextView(context).apply {
                 TextViewCompat.setTextAppearance(this, R.style.TextSmall)
                 text = app.appLabel
-                textSize = 11f
+                textSize = 11f * prefs.listScale.coerceAtMost(RECENTS_MOST)
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 gravity = Gravity.CENTER
@@ -1012,6 +1013,8 @@ class AppDrawerFragment : BaseFragment() {
         private const val RENAME_DELAY_MS = 320L
         /** Apps shown in the recents row above the list */
         private const val RECENTS = 5
+        /** Five names side by side have less room to grow than the list */
+        private const val RECENTS_MOST = 1.25f
         /** Share of the screen left above the panel */
         private const val SHEET_TOP_FRACTION = 0.25f
         /** Pulled down past this share of the panel, it goes away on release */

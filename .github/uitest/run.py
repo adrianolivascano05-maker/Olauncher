@@ -25,6 +25,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else "shots"
 step_no = 0
 W, H = 1080, 2400
 EMPTY = (900, 1400)
+DENSITY = 2.625
 RESULTS = []
 PART = os.environ.get("UITEST_PART", "all")
 DESIGNS = 43
@@ -1877,35 +1878,8 @@ def looks():
               str(values and values[:20]))
     home()
 
-    # Text size for the whole launcher
-    nodes, _raw = dump()
-    clock = find(nodes, rid="clock")
+    clock = find(dump()[0], rid="clock")
     clock_h = clock["box"][3] - clock["box"][1] if clock else 0
-    # Android grows small text with the font scale but leaves big text (the clock) nearly as it is
-    date = find(nodes, rid="date")
-    date_h = date["box"][3] - date["box"][1] if date else 0
-    if check("text size: the sizes are offered", personalize_open("Tamaño del texto")):
-        nodes, _raw = dump()
-        tap_text(nodes, "Grande · 115 %")
-        time.sleep(4)
-        home()
-        nodes = shot("home_text_large")
-        date = find(nodes, rid="date")
-        big_h = date["box"][3] - date["box"][1] if date else 0
-        check("text size: Grande makes the text bigger", big_h > date_h * 1.05, f"date {date_h} -> {big_h}")
-        clock = find(nodes, rid="clock")
-        check("text size: the clock does not shrink", clock and clock["box"][3] - clock["box"][1] >= clock_h - 2,
-              str(clock and clock["box"]))
-        if personalize_open("Tamaño del texto"):
-            nodes, _raw = dump()
-            tap_text(nodes, "Normal · 100 %")
-            time.sleep(4)
-        home()
-        nodes, _raw = dump()
-        clock = find(nodes, rid="clock")
-        now_h = clock["box"][3] - clock["box"][1] if clock else 0
-        check("text size: and back to normal", abs(now_h - clock_h) <= 3, f"{clock_h} -> {now_h}")
-    home()
 
     # A big clock with no ring, the day under it
     values = personalize("Estilo del reloj")
@@ -1969,30 +1943,6 @@ def looks():
             close_personalize()
         nodes, _raw = dump()
         check("phrase: empty, it goes", find(nodes, rid="homePhrase") is None)
-    home()
-
-    # Bigger favourites, then smaller, then as designed
-    favs = favourites(nodes)
-    fav_h = favs[0]["box"][3] - favs[0]["box"][1] if favs else 0
-    values = personalize("Tamaño de favoritos")
-    check("favourites size: can be Grande", values and row_value_list(values, "Tamaño de favoritos") == "Grande",
-          str(values and values[:24]))
-    home()
-    time.sleep(1.5)
-    nodes = shot("home_favourites_large")
-    favs = favourites(nodes)
-    big = favs[0]["box"][3] - favs[0]["box"][1] if favs else 0
-    check("favourites size: the names grow", len(favs) == 4 and big > fav_h, f"{fav_h} -> {big}")
-    values = personalize("Tamaño de favoritos")
-    check("favourites size: then Pequeño", values and row_value_list(values, "Tamaño de favoritos") == "Pequeño",
-          str(values and values[:24]))
-    home()
-    time.sleep(1.5)
-    nodes, _raw = dump()
-    favs = favourites(nodes)
-    small = favs[0]["box"][3] - favs[0]["box"][1] if favs else 0
-    check("favourites size: Pequeño makes them smaller", len(favs) == 4 and small < fav_h, f"{fav_h} -> {small}")
-    personalize("Tamaño de favoritos")
     home()
 
     # Alignment of the home screen
@@ -2076,6 +2026,190 @@ def looks():
     personalize("Iconos en blanco y negro")
     personalize("Iconos en favoritos")
     home()
+
+
+SIZES = {"Todo el lanzador": (80, 150), "Reloj": (70, 140), "Fecha y batería": (80, 150),
+         "Favoritos": (70, 160), "Agenda": (80, 150), "Lista de apps": (80, 160)}
+
+
+def size_bar(label):
+    """The slider of one part of the launcher, wholly in view in the open Tamaño del texto sheet."""
+    for x1, y1 in ((0.85, 0.25), (0.85, 0.25), (0.2, 0.9), (0.2, 0.9)):
+        nodes, _raw = stable_dump()
+        top, bottom = sheet_span(nodes)
+        bar = next((n for n in nodes if "SeekBar" in n.get("class", "") and n.get("content-desc") == label
+                    and n["box"][1] >= top and n["box"][3] <= bottom), None)
+        if bar:
+            return bar, nodes
+        swipe(W // 2, top + int((bottom - top) * x1), W // 2, top + int((bottom - top) * y1), 500, rest=0.6)
+    return None, nodes
+
+
+def sizes_shown(nodes):
+    texts = [n["text"] for n in nodes if n.get("text")]
+    return {label: row_value_list(texts, label) for label in SIZES if label in texts}
+
+
+def set_size(label, percent):
+    """Taps the slider where that size is; answers what the sheet says it is now."""
+    bar, nodes = size_bar(label)
+    if not bar:
+        return None
+    low, high = SIZES[label]
+    l, t, r, b = bar["box"]
+    inset = int(16 * DENSITY)
+    span = r - l - 2 * inset
+    tap((l + inset + round(span * (percent - low) / (high - low)), (t + b) // 2))
+    nodes, _raw = dump()
+    return sizes_shown(nodes).get(label)
+
+
+def height(n):
+    return n["box"][3] - n["box"][1] if n else 0
+
+
+def home_sizes():
+    """How high each thing on home is written, and the width of the ring."""
+    nodes, _raw = stable_dump()
+    favs = favourites(nodes)
+    ring = find(nodes, rid="dayRing")
+    day = next((n for n in nodes if "homeAgenda" in n["anc"] and n.get("text", "").isdigit()), None)
+    return {"clock": height(find(nodes, rid="clock")), "date": height(find(nodes, rid="date")),
+            "info": height(find(nodes, rid="homeInfo")), "favourite": height(favs[0]) if favs else 0,
+            "favourites": len(favs), "day": height(day), "ring": ring["box"][2] - ring["box"][0] if ring else 0}
+
+
+def drawer_name():
+    nodes = open_drawer()
+    h = height(next((n for n in nodes if n.get("resource-id", "").endswith("/appTitle")), None))
+    home()
+    return h
+
+
+def text_sizes():
+    """Tamaño del texto: a slider for everything and one for each part of the launcher."""
+    global DENSITY
+    m = re.findall(r"density: (\d+)", sh("wm density"))
+    DENSITY = int(m[-1]) / 160 if m else 2.625
+    go_home()
+    before, name_before = home_sizes(), drawer_name()
+    print("sizes as designed:", before, name_before, flush=True)
+
+    if not check("text size: the sheet opens", personalize_open("Tamaño del texto")):
+        return
+    nodes = shot("text_size_sheet")
+    check("text size: everything starts at 100 %", sizes_shown(nodes).get("Todo el lanzador") == "100 %", str(sizes_shown(nodes)))
+    check("text size: nothing to reset yet", not find(nodes, text="Restablecer"))
+    seen = {}
+    for label in SIZES:
+        seen[label] = size_bar(label)[0] is not None
+    check("text size: a slider for each part", all(seen.values()), str(seen))
+    # Moving over the sheet to scroll it must not move the sliders under the finger
+    shown = {}
+    for label in SIZES:
+        shown.update(sizes_shown(size_bar(label)[1]))
+    check("text size: scrolling the sheet changes nothing", set(shown.values()) == {"100 %"}, str(shown))
+
+    # Step by step: one more than designed, which the old four sizes did not have
+    check("text size: 5 % steps", set_size("Reloj", 105) == "105 %", str(sizes_shown(dump()[0])))
+
+    # Each part at its biggest, one by one, with nothing else moving
+    for label, key in (("Reloj", "clock"), ("Fecha y batería", "date"), ("Favoritos", "favourite"), ("Agenda", "day")):
+        got = set_size(label, SIZES[label][1])
+        shot("text_size_" + key)
+        check(f"text size: {label} goes up to {SIZES[label][1]} %", got == f"{SIZES[label][1]} %", str(got))
+        home()
+        time.sleep(1)
+        now = home_sizes()
+        shot("home_big_" + key)
+        check(f"text size: {label} is bigger on home", now[key] > before[key] * 1.15, f"{key} {before[key]} -> {now[key]}")
+        others = [k for k in ("clock", "date", "favourite", "day") if k != key and abs(now[k] - before[k]) > 3]
+        check(f"text size: {label} leaves the rest alone", not others and now["favourites"] == before["favourites"],
+              f"{others} {now}")
+        if key == "clock":
+            check("text size: the ring grows with the clock", now["ring"] > before["ring"] * 1.1, f"{before['ring']} -> {now['ring']}")
+        values = personalize()
+        check(f"text size: Ajustes says it is made to measure ({label})",
+              values and row_value_list(values, "Tamaño del texto") == "A medida", str(values and values[:16]))
+        personalize_open("Tamaño del texto")
+        nodes, _raw = dump()
+        check(f"text size: Restablecer after {label}", tap_text(nodes, "Restablecer"))
+        time.sleep(0.6)
+    home()
+    time.sleep(1)
+    now = home_sizes()
+    check("text size: Restablecer brings home back", all(abs(now[k] - before[k]) <= 3 for k in before), f"{before} -> {now}")
+
+    personalize_open("Tamaño del texto")
+    check("text size: the app list goes up to 160 %", set_size("Lista de apps", 160) == "160 %")
+    home()
+    open_drawer()
+    shot("drawer_big")
+    home()
+    name = drawer_name()
+    check("text size: the app list is bigger", name > name_before * 1.15, f"{name_before} -> {name}")
+
+    # Every part at its biggest at once, and then everything on top: nothing may fall off the screen
+    personalize_open("Tamaño del texto")
+    for label in list(SIZES)[1:]:
+        set_size(label, SIZES[label][1])
+    home()
+    time.sleep(1.5)
+    nodes = shot("home_parts_biggest")
+    favs = favourites(nodes)
+    check("text size: all parts at their biggest, the favourites stay whole", len(favs) == before["favourites"]
+          and all(n["box"][0] >= 0 and n["box"][2] <= W and n["box"][3] <= H for n in favs), str([n["box"] for n in favs]))
+    clock, date = find(nodes, rid="clock"), find(nodes, rid="date")
+    check("text size: the clock and the date do not touch", clock and date and
+          (clock["box"][2] <= date["box"][0] or clock["box"][3] <= date["box"][1]), f"{clock and clock['box']} {date and date['box']}")
+
+    personalize_open("Tamaño del texto")
+    nodes, _raw = dump()
+    tap_text(nodes, "Restablecer")
+    check("text size: everything goes up to 150 %", set_size("Todo el lanzador", 150) == "150 %")
+    shot("text_size_all")
+    nodes, _raw = dump()
+    tap_text(nodes, "Cerrar")
+    time.sleep(4)
+    nodes = shot("settings_biggest")
+    row = in_sheet(nodes, "Tamaño del texto")
+    check("text size: closing it leads back to Ajustes, at the same place", row, str([n["text"] for n in nodes if n.get("text")][:14]))
+    check("text size: the row says 150 %", find(nodes, text="150 %"))
+    # Labels keep room beside long values
+    for label in ("Deslizar a la izquierda", "Modo noche (23:00 – 7:00)"):
+        row = find_in_personalize(label)
+        check(f"text size: at 150 % «{label}» has room", row and row["box"][2] - row["box"][0] > W * 0.25, str(row and row["box"]))
+    shot("settings_biggest_gestures")
+    back()
+    home()
+    now = home_sizes()
+    nodes = shot("home_biggest")
+    check("text size: at 150 % everything on home is bigger", all(now[k] > before[k] * 1.03 for k in ("clock", "date", "info", "favourite")),
+          f"{before} -> {now}")
+    check("text size: at 150 % the favourites are all there", now["favourites"] == before["favourites"], str(now["favourites"]))
+    open_drawer()
+    shot("drawer_biggest")
+    home()
+    if personalize_open("Pausas, límites y horarios"):
+        shot("control_biggest")
+    home()
+
+    # Small, and left with the home button: it applies, and Ajustes does not come back by itself
+    personalize_open("Tamaño del texto")
+    check("text size: everything goes down to 80 %", set_size("Todo el lanzador", 80) == "80 %")
+    home()
+    time.sleep(3)
+    nodes = shot("home_smallest")
+    check("text size: the home button closes it for good", find(nodes, rid="clock") and not find(nodes, text="Apariencia"))
+    now = home_sizes()
+    check("text size: at 80 % home is smaller", now["date"] < before["date"] and now["favourite"] < before["favourite"], f"{before} -> {now}")
+    personalize_open("Tamaño del texto")
+    nodes, _raw = dump()
+    tap_text(nodes, "Restablecer")
+    home()
+    time.sleep(3)
+    now = home_sizes()
+    check("text size: and back as designed", all(abs(now[k] - before[k]) <= 3 for k in before), f"{before} -> {now}")
 
 
 def list_and_system():
@@ -2693,6 +2827,7 @@ PARTS = {
     "widgets": (four_favourites, widgets, calm_home),
     "agenda": (four_favourites, agenda, home_options),
     "looks": (four_favourites, agenda_on, looks),
+    "sizes": (four_favourites, agenda_on, text_sizes),
     "settings": (four_favourites, settings_sheet, list_and_system),
     "habits": (four_favourites, open_some_apps, recents_backup_gestures, gesture_settings),
     "control": (four_favourites, app_control),

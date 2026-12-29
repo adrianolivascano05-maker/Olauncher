@@ -97,6 +97,13 @@
     <string name="delete">Desinstalar</string>
     <string name="remove">Quitar</string>
     <string name="text_size">Tamaño del texto</string>
+    <string name="text_size_all">Todo el lanzador</string>
+    <string name="text_size_clock">Reloj</string>
+    <string name="text_size_day">Fecha y batería</string>
+    <string name="text_size_favourites">Favoritos</string>
+    <string name="text_size_custom">A medida</string>
+    <string name="text_size_reset">Restablecer</string>
+    <string name="text_size_sample_event">Hoy  10:30  Reunión</string>
     <string name="enabled">Activado</string>
     <string name="disabled">Desactivado</string>
     <string name="launcher_failed_to_lock_device">No se ha podido bloquear la pantalla</string>
@@ -263,10 +270,6 @@
     <string name="font_mono">Monoespaciada</string>
     <string name="font_condensed">Estrecha</string>
     <string name="font_sample">Muestra: %1$s</string>
-    <string name="size_small">Pequeño</string>
-    <string name="size_normal">Normal</string>
-    <string name="size_large">Grande</string>
-    <string name="size_huge">Muy grande</string>
     <string name="mono_icons">Iconos en blanco y negro</string>
     <string name="clock_style">Estilo del reloj</string>
     <string name="clock_style_ring">Anillo</string>
@@ -276,7 +279,6 @@
     <string name="home_phrase_none">Ninguna</string>
     <string name="home_phrase_hint">Una frase para ver cada día</string>
     <string name="home_alignment">Alineación</string>
-    <string name="fav_size">Tamaño de favoritos</string>
     <string name="corner_button">Botón de la esquina</string>
     <string name="corner_torch">Linterna</string>
     <string name="corner_torch_off">Apagar la linterna</string>

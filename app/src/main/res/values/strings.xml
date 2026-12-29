@@ -130,6 +130,13 @@
     <string name="delete">Uninstall</string>
     <string name="remove">Remove</string>
     <string name="text_size">Text size</string>
+    <string name="text_size_all">Everything</string>
+    <string name="text_size_clock">Clock</string>
+    <string name="text_size_day">Date and battery</string>
+    <string name="text_size_favourites">Favourites</string>
+    <string name="text_size_custom">Custom</string>
+    <string name="text_size_reset">Reset</string>
+    <string name="text_size_sample_event">Today  10:30  Meeting</string>
     <string name="bold_font">Bold font</string>
     <string name="enabled">Enabled</string>
     <string name="disabled">Disabled</string>
@@ -296,10 +303,6 @@
     <string name="font_mono">Monospace</string>
     <string name="font_condensed">Condensed</string>
     <string name="font_sample">Sample: %1$s</string>
-    <string name="size_small">Small</string>
-    <string name="size_normal">Normal</string>
-    <string name="size_large">Large</string>
-    <string name="size_huge">Very large</string>
     <string name="mono_icons">Black and white icons</string>
     <string name="clock_style">Clock style</string>
     <string name="clock_style_ring">Ring</string>
@@ -309,7 +312,6 @@
     <string name="home_phrase_none">None</string>
     <string name="home_phrase_hint">A line to see every day</string>
     <string name="home_alignment">Alignment</string>
-    <string name="fav_size">Favourites size</string>
     <string name="corner_button">Corner button</string>
     <string name="corner_torch">Torch</string>
     <string name="corner_torch_off">Turn the torch off</string>

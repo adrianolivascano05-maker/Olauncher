@@ -47,11 +47,16 @@ class AppDrawerAdapter(
     private val usageCount: (AppModel) -> Int = { 0 },
     /** The list has a solid background: the names need no shadow (it is for the wallpaper). */
     private val flatText: Boolean = false,
+    /** The names against their design, as chosen in Text size. */
+    private val nameScale: Float = 1f,
 ) : ListAdapter<AppModel, RecyclerView.ViewHolder>(DIFF_CALLBACK), Filterable {
 
     companion object {
         const val VIEW_TYPE_APP = 0
         private const val ICON_DP = 30
+        private const val NAME_SP = 18f
+        /** The rename field against the name it covers */
+        private const val RENAME_SIZE = 1.2f
         private const val ICON_GAP_DP = 16
         const val VIEW_TYPE_PRIVATE_HEADER = 1
         private const val BLOCKED_ALPHA = 0.45f
@@ -170,7 +175,10 @@ class AppDrawerAdapter(
                     LayoutInflater.from(parent.context),
                     parent,
                     false
-                ).also { if (flatText) it.appTitle.setShadowLayer(0f, 0f, 0f, 0) }
+                ).also {
+                    if (flatText) it.appTitle.setShadowLayer(0f, 0f, 0f, 0)
+                    it.appTitle.textSize = NAME_SP * nameScale
+                }
             )
         }
     }
@@ -416,6 +424,7 @@ class AppDrawerAdapter(
                 wireRename(it)
             }
             with(field) {
+                etAppRename.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, binding.appTitle.textSize * RENAME_SIZE)
                 etAppRename.hint = getAppName(etAppRename.context, app.appPackage, app.user)
                 etAppRename.setText(app.appLabel)
                 etAppRename.setSelectAllOnFocus(true)

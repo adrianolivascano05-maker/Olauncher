@@ -50,6 +50,16 @@ class AgendaCardView @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
     private fun dp(v: Int) = (v * density).toInt()
 
+    /** The card's text against its design, on top of the size of everything. */
+    private var textScale = 1f
+    private var grown = growth()
+
+    /** How much bigger the text really is than designed: its rows and days make room for it. */
+    private fun growth() = maxOf(1f, TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, CELL_SP * textScale, resources.displayMetrics) / (CELL_SP * density))
+
+    /** A height that holds text. */
+    private fun textDp(v: Int) = (v * density * grown).toInt()
+
     private val strip = LinearLayout(context).apply { orientation = HORIZONTAL }
     private val rows = LinearLayout(context).apply { orientation = VERTICAL }
     private val rowsScroll = MaxHeightScrollView(context).apply {
@@ -79,7 +89,7 @@ class AgendaCardView @JvmOverloads constructor(
             setColor(CARD_DARK)
             setStroke(dp(1).coerceAtLeast(1), Color.argb(0x1A, 0xFF, 0xFF, 0xFF))
         }
-        addView(strip, LayoutParams(LayoutParams.MATCH_PARENT, dp(STRIP_DP)))
+        addView(strip, LayoutParams(LayoutParams.MATCH_PARENT, textDp(STRIP_DP)))
         addView(rowsScroll, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(GAP_DP) })
         setOnClickListener { press(it); if (unfolded) fold() else onOpen?.invoke() }
         contentDescription = context.getString(R.string.agenda)
@@ -94,6 +104,17 @@ class AgendaCardView @JvmOverloads constructor(
 
     /** Re-reads the clock: past events drop off the list, and the strip moves on at midnight. */
     fun refresh() = rebuild()
+
+    fun setTextScale(scale: Float) {
+        if (scale == textScale) return
+        textScale = scale
+        grown = growth()
+        ruler = null
+        strip.layoutParams = strip.layoutParams.apply { height = textDp(STRIP_DP) }
+        rebuild()
+        // Hidden for want of room, it may fit now
+        requestLayout()
+    }
 
     fun setColors(accentColor: Int, inkColor: Int) {
         if (accentColor == accent && inkColor == ink) return
@@ -118,7 +139,7 @@ class AgendaCardView @JvmOverloads constructor(
 
     /** Height the unfolded list may take before it scrolls. */
     fun setUnfoldedRoom(px: Int) {
-        rowsScroll.maxHeight = if (unfolded) maxOf(px, dp(OPEN_ROW_DP)) else MaxHeightScrollView.NO_LIMIT
+        rowsScroll.maxHeight = if (unfolded) maxOf(px, textDp(OPEN_ROW_DP)) else MaxHeightScrollView.NO_LIMIT
     }
 
     /** Folds the card back to the next few events. */
@@ -144,7 +165,7 @@ class AgendaCardView @JvmOverloads constructor(
         val shown = shownRows(rowCount.coerceIn(0, MAX_ROWS))
         val lp = layoutParams as? MarginLayoutParams
         val margins = (lp?.topMargin ?: 0) + (lp?.bottomMargin ?: 0)
-        return margins + 2 * dp(PAD_DP) + dp(STRIP_DP) + if (shown > 0) dp(GAP_DP) + shown * dp(ROW_DP) else 0
+        return margins + 2 * dp(PAD_DP) + textDp(STRIP_DP) + if (shown > 0) dp(GAP_DP) + shown * textDp(ROW_DP) else 0
     }
 
     private fun upcoming(): List<AgendaEvent> {
@@ -230,12 +251,12 @@ class AgendaCardView @JvmOverloads constructor(
                 setIcons(end = Glyphs.icon(context, R.drawable.ic_chevron_right, accent, 18), gapDp = 2)
                 gravity = Gravity.CENTER_VERTICAL or Gravity.END
             }, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
-        }, LayoutParams(LayoutParams.MATCH_PARENT, dp(OPEN_ROW_DP)))
+        }, LayoutParams(LayoutParams.MATCH_PARENT, textDp(OPEN_ROW_DP)))
     }
 
     private fun action(text: String, onTap: () -> Unit) = TextView(context).apply {
         this.text = text
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f * textScale)
         setTextColor(accent)
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(6), 0, dp(6), 0)
@@ -272,17 +293,17 @@ class AgendaCardView @JvmOverloads constructor(
             }
             cell.addView(TextView(context).apply {
                 text = letter.format(Date(start)).uppercase(Locale.getDefault())
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f * textScale)
                 setTextColor(if (open) accent else ink)
                 alpha = if (open) 1f else 0.6f
                 gravity = Gravity.CENTER
                 includeFontPadding = false
-            }, LayoutParams(LayoutParams.WRAP_CONTENT, dp(14)))
+            }, LayoutParams(LayoutParams.WRAP_CONTENT, textDp(14)))
             cell.addView(FrameLayout(context).apply {
                 addView(TextView(context).apply {
                     text = DateFormat.format("d", Date(start))
                     fontFeatureSettings = "tnum"
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f * textScale)
                     gravity = Gravity.CENTER
                     includeFontPadding = false
                     when {
@@ -308,8 +329,8 @@ class AgendaCardView @JvmOverloads constructor(
 
                         else -> setTextColor(ink)
                     }
-                }, FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
-            }, LayoutParams(LayoutParams.WRAP_CONTENT, dp(28)))
+                }, FrameLayout.LayoutParams(textDp(26), textDp(26), Gravity.CENTER))
+            }, LayoutParams(LayoutParams.WRAP_CONTENT, textDp(28)))
             cell.addView(View(context).apply {
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
@@ -354,12 +375,12 @@ class AgendaCardView @JvmOverloads constructor(
                         setColor(tone(line.event.color))
                     }
                     alpha = if (line.faded) 0.5f else 1f
-                }, LayoutParams(dp(3), dp(16)).apply { marginEnd = dp(9) })
+                }, LayoutParams(dp(3), textDp(16)).apply { marginEnd = dp(9) })
                 if (dayWidth > 0) addView(cell(line.day, ink, if (line.faded) 0.5f else 0.7f), LayoutParams(dayWidth, LayoutParams.WRAP_CONTENT))
                 if (timeWidth > 0) addView(cell(line.time, accent, if (line.faded) 0.6f else 1f), LayoutParams(timeWidth, LayoutParams.WRAP_CONTENT))
                 addView(TextView(context).apply {
                     text = line.title
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f * textScale)
                     setTextColor(ink)
                     alpha = if (line.faded) 0.6f else 1f
                     maxLines = 1
@@ -367,14 +388,14 @@ class AgendaCardView @JvmOverloads constructor(
                     importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
                 }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             }
-            rows.addView(row, LayoutParams(LayoutParams.MATCH_PARENT, dp(heightDp)))
+            rows.addView(row, LayoutParams(LayoutParams.MATCH_PARENT, textDp(heightDp)))
         }
     }
 
     /** One cell of the day or time column; its digits all have one width, so the hours line up. */
     private fun cell(value: String, color: Int, opacity: Float) = TextView(context).apply {
         text = value
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, CELL_SP)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, CELL_SP * textScale)
         fontFeatureSettings = "tnum"
         setTextColor(color)
         alpha = opacity
@@ -382,17 +403,17 @@ class AgendaCardView @JvmOverloads constructor(
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
-    /** Built once: measuring a text needs the typeface and size a real cell has. */
-    private val ruler by lazy { cell("", Color.WHITE, 1f) }
+    /** Built once for each size: measuring a text needs the typeface and size a real cell has. */
+    private var ruler: TextView? = null
 
     private fun columnWidth(value: String): Int =
-        if (value.isEmpty()) 0 else kotlin.math.ceil(ruler.paint.measureText(value)).toInt() + dp(COLUMN_GAP_DP)
+        if (value.isEmpty()) 0 else kotlin.math.ceil((ruler ?: cell("", Color.WHITE, 1f).also { ruler = it }).paint.measureText(value)).toInt() + dp(COLUMN_GAP_DP)
 
     /** The row that says there is nothing. */
     private fun addNote(text: String, heightDp: Int) {
         rows.addView(TextView(context).apply {
             this.text = text
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f * textScale)
             setTextColor(ink)
             alpha = 0.6f
             maxLines = 1
@@ -401,7 +422,7 @@ class AgendaCardView @JvmOverloads constructor(
             setPadding(dp(6), 0, dp(4), 0)
             background = ripple()
             setOnClickListener { press(it); onOpen?.invoke() }
-        }, LayoutParams(LayoutParams.MATCH_PARENT, dp(heightDp)))
+        }, LayoutParams(LayoutParams.MATCH_PARENT, textDp(heightDp)))
     }
 
     /**

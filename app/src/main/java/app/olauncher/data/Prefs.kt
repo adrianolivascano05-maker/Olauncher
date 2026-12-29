@@ -41,6 +41,11 @@ class Prefs(context: Context) {
     private val DATE_FORMAT = "DATE_FORMAT"
     private val HOME_PHRASE = "HOME_PHRASE"
     private val FAV_SIZE = "FAV_SIZE"
+    private val FAV_SCALE = "FAV_SCALE"
+    private val CLOCK_SCALE = "CLOCK_SCALE"
+    private val DAY_SCALE = "DAY_SCALE"
+    private val AGENDA_SCALE = "AGENDA_SCALE"
+    private val LIST_SCALE = "LIST_SCALE"
     private val CORNER_ACTION = "CORNER_ACTION"
     private val MONO_ICONS = "MONO_ICONS"
     private val HAPTICS = "HAPTICS"
@@ -317,10 +322,28 @@ class Prefs(context: Context) {
         get() = prefs.getString(HOME_PHRASE, "").orEmpty()
         set(value) = prefs.edit { putString(HOME_PHRASE, value) }
 
-    /** [Constants.FavSize]: how big the favourites are written on home. */
-    var favSize: Int
-        get() = prefs.getInt(FAV_SIZE, Constants.FavSize.NORMAL)
-        set(value) = prefs.edit { putInt(FAV_SIZE, value) }
+    /** How big the favourites are written; from before there were sliders, one of three sizes. */
+    var favScale: Float
+        get() = prefs.getFloat(FAV_SCALE, Constants.FavSize.scale(prefs.getInt(FAV_SIZE, Constants.FavSize.NORMAL)))
+        set(value) = prefs.edit { putFloat(FAV_SCALE, value) }
+
+    /** The other parts of the launcher with a text size of their own, on top of [textSizeScale]. */
+    var clockScale: Float
+        get() = prefs.getFloat(CLOCK_SCALE, 1f)
+        set(value) = prefs.edit { putFloat(CLOCK_SCALE, value) }
+
+    /** What goes with the clock: the date, the phrase, the battery line. */
+    var dayScale: Float
+        get() = prefs.getFloat(DAY_SCALE, 1f)
+        set(value) = prefs.edit { putFloat(DAY_SCALE, value) }
+
+    var agendaScale: Float
+        get() = prefs.getFloat(AGENDA_SCALE, 1f)
+        set(value) = prefs.edit { putFloat(AGENDA_SCALE, value) }
+
+    var listScale: Float
+        get() = prefs.getFloat(LIST_SCALE, 1f)
+        set(value) = prefs.edit { putFloat(LIST_SCALE, value) }
 
     /** [Constants.CornerAction]: what the small button at the bottom corner of home does. */
     var cornerAction: Int

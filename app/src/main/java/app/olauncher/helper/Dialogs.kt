@@ -46,6 +46,10 @@ class OlDialog(context: Context) : AlertDialog(context) {
 
     private var blur: WindowBlur? = null
 
+    /** True from the moment it starts to go, while it still fades out. */
+    var leaving = false
+        private set
+
     /** True while closing it would lose something being made. */
     var holdsWork: () -> Boolean = { false }
 
@@ -92,6 +96,7 @@ class OlDialog(context: Context) : AlertDialog(context) {
     }
 
     override fun dismiss() {
+        leaving = true
         val blur = blur ?: return super.dismiss()
         this.blur = null
         blur.fadeOut { super.dismiss() }

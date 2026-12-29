@@ -10,7 +10,6 @@ import app.olauncher.helper.appTypeface
 import app.olauncher.helper.createDialog
 import app.olauncher.helper.fontName
 import app.olauncher.helper.formatHomeDate
-import kotlin.math.roundToInt
 import android.content.Context
 import android.util.TypedValue
 import android.view.Gravity
@@ -43,7 +42,6 @@ object PersonalizeDialog {
 
     private val DIM_STEPS = listOf(0, 20, 40, 60)
     private const val MAX_HEIGHT_FRACTION = 0.8f
-    private val TEXT_SIZES = listOf(0.85f, 1.0f, 1.15f, 1.3f)
     private val ALIGNMENTS = listOf(Gravity.START, Gravity.CENTER, Gravity.END)
     private const val PHRASE_PREVIEW = 16
     private const val PHRASE_MAX = 80
@@ -87,6 +85,8 @@ object PersonalizeDialog {
         /** A gesture now locks the screen: ask Android for it if it is not allowed yet. */
         onLockChosen: () -> Unit = {},
         onHiddenApps: () -> Unit = {},
+        /** The names on home, to show text sizes with. */
+        sampleApps: List<String> = emptyList(),
         startAt: Int = 0,
     ) {
         val prefs = Prefs(context)
@@ -122,6 +122,11 @@ object PersonalizeDialog {
             onTap: () -> Unit,
         ) {
             val valueView = text(context, R.style.TextSmallBold, "")
+            // With big text a long value would leave its label no room: both get about half
+            if (context.resources.configuration.fontScale > 1.15f) {
+                valueView.maxWidth = (context.resources.displayMetrics.widthPixels * 0.38f).toInt()
+                valueView.gravity = Gravity.END
+            }
             val plain = valueView.textColors
             if (arrow) valueView.setIcons(end = Glyphs.icon(context, R.drawable.ic_chevron_right, plain.defaultColor, 20), gapDp = 0)
             val write = {
@@ -186,16 +191,14 @@ object PersonalizeDialog {
                 leaveFor(onRecreate)
             }
         }
-        row(R.string.text_size, { textSizeLabel(context, prefs.textSizeScale) }) {
-            val nearest = TEXT_SIZES.indices.minByOrNull { kotlin.math.abs(TEXT_SIZES[it] - prefs.textSizeScale) } ?: 1
-            OptionChooser.show(
-                context, R.string.text_size,
-                TEXT_SIZES.map { OptionChooser.Option(textSizeLabel(context, it)) },
-                nearest,
-            ) { i ->
-                prefs.textSizeScale = TEXT_SIZES[i]
-                leaveFor(onRecreate)
-            }
+        row(R.string.text_size, { TextSizeSheet.label(context, prefs) }) {
+            TextSizeSheet.show(context, sampleApps, onChanged = {
+                onChanged()
+                refreshAll()
+            }, onAllChanged = {
+                // The home button closes both sheets: then there is nothing to come back to
+                if (dialog.leaving) onRecreate() else leaveFor(onRecreate)
+            })
         }
         row(R.string.mono_icons, { onOff(context, prefs.monoIcons) }) {
             prefs.monoIcons = !prefs.monoIcons
@@ -227,11 +230,6 @@ object PersonalizeDialog {
         row(R.string.home_alignment, { context.getString(alignmentLabel(prefs.homeAlignment)) }) {
             val next = ALIGNMENTS[(ALIGNMENTS.indexOf(prefs.homeAlignment) + 1) % ALIGNMENTS.size]
             onAlignment(next)
-            onChanged()
-        }
-        row(R.string.fav_size, { context.getString(favSizeLabel(prefs.favSize)) }) {
-            val all = Constants.FavSize.ALL
-            prefs.favSize = all[(all.indexOf(prefs.favSize) + 1) % all.size]
             onChanged()
         }
         row(R.string.home_icons, { onOff(context, prefs.homeIcons) }) {
@@ -530,23 +528,6 @@ object PersonalizeDialog {
         private companion object {
             const val DIMMED = 0.65f
         }
-    }
-
-    private fun textSizeLabel(context: Context, scale: Float): String {
-        val name = when {
-            scale < 0.95f -> R.string.size_small
-            scale < 1.07f -> R.string.size_normal
-            scale < 1.22f -> R.string.size_large
-            else -> R.string.size_huge
-        }
-        return context.getString(name) + " · " + (scale * 100).roundToInt() + " %"
-    }
-
-    @StringRes
-    private fun favSizeLabel(size: Int) = when (size) {
-        Constants.FavSize.SMALL -> R.string.size_small
-        Constants.FavSize.LARGE -> R.string.size_large
-        else -> R.string.size_normal
     }
 
     @StringRes

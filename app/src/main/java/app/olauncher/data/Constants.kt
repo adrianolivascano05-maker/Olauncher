@@ -28,11 +28,11 @@ object Constants {
         val ALL = listOf(LONG, SHORT, DAY_MONTH, NUMERIC)
     }
 
+    /** The sizes the favourites came in before the sliders; read once, for whoever had chosen one. */
     object FavSize {
         const val SMALL = 0
         const val NORMAL = 1
         const val LARGE = 2
-        val ALL = listOf(SMALL, NORMAL, LARGE)
         fun scale(size: Int) = when (size) {
             SMALL -> 0.85f
             LARGE -> 1.15f

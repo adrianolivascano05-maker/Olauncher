@@ -134,7 +134,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [list, widgets, agenda, looks, settings, habits, control, wallpapers-1of3, wallpapers-2of3, wallpapers-3of3]
+        part: [list, widgets, agenda, looks, sizes, settings, habits, control, wallpapers-1of3, wallpapers-2of3, wallpapers-3of3]
     steps:
       - uses: actions/checkout@v4
 
