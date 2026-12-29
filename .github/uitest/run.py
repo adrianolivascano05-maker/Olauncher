@@ -284,13 +284,17 @@ def icon_change(before_png, after_png, box):
 
 
 def icon_saturation(png, box):
-    """Mean colour saturation (0-255) of the icon square at the start of a favourite's row."""
+    """Mean colour saturation (0-255) of the icon at the start of a favourite's row.
+
+    Only the middle of the icon is measured (it is about half as wide as the row is high, and starts at the
+    row's edge), so a colourful wallpaper around it does not count.
+    """
     from PIL import Image, ImageStat
     l, t, r, b = box
-    crop = Image.open(png).convert("RGB").crop((l, t, l + (b - t), b)).convert("HSV")
-    # Only the icon's own bright pixels: the dark wallpaper around it can be a deep colour
-    sats = [sat for _h, sat, val in crop.getdata() if val > 110]
-    return sum(sats) / len(sats) if sats else 0.0
+    high = b - t
+    cx, cy, half = l + high * 0.24, (t + b) / 2, high * 0.15
+    area = tuple(round(v) for v in (cx - half, cy - half, cx + half, cy + half))
+    return ImageStat.Stat(Image.open(png).convert("RGB").crop(area).convert("HSV")).mean[1]
 
 
 def close_personalize():
