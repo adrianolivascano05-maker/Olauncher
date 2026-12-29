@@ -307,6 +307,19 @@ def close_personalize():
     home()
 
 
+def starts_of(package):
+    """How many times this launcher has started an activity of that package (from the system log).
+
+    The package on top afterwards is not the same thing: Drive without an account hands over to
+    the Google sign-in screen at once, so the top is com.google.android.gms."""
+    out = sh(f"logcat -d -s ActivityTaskManager:I | grep 'START u0' | grep 'cmp={package}/' "
+             f"| grep -c '({PKG}'")
+    try:
+        return int(out.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return 0
+
+
 def calendar_views_sent():
     """How many times this launcher has asked Calendar to show an event (from the system log)."""
     out = sh("logcat -d -s ActivityTaskManager:I | grep 'act=android.intent.action.VIEW dat=content://com.android.calendar' "
@@ -868,11 +881,13 @@ def main():
                 nodes, _raw = dump()
                 search = find(nodes, rid="search_src_text") or find(nodes, rid="search")
                 if search:
+                    was = starts_of("com.google.android.apps.docs")
                     tap(search)
                     time.sleep(1)
                     sh("input text driv")
                     time.sleep(3)
-                    check("drawer: a renamed app is still found by its own name", "docs" in focus(), focus())
+                    check("drawer: a renamed app is still found by its own name",
+                          starts_of("com.google.android.apps.docs") == was + 1, focus())
                     home()
                     open_drawer()
 
