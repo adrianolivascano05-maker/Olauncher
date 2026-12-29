@@ -294,8 +294,16 @@ def find_in_personalize(label):
             before = now
             span = bottom - top
             swipe(W // 2, top + int(span * 0.85), W // 2, top + int(span * (0.85 - step)), 600, rest=0.4)
-        for _ in range(4):
-            swipe(W // 2, top + int((bottom - top) * 0.15), W // 2, top + int((bottom - top) * 0.9), 120, rest=0.5)
+        # Back to the top. Not a short flick: adb waits for the app to take in the finger going down,
+        # and if that uses up the whole swipe it sends no movement at all, only a tap on that row
+        before = None
+        for _ in range(10):
+            swipe(W // 2, top + int((bottom - top) * 0.15), W // 2, top + int((bottom - top) * 0.9), 450, rest=0.6)
+            nodes, _raw = dump()
+            now = [(n["text"], n["box"]) for n in nodes if n.get("text")]
+            if now == before:
+                break
+            before = now
     return None
 
 
@@ -2179,6 +2187,19 @@ def text_sizes():
     row = in_sheet(nodes, "Tamaño del texto")
     check("text size: closing it leads back to Ajustes, at the same place", row, str([n["text"] for n in nodes if n.get("text")][:14]))
     check("text size: the row says 150 %", find(nodes, text="150 %"))
+    # A finger pulling down on a row, with the sheet already at its top, is no tap on it
+    row = in_sheet(nodes, "Fondo de pantalla")
+    if check("settings: the first row is in view", row):
+        x, y = center(row)
+        for _ in range(3):
+            touch("DOWN", x, y)
+            for step in (0.02, 0.06, 0.12, 0.2):
+                touch("MOVE", x, y + H * step)
+            touch("UP", x, y + H * 0.2)
+            time.sleep(0.8)
+        nodes, _raw = dump()
+        check("settings: pulling down on a row opens nothing", focus() == PKG and in_sheet(nodes, "Oscurecer fondo"),
+              f"{focus()} {[n['text'] for n in nodes if n.get('text')][:8]}")
     # Labels keep room beside long values
     for label in ("Deslizar a la izquierda", "Modo noche (23:00 – 7:00)"):
         row = find_in_personalize(label)
