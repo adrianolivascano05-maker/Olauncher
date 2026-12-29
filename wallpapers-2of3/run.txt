@@ -1,0 +1,40 @@
+screen 1080 2400
+[01] default_launcher_question: ['Set Olauncher as your default home app?', 'Olauncher', 'Pixel Launcher', 'Current default', 'Cancel', 'Set as default']
+[02] opened_from_another_launcher: ['16:24', 'martes 29 dic', 'Batería 100 % · cargada', 'Deslizar a la izquierda: todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».', 'Establecer como lanzador principal']
+PASS  not default: no permission is asked for while trying it out  
+PASS  not default: the note to make it the default launcher is shown  
+PASS  not default: the note covers nothing  (63, 2182, 609, 2274) (63, 1997, 891, 2171)
+PASS  not default: the app list opens with a swipe to the left  
+set-home: Success
+[03] personalize_first: ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'Sí', 'Color de acento', 'Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', '100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'martes 29 dic', 'Cerrar']
+night mode: No
+PASS  setup: night mode off for the run  
+[04] home_first: ['16:25', 'martes 29 dic', 'Batería 100 % · cargada', 'Deslizar a la izquierda: todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».']
+PASS  home: clock on screen  
+PASS  home: empty favourites explain themselves  
+PASS  home: no first-run tips over the screen  
+PASS  wallpaper: home has apps on it to read against the designs  14
+PASS  wallpaper: the chooser has all 43 designs  43: ['Fondo Medianoche', 'Fondo Aurora', 'Fondo Brasa', 'Fondo Grafito', 'Fondo Órbita', 'Fondo Duna', 'Fondo Niebla', 'Fondo Cosmos', 'Fondo Abismo', 'Fondo Cumbres', 'Fondo Eclipse', 'Fondo Burdeos', 'Fondo Neón', 'Fondo Marea', 'Fondo Lluvia', 'Fondo Prisma', 'Fondo Puntos', 'Fondo Ciudad', 'Fondo Mar de noche', 'Fondo Vía Láctea', 'Fondo Cordillera', 'Fondo Planeta', 'Fondo Gotas', 'Fondo Aurora boreal', 'Fondo Chispas', 'Fondo Quemado', 'Fondo Ceniza', 'Fondo Cobre', 'Fondo Humo', 'Fondo Ámbar', 'Fondo Tormenta', 'Fondo Bosque', 'Fondo Relieve', 'Fondo Luna', 'Fondo Ocaso', 'Fondo Panal', 'Fondo Luces', 'Fondo Galaxia', 'Fondo Esmeralda', 'Fondo Onda', 'Fondo Meteoros', 'Fondo Rosetón', 'Fondo Seda']
+[05] wallpaper_Aurora: ['16:30', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[06] wallpaper_Órbita: ['16:31', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[07] wallpaper_Cosmos: ['16:31', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[08] wallpaper_Eclipse: ['16:32', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[09] wallpaper_Marea: ['16:32', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[10] wallpaper_Puntos: ['16:33', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[11] wallpaper_Vía Láctea: ['16:34', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[12] wallpaper_Gotas: ['16:35', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[13] wallpaper_Quemado: ['16:35', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[14] wallpaper_Humo: ['16:36', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[15] wallpaper_Bosque: ['16:37', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[16] wallpaper_Ocaso: ['16:38', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[17] wallpaper_Galaxia: ['16:40', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[18] wallpaper_Meteoros: ['16:41', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+PASS  wallpaper: every design of share 2 of 3 can be applied  14 of 14, missing []
+TIME  <lambda>: 941 s
+[19] home_final: ['16:41', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+logcat lines kept: 4370
+PASS  no crash in the whole run  []
+PASS  the launcher is still running  
+
+CHECKS: 13 passed, 0 failed
+TIME  wallpapers-2of3: 1020 s

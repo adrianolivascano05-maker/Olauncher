@@ -1,0 +1,78 @@
+screen 1080 2400
+[01] default_launcher_question: ['Set Olauncher as your default home app?', 'Olauncher', 'Pixel Launcher', 'Current default', 'Cancel', 'Set as default']
+[02] opened_from_another_launcher: ['16:24', 'martes 29 dic', 'Batería 100 % · cargada', 'Deslizar a la izquierda: todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».', 'Establecer como lanzador principal']
+PASS  not default: no permission is asked for while trying it out  
+PASS  not default: the note to make it the default launcher is shown  
+PASS  not default: the note covers nothing  (63, 2182, 609, 2274) (63, 1997, 891, 2171)
+PASS  not default: the app list opens with a swipe to the left  
+set-home: Success
+[03] personalize_first: ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'Sí', 'Color de acento', 'Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', '100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'martes 29 dic', 'Cerrar']
+night mode: No
+PASS  setup: night mode off for the run  
+[04] home_first: ['16:25', 'martes 29 dic', 'Batería 100 % · cargada', 'Deslizar a la izquierda: todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».']
+PASS  home: clock on screen  
+PASS  home: empty favourites explain themselves  
+PASS  home: no first-run tips over the screen  
+PASS  ready: four favourites on home  
+TIME  four_favourites: 65 s
+calendar: Row: 0 _id=1, account_name=prueba
+PASS  agenda: can be switched on in Personalize  ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Control de apps', 'Formato de fecha', 'martes 29 dic', 'Frase personal', 'Ninguna', 'Alineación', 'Izquierda', 'Iconos en favoritos']
+[05] home_agenda: ['16:27', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  agenda: the card is on home  
+PASS  agenda: lists the coming events  ['M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista']
+PASS  agenda: the titles line up in a column  [395, 395, 395]
+PASS  agenda: the four favourites stay in view  4
+PASS  agenda: still there after the app list and back  
+PASS  agenda: the week strip has seven days  ['martes 29', 'miércoles 30', 'jueves 31', 'viernes 1', 'sábado 2', 'domingo 3', 'lunes 4']
+[06] agenda_day_unfolded: ['16:27', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', '18:26', 'Reunion de equipo', 'Nuevo evento', 'Abrir en Calendar', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  agenda: a tap on a day unfolds it  
+PASS  agenda: the favourites stay on screen while it is unfolded  4
+PASS  agenda: a second tap folds it  4
+PASS  agenda: back folds it too, and stays home  4
+PASS  agenda: long press on a day starts a new event  com.google.android.gms
+dump failed: 
+[07] agenda_new_event: ['Checking info…', 'SKIP', 'NEXT']
+PASS  agenda: tapping an event opens it in the calendar  app.olauncher.personal, views sent 0 -> 1
+[08] agenda_event_opened: ['16:28', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+[09] calendar_chooser: ['Calendarios', 'Elige qué calendarios salen en la agenda de inicio.', 'Prueba', 'Cerrar']
+PASS  calendars: the chooser lists the phone's calendars, ticked  ['Prueba', '']
+PASS  calendars: a tap unticks one  
+[10] agenda_calendar_left_out: ['16:29', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Nada en los próximos 7 días', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  calendars: its events leave the agenda  ['M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3']
+PASS  calendars: ticked again, its events come back  
+PASS  hide event: the event is on the agenda to begin with  
+[11] agenda_event_menu: ['Dentista', 'Ocultar este evento', 'Ocultar el calendario «Prueba»', 'Abrir en Calendar']
+PASS  hide event: a long press on an event offers to hide it, or its calendar  ['Dentista', 'Ocultar este evento', 'Ocultar el calendario «Prueba»', 'Abrir en Calendar']
+PASS  hide event: the long press does not also open the event  app.olauncher.personal
+[12] agenda_event_hidden: ['16:30', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  hide event: it leaves the agenda, the others stay  ['M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3']
+[13] agenda_hidden_events: ['Eventos ocultos', 'Solo se ocultan en inicio: siguen en Calendar. Toca uno para que vuelva a salir.', 'Dentista', 'Siempre', 'Mostrar', 'Cerrar']
+PASS  hide event: Eventos ocultos lists it, hidden always  ['Eventos ocultos', 'Solo se ocultan en inicio: siguen en Calendar. Toca uno para que vuelva a salir.', 'Dentista', 'Siempre', 'Mostrar', 'Cerrar']
+PASS  hide event: a tap shows it again (the list empties)  
+PASS  hide event: back on the agenda  
+TIME  agenda: 264 s
+[14] home_before_icons: ['16:31', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  home icons: can be switched on  ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Tamaño del texto', '100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha']
+[15] home_icons: ['16:31', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  home icons: each favourite gets its icon beside the name  mean change 45.7
+PASS  home icons: the four favourites stay  4
+PASS  clock ring: can be switched off  ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', 'Azul', 'Tipografía']
+[16] home_no_ring: ['16:32', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  clock ring: off, the clock stays and the ring goes  
+PASS  clock ring: on again  
+PASS  rename: the favourite's menu offers Renombrar  
+[17] rename_favourite: ['Renombrar', 'Navegador', 'Guardar']
+PASS  rename: Guardar stays above the keyboard  (734, 823, 958, 949) keyboard from 1517
+PASS  rename: the new name shows on home  ['Navegador', 'Chrome', 'Cámara', 'Contactos']
+PASS  rename: and back to its name  
+PASS  letters: can be switched off  ['Pantalla completa', 'Orden', 'A–Z', 'Apps recientes', 'Sí', 'Iconos', 'Sí', 'Letras guía', 'No', 'Fondo', 'Oscuro', 'Apps ocultas', 'Ninguna', 'Widgets', 'Añadir widget', 'Cerrar']
+[18] drawer_no_letters: ['Todas las apps · 19', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Drive', 'Emergencias', 'Fotos', 'Gemini', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Buscar…', 'G']
+PASS  letters: off, the list closes up  (0, 246, 975, 382) -> (0, 168, 975, 304)
+TIME  home_options: 260 s
+[19] home_final: ['16:35', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+logcat lines kept: 4066
+PASS  no crash in the whole run  []
+PASS  the launcher is still running  
+
+CHECKS: 47 passed, 0 failed
+TIME  agenda: 666 s

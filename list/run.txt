@@ -1,0 +1,111 @@
+screen 1080 2400
+[01] default_launcher_question: ['Set Olauncher as your default home app?', 'Olauncher', 'Pixel Launcher', 'Current default', 'Cancel', 'Set as default']
+[02] opened_from_another_launcher: ['16:24', 'martes 29 dic', 'Batería 100 % · cargada', 'Deslizar a la izquierda: todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».', 'Establecer como lanzador principal']
+PASS  not default: no permission is asked for while trying it out  
+PASS  not default: the note to make it the default launcher is shown  
+PASS  not default: the note covers nothing  (63, 2182, 609, 2274) (63, 1997, 891, 2171)
+PASS  not default: the app list opens with a swipe to the left  
+set-home: Success
+[03] personalize_first: ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'Sí', 'Color de acento', 'Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', '100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'martes 29 dic', 'Cerrar']
+night mode: No
+PASS  setup: night mode off for the run  
+[04] home_first: ['16:25', 'martes 29 dic', 'Batería 100 % · cargada', 'Deslizar a la izquierda: todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».']
+PASS  home: clock on screen  
+PASS  home: empty favourites explain themselves  
+PASS  home: no first-run tips over the screen  
+[05] drawer_open: ['Todas las apps · 19', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Drive', 'Emergencias', 'Fotos', 'Gemini', 'Gmail', 'Google', 'Buscar…', 'G']
+PASS  drawer: opens with a swipe to the left  
+PASS  drawer: keyboard stays down until asked for  
+PASS  drawer: shows a full screen of apps  12
+PASS  drawer: fills the screen by default  (0, 0, 1080, 168)
+[06] drawer_scrolled: ['Todas las apps · 19', 'Cámara', 'Chrome', 'Contactos', 'Drive', 'Emergencias', 'Fotos', 'Gemini', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Buscar…', 'G']
+PASS  drawer: list scrolls up  ['Ajustes'] -> ['Cámara']
+PASS  drawer: list scrolls back down  
+[07] drawer_short_pull: ['Todas las apps · 19', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Drive', 'Emergencias', 'Fotos', 'Gemini', 'Gmail', 'Google', 'Buscar…', 'G']
+PASS  drawer: a short pull at the top springs back  0 -> (0, 0, 1080, 168)
+[08] drawer_after_long_pull: ['16:26', 'martes 29 dic', 'Batería 100 % · cargada', 'Deslizar a la izquierda: todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».']
+PASS  drawer: a long pull down at the top closes it  
+PASS  drawer: that pull opens nothing  app.olauncher.personal
+PASS  drawer: letter index is there  
+[09] drawer_after_letter_index: ['Todas las apps · 19', 'Fotos', 'Gemini', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'TMoble', 'YouTube', 'YT Music', 'Buscar…', 'G']
+PASS  drawer: letter index jumps through the list  ['Ajustes'] -> ['Fotos']
+PASS  drawer: search field is there  
+PASS  drawer: tapping the search brings the keyboard  
+[10] drawer_search_ca: ['Todas las apps · 19', 'Calendar', 'Cámara', 'ca', 'G']
+PASS  drawer: typing narrows the list  ['Calendar', 'Cámara']
+[11] drawer_search_ma: ['Todas las apps · 19', 'Maps', 'Cámara', 'Gmail', 'ma', 'G']
+PASS  drawer: the name that starts with what was typed comes first  ['Maps', 'Cámara', 'Gmail']
+PASS  drawer: names that only contain it follow  ['Maps', 'Cámara', 'Gmail']
+PASS  drawer: a single match opens the app  com.google.android.gm
+[12] after_search_launch: ['New in Gmail', 'All the features you love with a fresh new look', 'GOT IT']
+[13] drawer_menu_Calendar: ['Calendar', 'Añadir a la pantalla principal', 'New event', 'Renombrar', 'Ocultar', 'Desinstalar', 'Información de la app', 'Restricciones…']
+PASS  drawer: long press opens the app menu  
+PASS  drawer: menu has rename, hide, uninstall and info  
+PASS  drawer: four apps made favourites  4
+PASS  drawer: a favourite's menu offers to remove it  
+[14] drawer_rename_field: ['Todas las apps · 19', 'Gmail', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Drive', 'Renombrar', 'Cerrar', 'Buscar…', 'G']
+PASS  drawer: rename opens the field in the row  
+[15] drawer_renamed: ['Todas las apps · 19', 'Gmail', 'Contactos', 'Emergencias', 'Fotos', 'Gemini', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Nube', 'Reloj', 'Buscar…', 'G']
+PASS  drawer: the app shows its new name  
+PASS  drawer: a renamed app is still found by its own name  com.google.android.gms
+home: mCurrentFocus=null still on top, pressing again
+PASS  drawer: tapping an app opens it  com.android.settings
+[16] after_tap_app: ['Search Settings', 'Google', 'Services & preferences', 'Network & internet', 'Mobile, Wi‑Fi, hotspot', 'Connected devices', 'Bluetooth, pairing', 'Apps', 'Assistant, recent apps, default apps', 'Notifications', 'Notification history, conversations', 'Sound & vibration', 'Volume and haptics', 'Modes', 'Do Not Disturb, Bedtime, Transit', 'Display & touch', 'Dark theme, font size, touch', 'Wallpaper & style', 'Colors, themed icons, app grid', 'Storage', '41% used - 4.73 GB free']
+[17] home_with_favourites: ['16:29', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Cámara', 'Chrome', 'Contactos']
+PASS  home: the four favourites are listed  ['Calendar', 'Cámara', 'Chrome', 'Contactos']
+PASS  drawer: opens again from home  
+[18] after_swipe_right_close: ['16:29', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Cámara', 'Chrome', 'Contactos']
+PASS  drawer: a swipe to the right closes it  
+PASS  drawer: that swipe does not open the app under the finger  app.olauncher.personal
+PASS  drawer: the back gesture closes it  
+PASS  drawer: the home button returns to the home screen  
+TIME  app_list: 235 s
+[19] home_favourite_menu: ['Calendar', 'New event', 'Bajar', 'Renombrar', 'Quitar de la pantalla principal', 'Restricciones…', 'Información de la app']
+PASS  home: long press on a favourite opens its menu  
+PASS  home: the first favourite can move down  
+PASS  home: Bajar moves the favourite down  ['Cámara', 'Calendar', 'Chrome', 'Contactos']
+[20] home_favourite_dropped: ['16:29', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  home: a favourite dragged two places down lands there  ['Cámara', 'Calendar', 'Chrome', 'Contactos'] -> ['Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  home: dragging opens nothing  app.olauncher.personal
+PASS  home: tapping a favourite opens it  com.google.android.gms
+[21] after_tap_favourite: ['Checking info…']
+PASS  home: a favourite reaches past the middle of the screen  (63, 2119, 775, 2263)
+PASS  home: a tap beside the name, mid-screen, opens it  Contactos -> com.google.android.permissioncontroller
+TIME  home_favourites: 49 s
+PASS  undo: an app to hide is in the list  
+[22] undo_hide: ['Todas las apps · 18', 'Contactos', 'Calendar', 'Ajustes', 'Nube', 'Gmail', 'Contactos', 'Emergencias', 'Fotos', 'Gemini', 'Gmail', 'Google', 'Mensajes', 'Nube', 'Reloj', 'Teléfono', 'Buscar…', 'G', 'Maps, oculta. Está en Ajustes › Apps ocultas', 'Deshacer']
+PASS  undo: hiding an app says where it went and offers to undo it  
+PASS  undo: the bar leaves the search field free  (774, 1996, 1023, 2122) (58, 2163, 870, 2289)
+PASS  undo: the hidden app is back in the list  
+PASS  undo: favourites to take off  ['Calendar', 'Chrome', 'Cámara', 'Contactos']
+[23] undo_favourite: ['16:31', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Cámara', 'Contactos', 'Chrome ya no está en la pantalla principal', 'Deshacer']
+PASS  undo: a favourite taken off can be put back  
+PASS  undo: it goes back to its place  ['Calendar', 'Chrome', 'Cámara', 'Contactos'] -> ['Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  undo: left alone, the bar goes by itself  
+PASS  hidden: Settings has a row for the hidden apps  
+[24] hidden_apps: ['Apps ocultas', 'Maps', 'Apps ocultas']
+PASS  hidden: it lists them  ['Maps']
+[25] hidden_apps_back: ['Ajustes', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Control de apps', 'Calendarios', 'Todos', 'Eventos de todo el día', 'Sí', 'Eventos privados', 'Sí', 'Eventos ocultos', 'Ninguno', 'Lista de apps', 'Tamaño', 'Pantalla completa', 'Orden', 'A–Z', 'Apps recientes', 'Sí', 'Iconos', 'Sí', 'Letras guía', 'Sí', 'Fondo', 'Oscuro', 'Apps ocultas', '1', 'Cerrar']
+PASS  hidden: back leads to the same place in Settings  
+PASS  hidden: the row says how many  1
+PASS  hidden: with the last one shown, Settings again  Ninguna
+PASS  hidden: the app is in the list again  
+[26] ghost_favourite: ['16:33', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Maps']
+PASS  gone: a favourite whose app is gone stays and says so  
+[27] ghost_favourite_menu: ['Maps', 'Ya no se puede abrir: se desinstaló o está desactivada.', 'Quitar de la pantalla principal']
+PASS  gone: a tap explains it and offers to take it off  app.olauncher.personal
+PASS  gone: the app comes back, the favourite is as before  ['Calendar', 'Chrome', 'Cámara', 'Contactos', 'Maps']
+[28] clock_long_press: ['El reloj abre Reloj', 'Elige una app', 'Usar la del móvil']
+PASS  clock: a long press says what it opens and offers another  
+[29] clock_choose_app: ['Todas las apps', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Emergencias', 'Fotos', 'Gemini', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Nube', 'Reloj', 'Elige una app']
+PASS  clock: the list to choose from opens  
+PASS  clock: going back without choosing keeps the app it had  
+PASS  clock: and a tap opens it  com.google.android.deskclock
+TIME  undo_and_hidden: 263 s
+[30] home_final: ['16:34', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+logcat lines kept: 2679
+PASS  no crash in the whole run  []
+PASS  the launcher is still running  
+
+CHECKS: 70 passed, 0 failed
+TIME  list: 629 s

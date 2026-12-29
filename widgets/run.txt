@@ -1,0 +1,87 @@
+screen 1080 2400
+[01] default_launcher_question: ['Set Olauncher as your default home app?', 'Olauncher', 'Pixel Launcher', 'Current default', 'Cancel', 'Set as default']
+[02] opened_from_another_launcher: ['16:24', 'martes 29 dic', 'Batería 100 % · cargada', 'Deslizar a la izquierda: todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».', 'Establecer como lanzador principal']
+PASS  not default: no permission is asked for while trying it out  
+PASS  not default: the note to make it the default launcher is shown  
+PASS  not default: the note covers nothing  (63, 2182, 609, 2274) (63, 1997, 891, 2171)
+PASS  not default: the app list opens with a swipe to the left  
+set-home: Success
+[03] personalize_first: ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'Sí', 'Color de acento', 'Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', '100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'martes 29 dic', 'Cerrar']
+night mode: No
+PASS  setup: night mode off for the run  
+[04] home_first: ['16:25', 'martes 29 dic', 'Batería 100 % · cargada', 'Deslizar a la izquierda: todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».']
+PASS  home: clock on screen  
+PASS  home: empty favourites explain themselves  
+PASS  home: no first-run tips over the screen  
+PASS  ready: four favourites on home  
+TIME  four_favourites: 65 s
+[05] home_menu: ['Pantalla principal', 'Añadir widget', 'Fondo de pantalla', 'Empezar concentración', 'Ajustes']
+PASS  home: long press on empty space opens the home menu  
+picking widget: Agenda de Calendar
+[06] widget_prompt: ['Create widget and allow access?', 'After you create the widget, the application can access everything displayed.\n\nApplication: Olauncher\nWidget: Calendar schedule\n', 'Always allow Olauncher to create widgets and access their data', 'Cancel', 'Create']
+[07] home_one_widget: ['16:27', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Inicia sesión para ver tu agenda', 'Iniciar sesión', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  widgets: the first widget is on the home screen  Agenda de Calendar 1
+PASS  widgets: shown as the app draws them, no header of ours  Agenda de Calendar
+PASS  widgets: the widget is tall enough to read  (31, 548, 1049, 1335)
+PASS  widgets: a widget just added gets drawn by itself  2 s
+[08] widget_drawn: ['16:27', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Inicia sesión para ver tu agenda', 'Iniciar sesión', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+[09] widget_tapped: ['Checking info…']
+PASS  widgets: a tap on the widget opens its app, on its own  com.google.android.gms
+[10] widget_menu: ['Agenda de Calendar', 'Más alto', 'Más bajo', 'Añadir widget', 'Quitar widget']
+PASS  widgets: a long press on the widget opens its menu  
+PASS  widgets: the long press does not also open the widget's app  app.olauncher.personal
+[11] widget_shorter: ['16:27', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Iniciar sesión', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  widgets: Más bajo makes it shorter  (31, 548, 1049, 1335) -> (0, 506, 1080, 1020)
+picking widget: Digital
+[12] widget_setup_screen: ['Choose clock style', 'Tue, Dec 29', '4:28', 'Mon 09:30', 'Solid', 'Tue, Dec 29', '4:28', 'Mon 09:30', 'Transparent']
+PASS  widgets: a widget's own set-up screen opens  com.google.android.deskclock
+PASS  widgets: choosing on its set-up screen comes back home  app.olauncher.personal
+[13] home_after_setup_widget: ['16:28', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Iniciar sesión', 'Tue, Dec 29', '16:28', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+[14] home_two_widgets: ['16:28', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Iniciar sesión', 'Tue, Dec 29', '16:28', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  widgets: a second widget is added under the first  Digital 2
+PASS  widgets: the second one can move up  
+[15] widgets_swapped: ['16:28', 'martes 29 dic', 'Batería 100 % · cargada', 'Tue, Dec 29', '16:28', 'Calendar', 'Iniciar sesión', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  widgets: Subir swaps their order  ['Agenda de Calendar', 'Digital'] -> ['Digital', 'Agenda de Calendar']
+PASS  widgets: moving them back and forth keeps the launcher up  app.olauncher.personal
+[16] widget_tapped: ['December']
+PASS  widgets: a tap on the widget opens its app, with another one beside it  com.google.android.calendar
+extra favourites: 10
+[17] home_many_favourites: ['16:32', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Iniciar sesión', 'Tue, Dec 29', '16:32', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+PASS  home: two widgets leave room for the favourites  (0, 1576, 1080, 2274)
+PASS  home: every favourite is in view, no scrolling needed  14 of 14: ['Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+favourite columns (x/50): [1, 9]
+PASS  home: a favourite in the long list opens  Calendar -> com.google.android.calendar
+PASS  home: a swipe to the left over the favourites opens the app list  
+PASS  home: a swipe to the left over a widget opens the app list  
+PASS  home: a swipe to the left over the clock row opens the app list  
+[18] undo_widget: ['16:33', 'martes 29 dic', 'Batería 100 % · cargada', 'Tue, Dec 29', '16:33', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube', 'Widget quitado', 'Deshacer']
+PASS  undo: a widget taken off leaves a bar to put it back  
+PASS  undo: the widget is back in its place, the bar gone  ['Agenda de Calendar', 'Digital'] -> ['Agenda de Calendar', 'Digital']
+[19] home_widget_removed: ['16:33', 'martes 29 dic', 'Batería 100 % · cargada', 'Tue, Dec 29', '16:33', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube', 'Widget quitado', 'Deshacer']
+PASS  widgets: Quitar widget takes it off  
+picking widget: Probe widget
+[20] widget_probe: ['16:34', 'martes 29 dic', 'Batería 100 % · cargada', 'Tue, Dec 29', '16:34', 'Probe OK', 'Probe button', 'Probe row 1', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+PASS  widgets: a widget with images, backgrounds and a list is drawn (like Calendar signed in)  Probe widget error=None
+PASS  widgets: its image from a resource and its bitmap are there  
+PASS  widgets: no error shown in place of the widget  
+PASS  widgets: the probe widget comes off again  
+[21] wallpaper_chooser: ['Elige tu fondo', 'Toca uno para ponerlo. No cambia nada hasta que tú elijas.', 'Elegir una foto de mi galería', 'Medianoche', 'Aurora', 'Brasa', 'Grafito', 'Órbita', 'Duna', 'Niebla', 'Cosmos', 'Abismo']
+PASS  wallpaper: the chooser opens with designs to pick  
+PASS  wallpaper: a photo from the gallery is offered first  
+[22] wallpaper_chooser_scrolled: ['Tormenta', 'Bosque', 'Relieve', 'Luna', 'Ocaso', 'Panal', 'Luces', 'Galaxia', 'Esmeralda', 'Onda', 'Meteoros', 'Rosetón', 'Seda']
+PASS  wallpaper: the list goes on to the last design  
+[23] wallpaper_Medianoche: ['16:36', 'martes 29 dic', 'Batería 100 % · cargada', 'Tue, Dec 29', '16:36', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[24] wallpaper_Aurora: ['16:36', 'martes 29 dic', 'Batería 100 % · cargada', 'Tue, Dec 29', '16:36', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+[25] wallpaper_Brasa: ['16:37', 'martes 29 dic', 'Batería 100 % · cargada', 'Tue, Dec 29', '16:37', 'Calendar', 'Chrome', 'Cámara', 'Contactos', 'Ajustes', 'Archivos', 'Fotos', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'YouTube']
+PASS  wallpaper: designs can be applied  
+TIME  widgets: 641 s
+[26] home_calm: ['16:39', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  home: favourites can be taken off from home  4
+TIME  calm_home: 121 s
+[27] home_final: ['16:39', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+logcat lines kept: 3622
+PASS  no crash in the whole run  []
+PASS  the launcher is still running  
+
+CHECKS: 45 passed, 0 failed
+TIME  widgets: 904 s

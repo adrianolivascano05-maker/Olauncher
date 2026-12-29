@@ -1,0 +1,65 @@
+screen 1080 2400
+[01] default_launcher_question: ['Set Olauncher as your default home app?', 'Olauncher', 'Pixel Launcher', 'Current default', 'Cancel', 'Set as default']
+[02] opened_from_another_launcher: ['16:24', 'martes 29 dic', 'Batería 100 % · cargada', 'Deslizar a la izquierda: todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».', 'Establecer como lanzador principal']
+PASS  not default: no permission is asked for while trying it out  
+PASS  not default: the note to make it the default launcher is shown  
+PASS  not default: the note covers nothing  (63, 2182, 609, 2274) (63, 1997, 891, 2171)
+PASS  not default: the app list opens with a swipe to the left  
+set-home: Success
+[03] personalize_first: ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'Sí', 'Color de acento', 'Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', '100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'martes 29 dic', 'Cerrar']
+night mode: No
+PASS  setup: night mode off for the run  
+[04] home_first: ['16:25', 'martes 29 dic', 'Batería 100 % · cargada', 'Deslizar a la izquierda: todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».']
+PASS  home: clock on screen  
+PASS  home: empty favourites explain themselves  
+PASS  home: no first-run tips over the screen  
+PASS  ready: four favourites on home  
+TIME  four_favourites: 66 s
+PASS  sheet: opens  
+PASS  sheet: Cerrar is in view at the top  
+PASS  sheet: every row is 48 dp high at least  []
+PASS  sheet: the sections are listed on top  
+[05] settings_sections: ['Ajustes', 'Lista de apps', 'Gestos', 'Control de apps', 'General', 'Gestos', 'Deslizar hacia arriba', 'Google', 'Deslizar hacia abajo', 'Notificaciones', 'Deslizar a la izquierda', 'Todas las apps', 'Deslizar a la derecha', 'Calendario', 'Doble toque', 'Bloquear pantalla', 'Control de apps', 'Pausas, límites y horarios', 'No', 'General', 'Vibración al tocar', 'Sí', 'Animaciones', 'Sí', 'Exportar ajustes', 'Importar ajustes', 'Cerrar']
+PASS  sheet: a tap on a section goes to it  
+PASS  sheet: Cerrar is still in view  
+PASS  sheet: Cerrar closes it  
+TIME  settings_sheet: 29 s
+[06] personalize: ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', 'Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', '100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'martes 29 dic', 'Cerrar']
+PASS  personalize: opens with appearance, home and agenda  
+PASS  personalize: the app list has its own options  
+PASS  personalize: the gestures are further down  
+PASS  app list: can be a panel from below, on glass  ['Ajustes', 'Agenda', 'Lista de apps', 'Gestos', 'Control de apps', 'General', 'Eventos ocultos', 'Ninguno', 'Lista de apps', 'Tamaño', 'Panel desde abajo', 'Orden', 'A–Z', 'Apps recientes', 'Sí', 'Iconos']
+[07] drawer_sheet_glass: ['Todas las apps · 19', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Drive', 'Emergencias', 'Buscar…', 'G']
+PASS  app list: the panel leaves the top quarter free  (0, 600, 1080, 768)
+PASS  app list: the panel still lists apps  8
+PASS  app list: clear background  ['Ajustes', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Control de apps', 'Calendarios', 'Todos', 'Eventos de todo el día', 'Sí', 'Eventos privados', 'Sí', 'Eventos ocultos', 'Ninguno', 'Lista de apps', 'Tamaño']
+[08] drawer_sheet_clear: ['Todas las apps · 19', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Drive', 'Emergencias', 'Buscar…', 'G']
+PASS  app list: a tap above the panel closes it  
+PASS  app list: that tap opens nothing  app.olauncher.personal
+PASS  app list: back to dark and full screen  ['Ajustes', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Control de apps', 'Calendarios', 'Todos', 'Eventos de todo el día', 'Sí', 'Eventos privados', 'Sí', 'Eventos ocultos', 'Ninguno', 'Lista de apps', 'Tamaño']
+[09] drawer_full_screen: ['Todas las apps · 19', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Drive', 'Emergencias', 'Fotos', 'Gemini', 'Gmail', 'Google', 'Buscar…', 'G']
+PASS  app list: full screen starts at the top  (0, 0, 1080, 168)
+PASS  settings: the system page is reached from Settings  
+[10] settings: ['Olauncher', 'Cambiar lanzador principal', 'Pantalla de inicio', 'Mostrar fecha y hora', 'Sí', 'Tiempo de pantalla', 'No', 'Apariencia', 'Mostrar teclado automáticamente', 'No', 'Barra de notificaciones', 'No', 'Tema', 'Oscuro', 'Fuente en negrita', 'No', 'Gestos', 'Permiso para bloquear', 'No']
+PASS  settings: the system page no longer repeats what Settings has  
+[11] settings_top: ['Olauncher', 'Cambiar lanzador principal', 'Pantalla de inicio', 'Mostrar fecha y hora', 'Sí', 'Tiempo de pantalla', 'No', 'Apariencia', 'Mostrar teclado automáticamente', 'No', 'Barra de notificaciones', 'No', 'Tema', 'Oscuro', 'Fuente en negrita', 'No', 'Gestos', 'Permiso para bloquear', 'No']
+[12] settings_scrolled: ['Olauncher', 'Cambiar lanzador principal', 'Pantalla de inicio', 'Mostrar fecha y hora', 'Sí', 'Tiempo de pantalla', 'No', 'Apariencia', 'Mostrar teclado automáticamente', 'No', 'Barra de notificaciones', 'No', 'Tema', 'Oscuro', 'Fuente en negrita', 'No', 'Gestos', 'Permiso para bloquear', 'No']
+PASS  settings: the keyboard switch is there, off  No
+PASS  settings: the keyboard switch turns on  
+[13] settings_back_in_place: ['Ajustes', 'Lista de apps', 'Gestos', 'Control de apps', 'General', 'Deslizar hacia abajo', 'Notificaciones', 'Deslizar a la izquierda', 'Todas las apps', 'Deslizar a la derecha', 'Calendario', 'Doble toque', 'Bloquear pantalla', 'Control de apps', 'Pausas, límites y horarios', 'No', 'General', 'Vibración al tocar', 'Sí', 'Animaciones', 'Sí', 'Exportar ajustes', 'Importar ajustes', 'Sistema y lanzador', 'Cerrar']
+PASS  settings: back from the system page, the sheet is where it was  
+PASS  settings: the home button closes the sheet  
+[14] drawer_with_keyboard: ['Todas las apps · 19', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Buscar…', 'G']
+PASS  keyboard on: it comes up with the app list  
+PASS  keyboard on: the search sits above the keyboard  (58, 1115, 870, 1241)
+[15] drawer_with_keyboard_scrolled: ['Todas las apps · 19', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Drive', 'Emergencias', 'Fotos', 'Gemini', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Buscar…', 'G']
+PASS  keyboard on: the list still scrolls  moved up by [453, 453, 453]
+PASS  keyboard on: tapping an app opens it  com.android.camera2
+TIME  list_and_system: 339 s
+[16] home_final: ['16:32', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+logcat lines kept: 4145
+PASS  no crash in the whole run  []
+PASS  the launcher is still running  
+
+CHECKS: 39 passed, 0 failed
+TIME  settings: 525 s

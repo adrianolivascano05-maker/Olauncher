@@ -1,0 +1,49 @@
+agenda/run.txt:TIME  four_favourites: 65 s
+agenda/run.txt:TIME  agenda: 264 s
+agenda/run.txt:TIME  home_options: 260 s
+agenda/run.txt:CHECKS: 47 passed, 0 failed
+agenda/run.txt:TIME  agenda: 666 s
+control/run.txt:TIME  four_favourites: 65 s
+control/run.txt:TIME  app_control: 1000 s
+control/run.txt:CHECKS: 64 passed, 0 failed
+control/run.txt:TIME  control: 1141 s
+habits/run.txt:TIME  four_favourites: 66 s
+habits/run.txt:TIME  open_some_apps: 51 s
+habits/run.txt:TIME  recents_backup_gestures: 679 s
+habits/run.txt:TIME  gesture_settings: 329 s
+habits/run.txt:CHECKS: 47 passed, 0 failed
+habits/run.txt:TIME  habits: 1212 s
+list/run.txt:TIME  app_list: 235 s
+list/run.txt:TIME  home_favourites: 49 s
+list/run.txt:TIME  undo_and_hidden: 263 s
+list/run.txt:CHECKS: 70 passed, 0 failed
+list/run.txt:TIME  list: 629 s
+looks/run.txt:TIME  four_favourites: 63 s
+looks/run.txt:TIME  agenda_on: 41 s
+looks/run.txt:TIME  looks: 657 s
+looks/run.txt:CHECKS: 41 passed, 0 failed
+looks/run.txt:TIME  looks: 837 s
+settings/run.txt:TIME  four_favourites: 66 s
+settings/run.txt:TIME  settings_sheet: 29 s
+settings/run.txt:TIME  list_and_system: 339 s
+settings/run.txt:CHECKS: 39 passed, 0 failed
+settings/run.txt:TIME  settings: 525 s
+sizes/run.txt:TIME  four_favourites: 64 s
+sizes/run.txt:TIME  agenda_on: 36 s
+sizes/run.txt:TIME  text_sizes: 717 s
+sizes/run.txt:CHECKS: 57 passed, 0 failed
+sizes/run.txt:TIME  sizes: 893 s
+wallpapers-1of3/run.txt:TIME  <lambda>: 1039 s
+wallpapers-1of3/run.txt:CHECKS: 13 passed, 0 failed
+wallpapers-1of3/run.txt:TIME  wallpapers-1of3: 1120 s
+wallpapers-2of3/run.txt:TIME  <lambda>: 941 s
+wallpapers-2of3/run.txt:CHECKS: 13 passed, 0 failed
+wallpapers-2of3/run.txt:TIME  wallpapers-2of3: 1020 s
+wallpapers-3of3/run.txt:TIME  <lambda>: 989 s
+wallpapers-3of3/run.txt:CHECKS: 13 passed, 0 failed
+wallpapers-3of3/run.txt:TIME  wallpapers-3of3: 1075 s
+widgets/run.txt:TIME  four_favourites: 65 s
+widgets/run.txt:TIME  widgets: 641 s
+widgets/run.txt:TIME  calm_home: 121 s
+widgets/run.txt:CHECKS: 45 passed, 0 failed
+widgets/run.txt:TIME  widgets: 904 s

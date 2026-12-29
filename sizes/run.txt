@@ -1,0 +1,92 @@
+screen 1080 2400
+[01] default_launcher_question: ['Set Olauncher as your default home app?', 'Olauncher', 'Pixel Launcher', 'Current default', 'Cancel', 'Set as default']
+[02] opened_from_another_launcher: ['16:24', 'martes 29 dic', 'Batería 100 % · cargada', 'Deslizar a la izquierda: todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».', 'Establecer como lanzador principal']
+PASS  not default: no permission is asked for while trying it out  
+PASS  not default: the note to make it the default launcher is shown  
+PASS  not default: the note covers nothing  (63, 2182, 609, 2274) (63, 1997, 891, 2171)
+PASS  not default: the app list opens with a swipe to the left  
+set-home: Success
+[03] personalize_first: ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'Sí', 'Color de acento', 'Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', '100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'martes 29 dic', 'Cerrar']
+night mode: No
+PASS  setup: night mode off for the run  
+[04] home_first: ['16:25', 'martes 29 dic', 'Batería 100 % · cargada', 'Deslizar a la izquierda: todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».']
+PASS  home: clock on screen  
+PASS  home: empty favourites explain themselves  
+PASS  home: no first-run tips over the screen  
+PASS  ready: four favourites on home  
+TIME  four_favourites: 64 s
+calendar: Row: 0 _id=1, account_name=prueba
+TIME  agenda_on: 36 s
+sizes as designed: {'clock': 163, 'date': 87, 'info': 50, 'favourite': 144, 'favourites': 4, 'day': 68, 'ring': 347} 136
+PASS  text size: the sheet opens  
+[05] text_size_sheet: ['Tamaño del texto', 'martes 29 dic', 'Calendar', 'Todo el lanzador', '100 %', 'Reloj', '100 %', 'Fecha y batería', '100 %', 'Favoritos', '100 %', 'Agenda', '100 %', 'Lista de apps', '100 %', 'Cerrar']
+PASS  text size: everything starts at 100 %  {'Todo el lanzador': '100 %', 'Reloj': '100 %', 'Fecha y batería': '100 %', 'Favoritos': '100 %', 'Agenda': '100 %', 'Lista de apps': '100 %'}
+PASS  text size: nothing to reset yet  
+PASS  text size: a slider for each part  {'Todo el lanzador': True, 'Reloj': True, 'Fecha y batería': True, 'Favoritos': True, 'Agenda': True, 'Lista de apps': True}
+PASS  text size: every slider is in view at once  [126, 126, 126, 126, 126, 126]
+PASS  text size: scrolling the sheet changes nothing  {'Todo el lanzador': '100 %', 'Reloj': '100 %', 'Fecha y batería': '100 %', 'Favoritos': '100 %', 'Agenda': '100 %', 'Lista de apps': '100 %'}
+PASS  text size: 5 % steps  {'Todo el lanzador': '100 %', 'Reloj': '105 %', 'Fecha y batería': '100 %', 'Favoritos': '100 %', 'Agenda': '100 %', 'Lista de apps': '100 %'}
+[06] text_size_clock: ['Tamaño del texto', '16:28', 'Todo el lanzador', '100 %', 'Reloj', '140 %', 'Fecha y batería', '100 %', 'Favoritos', '100 %', 'Agenda', '100 %', 'Lista de apps', '100 %', 'Restablecer', 'Cerrar']
+PASS  text size: Reloj goes up to 140 %  140 %
+[07] home_big_clock: ['16:28', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  text size: Reloj is bigger on home  clock 163 -> 210
+PASS  text size: Reloj leaves the rest alone  [] {'clock': 210, 'date': 87, 'info': 50, 'favourite': 144, 'favourites': 4, 'day': 68, 'ring': 444}
+PASS  text size: the ring grows with the clock  347 -> 444
+PASS  text size: Ajustes says it is made to measure (Reloj)  ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', 'Azul', 'Tipografía']
+PASS  text size: Restablecer after Reloj  
+[08] text_size_date: ['Tamaño del texto', 'martes 29 dic', 'Batería 82 %', 'Todo el lanzador', '100 %', 'Reloj', '100 %', 'Fecha y batería', '150 %', 'Favoritos', '100 %', 'Agenda', '100 %', 'Lista de apps', '100 %', 'Restablecer', 'Cerrar']
+PASS  text size: Fecha y batería goes up to 150 %  150 %
+[09] home_big_date: ['16:29', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  text size: Fecha y batería is bigger on home  date 87 -> 118
+PASS  text size: Fecha y batería leaves the rest alone  [] {'clock': 163, 'date': 118, 'info': 74, 'favourite': 144, 'favourites': 4, 'day': 68, 'ring': 347}
+PASS  text size: Ajustes says it is made to measure (Fecha y batería)  ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', 'Azul', 'Tipografía']
+PASS  text size: Restablecer after Fecha y batería  
+[10] text_size_favourite: ['Tamaño del texto', 'Calendar', 'Chrome', 'Todo el lanzador', '100 %', 'Reloj', '100 %', 'Fecha y batería', '100 %', 'Favoritos', '160 %', 'Agenda', '100 %', 'Lista de apps', '100 %', 'Restablecer', 'Cerrar']
+PASS  text size: Favoritos goes up to 160 %  160 %
+[11] home_big_favourite: ['16:30', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  text size: Favoritos is bigger on home  favourite 144 -> 199
+PASS  text size: Favoritos leaves the rest alone  [] {'clock': 163, 'date': 87, 'info': 50, 'favourite': 199, 'favourites': 4, 'day': 68, 'ring': 347}
+PASS  text size: Ajustes says it is made to measure (Favoritos)  ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', 'Azul', 'Tipografía']
+PASS  text size: Restablecer after Favoritos  
+[12] text_size_day: ['Tamaño del texto', 'Hoy 10:30 Reunión', 'Todo el lanzador', '100 %', 'Reloj', '100 %', 'Fecha y batería', '100 %', 'Favoritos', '100 %', 'Agenda', '150 %', 'Lista de apps', '100 %', 'Restablecer', 'Cerrar']
+PASS  text size: Agenda goes up to 150 %  150 %
+[13] home_big_day: ['16:31', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  text size: Agenda is bigger on home  day 68 -> 102
+PASS  text size: Agenda leaves the rest alone  [] {'clock': 163, 'date': 87, 'info': 50, 'favourite': 144, 'favourites': 4, 'day': 102, 'ring': 347}
+PASS  text size: Ajustes says it is made to measure (Agenda)  ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', 'Azul', 'Tipografía']
+PASS  text size: Restablecer after Agenda  
+PASS  text size: Restablecer brings home back  {'clock': 163, 'date': 87, 'info': 50, 'favourite': 144, 'favourites': 4, 'day': 68, 'ring': 347} -> {'clock': 163, 'date': 87, 'info': 50, 'favourite': 144, 'favourites': 4, 'day': 68, 'ring': 347}
+PASS  text size: the app list goes up to 160 %  
+[14] drawer_big: ['Todas las apps · 19', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Drive', 'Emergencias', 'Fotos', 'Gemini', 'Buscar…', 'G']
+PASS  text size: the app list is bigger  136 -> 166
+[15] home_parts_biggest: ['16:34', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  text size: all parts at their biggest, the favourites stay whole  [(63, 1467, 775, 1666), (63, 1666, 775, 1865), (63, 1865, 775, 2064), (63, 2064, 775, 2263)]
+PASS  text size: the clock and the date do not touch  (95, 276, 455, 486) (539, 250, 951, 368)
+PASS  text size: everything goes up to 150 %  
+[16] text_size_all: ['Tamaño del texto', 'martes 29 dic', 'Calendar', 'Todo el lanzador', '150 %', 'Reloj', '100 %', 'Fecha y batería', '100 %', 'Favoritos', '100 %', 'Agenda', '100 %', 'Lista de apps', '100 %', 'Restablecer', 'Cerrar']
+[17] settings_biggest: ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', 'Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', '150 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'Cerrar']
+PASS  text size: closing it leads back to Ajustes, at the same place  ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', 'Azul']
+PASS  text size: the row says 150 %  
+PASS  settings: the first row is in view  
+PASS  settings: pulling down on a row opens nothing  app.olauncher.personal ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Apariencia', 'Fondo de pantalla', 'Elegir']
+PASS  text size: at 150 % «Deslizar a la izquierda» has room  (143, 1634, 523, 1810)
+PASS  text size: at 150 % «Modo noche (23:00 – 7:00)» has room  (143, 904, 850, 1080)
+[18] settings_biggest_gestures: ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', 'Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', '150 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'Cerrar']
+[19] home_biggest: ['16:36', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  text size: at 150 % everything on home is bigger  {'clock': 163, 'date': 87, 'info': 50, 'favourite': 144, 'favourites': 4, 'day': 68, 'ring': 347} -> {'clock': 222, 'date': 111, 'info': 147, 'favourite': 190, 'favourites': 4, 'day': 105, 'ring': 455}
+PASS  text size: at 150 % the favourites are all there  4
+[20] drawer_biggest: ['Todas las apps · 19', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Drive', 'Emergencias', 'Fotos', 'Gemini', 'Buscar…', 'G']
+[21] control_biggest: ['Control de apps', 'Las reglas se aplican al abrir apps desde este launcher: inicio, la lista de apps y la búsqueda.', 'Concentración', 'Modo concentración', 'Solo se abren las apps permitidas', 'Empezar', 'Apps permitidas', '5 apps', 'Horarios', 'No hay horarios. Por ejemplo, trabajo de 9:00 a 14:00 o dormir de 23:00 a 7:00.', 'Añadir horario', 'Los horarios bloquean las apps marcadas con Bloquear en horarios. Aún no hay ninguna.', 'Apps con restricciones', 'Cerrar']
+PASS  text size: everything goes down to 80 %  
+[22] home_smallest: ['16:38', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  text size: the home button closes it for good  
+PASS  text size: at 80 % home is smaller  {'clock': 163, 'date': 87, 'info': 50, 'favourite': 144, 'favourites': 4, 'day': 68, 'ring': 347} -> {'clock': 139, 'date': 74, 'info': 40, 'favourite': 126, 'favourites': 4, 'day': 68, 'ring': 347}
+PASS  text size: and back as designed  {'clock': 163, 'date': 87, 'info': 50, 'favourite': 144, 'favourites': 4, 'day': 68, 'ring': 347} -> {'clock': 163, 'date': 87, 'info': 50, 'favourite': 144, 'favourites': 4, 'day': 68, 'ring': 347}
+TIME  text_sizes: 717 s
+[23] home_final: ['16:38', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+logcat lines kept: 5550
+PASS  no crash in the whole run  []
+PASS  the launcher is still running  
+
+CHECKS: 57 passed, 0 failed
+TIME  sizes: 893 s

@@ -1,0 +1,104 @@
+screen 1080 2400
+[01] default_launcher_question: ['Set Olauncher as your default home app?', 'Olauncher', 'Pixel Launcher', 'Current default', 'Cancel', 'Set as default']
+[02] opened_from_another_launcher: ['16:24', 'martes 29 dic', 'Batería 100 % · cargada', 'Deslizar a la izquierda: todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».', 'Establecer como lanzador principal']
+PASS  not default: no permission is asked for while trying it out  
+PASS  not default: the note to make it the default launcher is shown  
+PASS  not default: the note covers nothing  (63, 2182, 609, 2274) (63, 1997, 891, 2171)
+PASS  not default: the app list opens with a swipe to the left  
+set-home: Success
+[03] personalize_first: ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'Sí', 'Color de acento', 'Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', '100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'martes 29 dic', 'Cerrar']
+night mode: No
+PASS  setup: night mode off for the run  
+[04] home_first: ['16:25', 'martes 29 dic', 'Batería 100 % · cargada', 'Deslizar a la izquierda: todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».']
+PASS  home: clock on screen  
+PASS  home: empty favourites explain themselves  
+PASS  home: no first-run tips over the screen  
+PASS  ready: four favourites on home  
+TIME  four_favourites: 65 s
+PASS  control: an app to restrict is in the list  YouTube
+[05] control_app_menu: ['YouTube', 'Añadir a la pantalla principal', 'Shorts', 'Search', 'Subscriptions', 'Renombrar', 'Ocultar', 'Desinstalar', 'Información de la app', 'Restricciones…']
+PASS  control: the app menu offers Restricciones…  
+[06] control_app_sheet: ['Restricciones de YouTube', 'Toca una fila para cambiarla. Para suavizar una regla tendrás que esperar antes.', 'Pausa antes de abrir', 'Una pantalla para respirar con cuenta atrás', 'Sin pausa', 'Límite diario', 'Tiempo en pantalla al día', 'Sin límite', 'Pedir huella o PIN', 'Primero pon un bloqueo de pantalla en los ajustes de Android', 'No', 'Bloquear en horarios', 'Cerrada mientras haya un horario activo', 'No', 'Permitida en concentración', 'Se abre durante el modo concentración', 'No', 'Cerrar']
+PASS  control: the sheet is about that app  
+PASS  control: pause, limit, lock, schedules and focus rows  
+[07] control_pause_choices: ['Pausa antes de abrir', 'Sin pausa', '10 s', '30 s', '60 s', 'Cerrar']
+PASS  control: the pause offers 10, 30 and 60 s  
+PASS  control: a 10 s pause is set at once  
+[08] gate_pause: ['YouTube', 'Respira. ¿De verdad quieres abrirla?', 'Espira…', 'Hoy: abierta 0 veces', 'Abrir', 'Mejor no']
+PASS  gate: the pause screen comes up instead of the app  app.olauncher.personal
+PASS  gate: Abrir waits for the countdown  {'index': '5', 'text': 'Abrir', 'resource-id': '', 'class': 'android.widget.TextView', 'package': 'app.olauncher.personal', 'content-desc': '', 'checkable': 'false', 'checked': 'false', 'clickable': 'true', 'enabled': 'false', 'focusable': 'true', 'focused': 'false', 'scrollable': 'false', 'long-clickable': 'false', 'password': 'false', 'selected': 'false', 'bounds': '[84,1981][996,2117]', 'drawing-order': '6', 'hint': '', 'box': (84, 1981, 996, 2117), 'anc': ['content']}
+PASS  gate: Mejor no is there  
+PASS  gate: today's opens are shown  
+PASS  gate: the countdown is spoken  
+PASS  gate: the pause fills the screen from edge to edge  [(16, 17, 20), (16, 17, 20)]
+[09] gate_better_not: ['16:28', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  gate: Mejor no goes back home, the app stays closed  app.olauncher.personal
+[10] gate_ready: ['YouTube', 'Respira. ¿De verdad quieres abrirla?', 'Listo', 'Hoy: abierta 0 veces', 'Abrir', 'Mejor no']
+PASS  gate: after the countdown Abrir can be pressed  {'index': '5', 'text': 'Abrir', 'resource-id': '', 'class': 'android.widget.TextView', 'package': 'app.olauncher.personal', 'content-desc': '', 'checkable': 'false', 'checked': 'false', 'clickable': 'true', 'enabled': 'true', 'focusable': 'true', 'focused': 'false', 'scrollable': 'false', 'long-clickable': 'false', 'password': 'false', 'selected': 'false', 'bounds': '[84,1981][996,2117]', 'drawing-order': '6', 'hint': '', 'box': (84, 1981, 996, 2117), 'anc': ['content']}
+PASS  gate: Abrir opens the app  com.google.android.permissioncontroller
+PASS  backup rules: saved with a 10 s pause  com.google.android.documentsui
+PASS  backup rules: the pause is now 30 s  
+PASS  backup rules: the file is offered  
+[11] backup_rules_wait: ['Espera un momento', 'Para restaurar una copia que cambia tus restricciones, espera 60 segundos. Si después sigues queriéndolo, confirma.', 'Cancelar', 'Confirmar']
+PASS  backup rules: reading it back asks to wait  
+PASS  backup rules: a tap outside does not lose the wait  
+PASS  backup rules: after the wait the saved pause is back  ['Restricciones de YouTube', 'Toca una fila para cambiarla. Para suavizar una regla tendrás que esperar antes.', 'Pausa antes de abrir', 'Una pantalla para respirar con cuenta atrás', '10 s', 'Límite diario', 'Tiempo en pantalla al día', 'Sin límite', 'Pedir huella o PIN', 'Primero pon un bloqueo de pantalla en los ajustes de Android', 'No', 'Bloquear en horarios']
+[12] protect_wait: ['Espera un momento', 'Para suavizar las restricciones de YouTube, espera 60 segundos. Si después sigues queriéndolo, confirma.', 'Cancelar', 'Confirmar']
+PASS  protect: removing the pause asks to wait  
+PASS  protect: Confirmar waits for the countdown  {'index': '1', 'text': 'Confirmar', 'resource-id': '', 'class': 'android.widget.TextView', 'package': 'app.olauncher.personal', 'content-desc': '', 'checkable': 'false', 'checked': 'false', 'clickable': 'true', 'enabled': 'false', 'focusable': 'true', 'focused': 'false', 'scrollable': 'false', 'long-clickable': 'false', 'password': 'false', 'selected': 'false', 'bounds': '[669,1431][958,1557]', 'drawing-order': '2', 'hint': '', 'box': (669, 1431, 958, 1557), 'anc': ['action_bar_root', 'content', 'parentPanel', 'customPanel', 'custom']}
+PASS  protect: cancelling keeps the pause  
+[13] protect_ready: ['Espera un momento', 'Para suavizar las restricciones de YouTube, espera 60 segundos. Si después sigues queriéndolo, confirma.', 'Cancelar', 'Confirmar']
+PASS  protect: after a minute Confirmar can be pressed  {'index': '1', 'text': 'Confirmar', 'resource-id': '', 'class': 'android.widget.TextView', 'package': 'app.olauncher.personal', 'content-desc': '', 'checkable': 'false', 'checked': 'false', 'clickable': 'true', 'enabled': 'true', 'focusable': 'true', 'focused': 'false', 'scrollable': 'false', 'long-clickable': 'false', 'password': 'false', 'selected': 'false', 'bounds': '[669,1431][958,1557]', 'drawing-order': '2', 'hint': '', 'box': (669, 1431, 958, 1557), 'anc': ['action_bar_root', 'content', 'parentPanel', 'customPanel', 'custom']}
+PASS  protect: then the pause is gone  
+PASS  lock: turned on for the app  Pedir huella o PIN, El bloqueo del propio móvil; aquí no se guarda nada, Sí
+[14] lock_prompt: ['Olauncher', 'Abrir YouTube', 'Confirma que eres tú', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0']
+PASS  lock: Android asks for the PIN before it opens  ['Olauncher', 'Abrir YouTube', 'Confirma que eres tú', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+PASS  lock: the right PIN opens the app  com.google.android.permissioncontroller
+[15] limit_choices: ['Límite diario', 'Sin límite', '15 min', '30 min', '1 h', '1 h 30 min', '2 h', 'Cerrar']
+PASS  limit: 15 min to 2 h a day  
+[16] limit_set: ['Restricciones de YouTube', 'Toca una fila para cambiarla. Para suavizar una regla tendrás que esperar antes.', 'Pausa antes de abrir', 'Una pantalla para respirar con cuenta atrás', 'Sin pausa', 'Límite diario', 'Hoy 0 min · quedan 30 min', '30 min', 'Pedir huella o PIN', 'Primero pon un bloqueo de pantalla en los ajustes de Android', 'Sí', 'Bloquear en horarios', 'Cerrada mientras haya un horario activo', 'No', 'Permitida en concentración', 'Se abre durante el modo concentración', 'No', 'Cerrar']
+PASS  limit: set, with today's time and what is left  
+[17] limit_in_list: ['Todas las apps · 19', 'YouTube', 'Gemini', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Teléfono', 'TMoble', 'YouTube ✦  quedan 30 min', 'YT Music', 'Buscar…', 'G']
+PASS  limit: the app list shows the minutes left  YouTube ✦  quedan 30 min
+PASS  limit: under the limit it opens without a gate  com.google.android.permissioncontroller
+[18] limit_not_counted: ['YouTube', 'Tiene un límite de 30 min al día, pero falta el acceso al uso y no se puede contar el tiempo de hoy.', 'Hoy: abierta 3 veces', 'Abrir', 'Dar acceso']
+PASS  limit: without usage access it says it cannot count  
+PASS  limit: and opens the app  com.google.android.permissioncontroller
+PASS  limit: said once, not every time  com.google.android.permissioncontroller
+PASS  limit: app control opens from Settings  
+[19] limits_off_warning: ['Control de apps', 'Las reglas se aplican al abrir apps desde este launcher: inicio, la lista de apps y la búsqueda.', 'Tus límites no están contando', 'Falta el acceso al uso', 'Dar acceso', 'Concentración', 'Modo concentración', 'Solo se abren las apps permitidas', 'Empezar', 'Apps permitidas', '5 apps', 'Horarios', 'No hay horarios. Por ejemplo, trabajo de 9:00 a 14:00 o dormir de 23:00 a 7:00.', 'Añadir horario', 'Bloquea 1 app', 'Apps con restricciones', 'YouTube', '30 min al día · Bloqueo · Horarios', 'Añadir una app', 'Protección', 'Esperar antes de suavizar', '60 segundos antes de quitar o suavizar una regla', 'Sí', 'Cerrar']
+PASS  limit: app control warns that limits are not counting  
+PASS  focus: the home menu starts focus  
+[20] focus_how_long: ['¿Cuánto tiempo?', '25 min', '50 min', '1 h 30 min', 'Cerrar']
+PASS  focus: 25, 50 or 90 minutes  
+[21] focus_home: ['16:39', 'martes 29 dic', 'Concentración · quedan 25 min', 'Batería 100 % · cargada', '1m', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  focus: home shows what is left  Concentración · quedan 25 min
+[22] focus_blocked: ['YouTube', 'Estás en modo concentración hasta las 17:03.', 'Espira…', 'Hoy: 0 min · abierta 5 veces', 'Abrir igualmente', 'Volver']
+PASS  focus: a distracting app is held back  app.olauncher.personal
+PASS  focus: Abrir igualmente waits  {'index': '5', 'text': 'Abrir igualmente', 'resource-id': '', 'class': 'android.widget.TextView', 'package': 'app.olauncher.personal', 'content-desc': '', 'checkable': 'false', 'checked': 'false', 'clickable': 'true', 'enabled': 'false', 'focusable': 'true', 'focused': 'false', 'scrollable': 'false', 'long-clickable': 'false', 'password': 'false', 'selected': 'false', 'bounds': '[84,1981][996,2117]', 'drawing-order': '6', 'hint': '', 'box': (84, 1981, 996, 2117), 'anc': ['content']}
+PASS  focus: an allowed app (the clock) opens  com.google.android.deskclock
+[23] control_sheet: ['Control de apps', 'Las reglas se aplican al abrir apps desde este launcher: inicio, la lista de apps y la búsqueda.', 'Concentración', 'Modo concentración', 'Solo se abren las apps permitidas', 'Hasta las 17:03', 'Apps permitidas', '5 apps', 'Horarios', 'No hay horarios. Por ejemplo, trabajo de 9:00 a 14:00 o dormir de 23:00 a 7:00.', 'Añadir horario', 'Bloquea 1 app', 'Apps con restricciones', 'YouTube', '30 min al día · Bloqueo · Horarios', 'Añadir una app', 'Protección', 'Esperar antes de suavizar', '60 segundos antes de quitar o suavizar una regla', 'Sí', 'Acceso al uso', 'Concedido', 'Cerrar']
+PASS  control: the sheet lists focus, schedules, the app and protection  
+PASS  focus: ending it early asks to wait  
+[24] schedule_editor: ['Nuevo horario', 'Trabajo, Dormir…', 'L', 'M', 'X', 'J', 'V', 'S', 'D', 'Desde', '9:00', 'Hasta', '14:00', 'Estricto', 'No se pueden abrir hasta que termine', 'No', 'Cancelar', 'Guardar']
+PASS  schedule: the editor has days, from, to and strict  
+PASS  schedule: a tap outside does not close the editor  
+[25] schedule_discard: ['¿Descartar los cambios?', 'Lo que has cambiado aquí no se ha guardado.', 'Seguir editando', 'Descartar']
+PASS  schedule: going back asks before losing the changes  
+PASS  schedule: the home button does not lose it either  
+[26] schedule_saved: ['Control de apps', 'Las reglas se aplican al abrir apps desde este launcher: inicio, la lista de apps y la búsqueda.', 'Concentración', 'Modo concentración', 'Solo se abren las apps permitidas', 'Empezar', 'Apps permitidas', '5 apps', 'Horarios', 'Trabajo', 'De lunes a viernes · 9:00–14:00', 'Sí', 'Añadir horario', 'Bloquea 1 app', 'Apps con restricciones', 'YouTube', '30 min al día · Bloqueo · Horarios', 'Añadir una app', 'Protección', 'Esperar antes de suavizar', '60 segundos antes de quitar o suavizar una regla', 'Sí', 'Acceso al uso', 'Para los límites diarios y el tiempo que se ve antes de abrir', 'Concedido', 'Cerrar']
+PASS  schedule: saved and listed with its days and hours  
+PASS  schedule: it blocks the marked app  
+[27] focus_ended: ['16:41', 'martes 29 dic', 'Batería 100 % · cargada', '1m', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  focus: ended, home no longer shows it  None
+[28] calm_Órbita: ['16:42', 'martes 29 dic', 'Batería 100 % · cargada', '1m', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+[29] calm_Duna: ['16:42', 'martes 29 dic', 'Batería 100 % · cargada', '1m', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+[30] calm_Medianoche: ['16:43', 'martes 29 dic', 'Batería 100 % · cargada', '1m', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+TIME  app_control: 1000 s
+[31] home_final: ['16:43', 'martes 29 dic', 'Batería 100 % · cargada', '1m', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+logcat lines kept: 4430
+PASS  no crash in the whole run  []
+PASS  the launcher is still running  
+
+CHECKS: 64 passed, 0 failed
+TIME  control: 1141 s

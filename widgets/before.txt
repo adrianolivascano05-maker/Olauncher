@@ -1,0 +1,4 @@
+home: com.google.android.permissioncontroller still on top, pressing again
+picking widget: Probe widget
+[01] before_probe_widget: ['16:40', 'martes 29 dic', 'Batería 100 % · cargada', 'Probe OK', 'Probe button', 'Probe row 1', 'Probe row 2', 'Probe row 3', 'Deslizar a la izquierda: todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».']
+BEFORE: probe widget 'Probe widget': drawn=True error=None

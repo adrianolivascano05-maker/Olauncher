@@ -1,0 +1,79 @@
+screen 1080 2400
+[01] default_launcher_question: ['Set Olauncher as your default home app?', 'Olauncher', 'Pixel Launcher', 'Current default', 'Cancel', 'Set as default']
+[02] opened_from_another_launcher: ['16:24', 'martes 29 dic', 'Batería 100 % · cargada', 'Deslizar a la izquierda: todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».', 'Establecer como lanzador principal']
+PASS  not default: no permission is asked for while trying it out  
+PASS  not default: the note to make it the default launcher is shown  
+PASS  not default: the note covers nothing  (63, 2182, 609, 2274) (63, 1997, 891, 2171)
+PASS  not default: the app list opens with a swipe to the left  
+set-home: Success
+[03] personalize_first: ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'Sí', 'Color de acento', 'Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', '100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'martes 29 dic', 'Cerrar']
+night mode: No
+PASS  setup: night mode off for the run  
+[04] home_first: ['16:25', 'martes 29 dic', 'Batería 100 % · cargada', 'Deslizar a la izquierda: todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».']
+PASS  home: clock on screen  
+PASS  home: empty favourites explain themselves  
+PASS  home: no first-run tips over the screen  
+PASS  ready: four favourites on home  
+TIME  four_favourites: 66 s
+TIME  open_some_apps: 51 s
+[05] drawer_recents: ['Todas las apps · 19', 'Reloj', 'Contactos', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Drive', 'Emergencias', 'Fotos', 'Gemini', 'Buscar…', 'G']
+PASS  recents: the apps opened last are above the list  ['Reciente: Reloj', 'Reciente: Contactos']
+PASS  recents: a tap opens the app  com.google.android.deskclock
+PASS  recents: can be switched off  ['Ajustes', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Control de apps', 'Calendarios', 'Todos', 'Eventos de todo el día', 'Sí', 'Eventos privados', 'Sí', 'Eventos ocultos', 'Ninguno', 'Lista de apps', 'Tamaño', 'Pantalla completa', 'Orden', 'A–Z', 'Apps recientes', 'No', 'Iconos', 'Sí', 'Letras guía', 'Sí', 'Fondo', 'Oscuro', 'Apps ocultas', 'Ninguna', 'Cerrar']
+PASS  recents: off, the row goes  
+PASS  order: can be by use  ['Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Control de apps', 'Agenda', 'Agenda en inicio', 'No', 'Calendarios', 'Todos', 'Eventos de todo el día', 'Sí', 'Eventos privados', 'Sí', 'Eventos ocultos', 'Ninguno', 'Lista de apps', 'Tamaño', 'Pantalla completa', 'Orden', 'Más usadas', 'Apps recientes', 'Sí', 'Iconos', 'Sí', 'Letras guía', 'Sí', 'Fondo', 'Oscuro', 'Cerrar']
+[06] drawer_most_used: ['Todas las apps · 19', 'Reloj', 'Contactos', 'Reloj', 'Contactos', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Drive', 'Emergencias', 'Fotos', 'Gemini', 'Gmail', 'Google', 'Buscar…', 'G']
+PASS  order: an app opened before comes first, not A to Z  ['Ajustes'] -> ['Reloj'] ['Reloj', 'Contactos']
+PASS  order: no letters by use  
+PASS  order: back to A to Z  
+PASS  general: vibration and animations can be switched off  ['Lista de apps', 'Gestos', 'Control de apps', 'General', 'Deslizar hacia abajo', 'Notificaciones', 'Deslizar a la izquierda', 'Todas las apps', 'Deslizar a la derecha', 'Calendario', 'Doble toque', 'Bloquear pantalla', 'Control de apps', 'Pausas, límites y horarios', 'No', 'General', 'Vibración al tocar', 'No', 'Animaciones', 'No', 'Exportar ajustes', 'Importar ajustes', 'Sistema y lanzador', 'Cerrar']
+PASS  general: without animations the list still opens  
+PASS  general: and on again  ['Lista de apps', 'Gestos', 'Control de apps', 'General', 'Deslizar hacia abajo', 'Notificaciones', 'Deslizar a la izquierda', 'Todas las apps', 'Deslizar a la derecha', 'Calendario', 'Doble toque', 'Bloquear pantalla', 'Control de apps', 'Pausas, límites y horarios', 'No', 'General', 'Vibración al tocar', 'Sí', 'Animaciones', 'Sí', 'Exportar ajustes', 'Importar ajustes', 'Sistema y lanzador', 'Cerrar']
+PASS  backup: Exportar ajustes opens the file picker  com.google.android.documentsui
+[07] backup_save: ['Downloads', 'Files in Downloads', 'Downloads', 'No items', 'olauncher-2026-12-29.json', 'SAVE']
+PASS  backup: saving comes back to the launcher  app.olauncher.personal
+[08] backup_open: ['Downloads', 'Large files', 'This week', 'Files in Downloads', 'Downloads', 'olauncher-2026-12-29.json', '2.02 kB', '4:34\u202fPM']
+PASS  backup: the saved file is offered  
+PASS  backup: reading it brings the settings back  ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', 'Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', '100 %', 'Iconos en blanco y negro']
+[09] battery_ring_37: ['16:36', 'martes 29 dic', 'Batería 37 %', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  battery ring: shows the level (37 %)  37 %
+PASS  battery ring: the text under the date agrees  Batería 37 %
+[10] battery_ring_low_12: ['16:36', 'martes 29 dic', 'Batería 12 %', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  battery ring: follows a change without reopening home  12 %
+[11] battery_charging: ['16:37', 'martes 29 dic', 'Batería 60 % · cargando', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  charging: the text says it is charging  Batería 60 % · cargando
+PASS  charging: the ring shows the new level  60 %
+PASS  accent: can be changed  ['Tamaño del texto', '100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'martes 29 dic', 'Cerrar']
+[12] home_accent_green: ['16:37', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  accent: comes round to blue again  ['Tamaño del texto', '100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'martes 29 dic', 'Cerrar']
+PASS  gestures: swipe up opens Google search  com.google.android.googlequicksearchbox
+[13] after_swipe_up: ['Search…', 'Trending searches', 'johnny depp ebenezer digital release', 'isaac teslaa inactive', "trader joe's meals", '1963 sleep deprivation record', 'surprising timepieces 2026', 'kelly monaco amazon rainforest trip', 'Detroit Lions', 'Football team', 'israel prime minister residence', 'cheesecake factory peabody', 'anthropic claude desktop', 'weight loss drugs', 'Final Fantasy Tactics', 'Video game', 'six season fx spy series', 'ferrari f1 christian horner', 'atom chain event horizon simulation']
+[14] after_swipe_down: ['Silent', 'Android System', '•', '2 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English (US), Spanish. Tap to change.', 'Serial console enabled', 'Performance is impacted. To disable, check bootloader.', 'Clear all', 'Wi-Fi', 'AndroidWifi', 'Bluetooth', 'Mobile data', 'T-Mobile, 5G', 'Quick Share', '4:38']
+PASS  gestures: swipe right opens the calendar  com.google.android.gms
+[15] after_swipe_right: []
+TIME  recents_backup_gestures: 679 s
+PASS  gesture: a row opens its choices  
+[16] gesture_chooser: ['Deslizar a la izquierda', 'Todas las apps', 'Google', 'Notificaciones', 'Bloquear pantalla', 'Cámara', 'Calendario', 'Una app…', 'Nada', 'Cerrar']
+PASS  gesture: all the choices are there  
+PASS  gesture: the last way to the app list cannot be taken away  Todas las apps
+[17] gesture_pick_app: ['Todas las apps', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Drive', 'Emergencias', 'Fotos', 'Gemini', 'Gmail', 'Google', 'Maps', 'Mensajes', 'Reloj', 'Elige una app']
+PASS  gesture: Una app… opens the list to choose from  
+PASS  gesture: going back leaves it as it was, in the same place  Calendario
+PASS  gesture: an app to choose is in view  
+[18] gesture_app_chosen: ['Ajustes', 'Agenda', 'Lista de apps', 'Gestos', 'Control de apps', 'General', 'Apps ocultas', 'Ninguna', 'Widgets', 'Añadir widget', 'Gestos', 'Deslizar hacia arriba', 'Google', 'Deslizar hacia abajo', 'Notificaciones', 'Deslizar a la izquierda', 'Todas las apps', 'Deslizar a la derecha', 'Abrir Chrome', 'Doble toque', 'Bloquear pantalla', 'Control de apps', 'Pausas, límites y horarios', 'No', 'General', 'Vibración al tocar', 'Sí', 'Animaciones', 'Sí', 'Cerrar']
+PASS  gesture: the row names the app  Abrir Chrome
+PASS  gesture: the swipe opens the app chosen  com.android.chrome
+[19] lock_ask: ['Bloquear pantalla', 'Para bloquear la pantalla con un gesto, Android te pide que se lo permitas a Olauncher. Solo se usa para eso.', 'No usarlo', 'Permitir']
+PASS  gesture: the double tap asks for the permission to lock  
+PASS  gesture: No usarlo leaves the double tap doing nothing  Nada
+PASS  gesture: choosing to lock asks for it at once  
+[20] lock_android_asks: ['Olauncher', 'Solo sirve para bloquear la pantalla con tu gesto. No da acceso a nada más y puedes quitarlo cuando quieras.', 'Activating this admin app will allow the app Olauncher to perform the following operations:', 'Lock the screen', 'Control how and when the screen locks.', 'Activate this device admin app', 'Cancel', 'Uninstall app']
+PASS  gesture: Permitir opens Android's own question  com.android.settings
+TIME  gesture_settings: 329 s
+[21] home_final: ['16:44', 'martes 29 dic', 'Batería 100 % · cargada', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+logcat lines kept: 9135
+PASS  no crash in the whole run  []
+PASS  the launcher is still running  
+
+CHECKS: 47 passed, 0 failed
+TIME  habits: 1212 s

@@ -1,0 +1,69 @@
+screen 1080 2400
+[01] default_launcher_question: ['Set Olauncher as your default home app?', 'Olauncher', 'Pixel Launcher', 'Current default', 'Cancel', 'Set as default']
+[02] opened_from_another_launcher: ['16:24', 'martes 29 dic', 'Batería 100 % · cargada', 'Deslizar a la izquierda: todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».', 'Establecer como lanzador principal']
+PASS  not default: no permission is asked for while trying it out  
+PASS  not default: the note to make it the default launcher is shown  
+PASS  not default: the note covers nothing  (63, 2182, 609, 2274) (63, 1997, 891, 2171)
+PASS  not default: the app list opens with a swipe to the left  
+set-home: Success
+[03] personalize_first: ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'Sí', 'Color de acento', 'Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', '100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'martes 29 dic', 'Cerrar']
+night mode: No
+PASS  setup: night mode off for the run  
+[04] home_first: ['16:25', 'martes 29 dic', 'Batería 100 % · cargada', 'Deslizar a la izquierda: todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».']
+PASS  home: clock on screen  
+PASS  home: empty favourites explain themselves  
+PASS  home: no first-run tips over the screen  
+PASS  ready: four favourites on home  
+TIME  four_favourites: 63 s
+calendar: Row: 0 _id=1, account_name=prueba
+TIME  agenda_on: 41 s
+PASS  font: Tipografía opens the list of fonts  
+[05] font_chooser: ['Tipografía', 'Manrope', 'Outfit', 'Nunito (redondeada)', 'Lora (serif)', 'Space Grotesk', 'Del sistema', 'Monoespaciada', 'Estrecha', 'Cerrar']
+PASS  font: all eight fonts are offered  []
+[06] home_font_lora: ['16:27', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  font: the launcher comes back in Lora  app.olauncher.personal
+PASS  font: Personalize shows Lora  ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', 'Azul', 'Tipografía', 'Lora (serif)', 'Tamaño del texto', '100 %', 'Iconos en blanco y negro']
+[07] drawer_font_lora: ['Todas las apps · 19', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Drive', 'Emergencias', 'Fotos', 'Gemini', 'Gmail', 'Google', 'Buscar…', 'G']
+PASS  font: and back to Manrope  ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', 'Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', '100 %', 'Iconos en blanco y negro']
+PASS  clock style: can be Grande  ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', 'Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', '100 %', 'Iconos en blanco y negro']
+[08] home_clock_large: ['16:29', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  clock style: a big clock, no ring  (53, 159, 546, 436)
+PASS  clock style: the date sits under the clock  (53, 159, 546, 436) (74, 436, 348, 523)
+PASS  clock style: the four favourites stay  4
+PASS  clock style: back to the ring  
+[09] home_date_short: ['16:30', 'mar, 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  date format: home shows the format chosen  'martes 29 dic' -> 'mar, 29 dic' (row 'mar, 29 dic')
+PASS  date format: can be all numbers  '29/12/26'
+PASS  date format: and back to the first one  
+PASS  phrase: the field opens  
+[10] phrase_field: ['Frase personal', 'Paso a paso', 'Guardar']
+PASS  phrase: Guardar stays above the keyboard  (734, 709, 958, 835) keyboard from 1289
+[11] home_phrase: ['16:31', 'martes 29 dic', 'Paso a paso', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  phrase: shows under the date  Paso a paso
+PASS  phrase: empty, it goes  
+PASS  alignment: can be centred  ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Tamaño del texto', '100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'martes 29 dic', 'Frase personal', 'Ninguna', 'Alineación', 'Centrado', 'Iconos en favoritos', 'No', 'Botón de la esquina']
+[12] home_centred: ['16:33', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  alignment: the favourites still open  
+PASS  alignment: the clock and the day move to the middle too  (203, 251, 472, 414) (553, 264, 827, 351)
+PASS  alignment: back to the left  ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Tamaño del texto', '100 %', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'martes 29 dic', 'Frase personal', 'Ninguna', 'Alineación', 'Izquierda', 'Iconos en favoritos', 'No', 'Botón de la esquina']
+PASS  corner: can be the torch  ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Iconos en blanco y negro', 'No', 'Inicio', 'Estilo del reloj', 'Anillo', 'Anillo del reloj', 'Sí', 'Formato de fecha', 'martes 29 dic', 'Frase personal', 'Ninguna', 'Alineación', 'Izquierda', 'Iconos en favoritos', 'No', 'Botón de la esquina', 'Linterna', 'Agenda', 'Agenda en inicio', 'Sí', 'Calendarios', 'Todos', 'Cerrar']
+[13] home_corner_torch: ['16:34', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  corner: the button says Linterna  Linterna
+PASS  corner: the torch keeps the launcher in front  app.olauncher.personal
+PASS  corner: can be the phone  Teléfono
+PASS  corner: the phone button opens the dialer  com.google.android.dialer
+PASS  corner: can be nothing  
+PASS  corner: and the camera again  
+[14] home_icons_colour: ['16:36', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  mono icons: can be switched on  ['Ajustes', 'Apariencia', 'Inicio', 'Agenda', 'Lista de apps', 'Gestos', 'Apariencia', 'Fondo de pantalla', 'Elegir', 'Oscurecer fondo', '0 %', 'Modo noche (23:00 – 7:00)', 'No', 'Color de acento', 'Azul', 'Tipografía', 'Manrope', 'Tamaño del texto', '100 %', 'Iconos en blanco y negro']
+[15] home_icons_mono: ['16:37', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+PASS  mono icons: the icons lose their colour  saturation 172 -> 0
+[16] drawer_icons_mono: ['Todas las apps · 19', 'Ajustes', 'Archivos', 'Calendar', 'Cámara', 'Chrome', 'Contactos', 'Drive', 'Emergencias', 'Fotos', 'Gemini', 'Gmail', 'Google', 'Buscar…', 'G']
+TIME  looks: 657 s
+[17] home_final: ['16:38', 'martes 29 dic', 'Batería 100 % · cargada', 'M', '29', 'X', '30', 'J', '31', 'V', '1', 'S', '2', 'D', '3', 'L', '4', 'Hoy', '18:26', 'Reunion de equipo', 'Mañana', '18:26', 'Dentista', 'vie', '18:26', 'Cena con amigos', 'Calendar', 'Chrome', 'Cámara', 'Contactos']
+logcat lines kept: 5754
+PASS  no crash in the whole run  []
+PASS  the launcher is still running  
+
+CHECKS: 41 passed, 0 failed
+TIME  looks: 837 s
