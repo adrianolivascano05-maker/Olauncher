@@ -197,6 +197,23 @@ def keyboard_shown():
     return "mInputShown=true" in sh("dumpsys input_method | grep mInputShown")
 
 
+def keyboard_top():
+    """Where the keyboard starts, with any notice of its own above the keys; None when it is not known."""
+    tops = [int(t) for t in re.findall(r"type=ime\b[^\n]*?frame=\[\d+, ?(\d+)\]\[\d+, ?\d+\][^\n]*?visible=true",
+                                       sh("dumpsys window | grep 'type=ime'"))]
+    tops = [t for t in tops if t > 0]
+    return min(tops) if tops else None
+
+
+def check_above_keyboard(name, nodes):
+    """The keyboard can grow (suggestions, a notice of its own): it must not cover the button."""
+    button, top = find(nodes, text="Guardar"), keyboard_top()
+    if top is None:
+        print(f"NOTE  {name}: the keyboard's place is not known", flush=True)
+    check(f"{name}: Guardar stays above the keyboard", button and (top is None or button["box"][3] <= top),
+          f"{button and button['box']} keyboard from {top}")
+
+
 def answer_dialogs(name):
     """Permission and 'allow widgets' prompts: accept them, saving a shot of each."""
     for _ in range(4):
@@ -1348,10 +1365,10 @@ def widgets():
         check("widgets: the widget is tall enough to read", open_box[3] - open_box[1] > H * 0.15, str(open_box))
         # A tap goes to the widget itself: its app opens. Until the app has sent what it shows, the
         # widget is Android's placeholder, which leads nowhere
-        for _ in range(15):
-            if any("homeWidgets" in n["anc"] and n.get("text") for n in nodes):
-                break
-            time.sleep(2)
+        # (Calendar has needed over a minute and a half for that on this emulator)
+        until = time.time() + 240
+        while time.time() < until and not any("homeWidgets" in n["anc"] and n.get("text") for n in nodes):
+            time.sleep(3)
             nodes, _raw = dump()
         tap(((open_box[0] + open_box[2]) // 2, open_box[1] + max(30, (open_box[3] - open_box[1]) // 12)))
         time.sleep(2.5)
@@ -1767,6 +1784,7 @@ def home_options():
             sh("input text Navegador")
             time.sleep(0.5)
             nodes = shot("rename_favourite")
+            check_above_keyboard("rename", nodes)
             tap_text(nodes, "Guardar")
             time.sleep(1.5)
             home()
@@ -1914,6 +1932,7 @@ def looks():
         sh("input text Paso%sa%spaso")
         time.sleep(0.5)
         nodes = shot("phrase_field")
+        check_above_keyboard("phrase", nodes)
         tap_text(nodes, "Guardar")
         time.sleep(1)
         close_personalize()

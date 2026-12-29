@@ -1,12 +1,14 @@
 package app.olauncher.helper
 
 import android.content.Context
+import android.os.Build
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.view.WindowManager
 import androidx.annotation.MenuRes
 import androidx.annotation.StringRes
@@ -66,9 +68,14 @@ class OlDialog(context: Context) : AlertDialog(context) {
     /** For a dialog with a text field: the keyboard comes up with it and never covers its buttons. */
     @Suppress("DEPRECATION")
     fun keepAboveKeyboard() {
-        window?.setSoftInputMode(
+        val window = window ?: return
+        window.setSoftInputMode(
             WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         )
+        // Android only does that by itself for a window that keeps clear of the system bars, and
+        // these take the whole screen: the room left for the window is said outright
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+            window.attributes = window.attributes.apply { fitInsetsTypes = WindowInsets.Type.ime() }
     }
 
     fun showRespectingStatusBar() {
