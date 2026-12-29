@@ -6,7 +6,10 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.content.ContextWrapper
+import android.os.Handler
+import android.os.Looper
 import android.view.LayoutInflater
+import app.olauncher.data.Prefs
 import app.olauncher.ui.HomeWidgetView
 
 /**
@@ -18,6 +21,9 @@ object HomeWidgetHost {
 
     const val HOST_ID = 1024
     const val NO_WIDGET = -1
+
+    /** When a new widget is asked to draw itself again. */
+    private val WAKE_AFTER_MS = longArrayOf(3_000, 12_000, 40_000)
 
     @Volatile
     private var host: AppWidgetHost? = null
@@ -67,6 +73,29 @@ object HomeWidgetHost {
             if (name != LAYOUT_INFLATER_SERVICE) return super.getSystemService(name)
             return inflater ?: LayoutInflater.from(baseContext.applicationContext).cloneInContext(this)
                 .also { inflater = it }
+        }
+    }
+
+    /**
+     * Asks a widget just added to draw itself again, a few times over its first minute. An app
+     * that was not running answers the first request with a "loading" card and goes on in the
+     * background, where Android may freeze it before it is done: the card then stayed on home
+     * (Google Calendar never opened before). Telling it its size again wakes it up to finish.
+     */
+    fun wakeNewWidget(context: Context, appWidgetId: Int) {
+        val app = context.applicationContext
+        val main = Handler(Looper.getMainLooper())
+        WAKE_AFTER_MS.forEach { delay ->
+            main.postDelayed({
+                if (appWidgetId in Prefs(app).homeWidgetIds) Thread {
+                    try {
+                        val manager = AppWidgetManager.getInstance(app)
+                        manager.updateAppWidgetOptions(appWidgetId, manager.getAppWidgetOptions(appWidgetId))
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+                }.start()
+            }, delay)
         }
     }
 

@@ -262,6 +262,7 @@ object WidgetFlow {
         pendingId = HomeWidgetHost.NO_WIDGET
         pendingInfo = null
         refreshHome(activity)
+        HomeWidgetHost.wakeNewWidget(activity, id)
         activity.showToast(activity.getString(R.string.widget_added))
     }
 

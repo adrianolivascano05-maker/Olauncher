@@ -543,6 +543,22 @@ def widget_headers(nodes):
     return [n for n in nodes if "homeWidgets" in n["anc"] and n.get("content-desc", "").startswith("Widget ")]
 
 
+def widget_drawn(nodes, name):
+    """True once the widget has something to read in it (the "loading" card of its app has not)."""
+    box = next((n["box"] for n in widget_headers(nodes) if n["content-desc"].startswith(f"Widget {name}")), None)
+    return bool(box) and any("homeWidgets" in n["anc"] and n.get("text") and box[1] <= n["box"][1] < box[3] for n in nodes)
+
+
+def tap_widget(name, when="on its own"):
+    """Taps the top of that widget: its app must open."""
+    box = next((n["box"] for n in widget_headers(dump()[0]) if n["content-desc"].startswith(f"Widget {name}")), None)
+    if box:
+        tap(((box[0] + box[2]) // 2, box[1] + max(30, (box[3] - box[1]) // 12)))
+        time.sleep(4)
+    shot("widget_tapped")
+    check(f"widgets: a tap on the widget opens its app, {when}", box and focus() != PKG, focus())
+
+
 def widget_titles(nodes):
     """Widget names in the order they are on the home screen."""
     return [n["content-desc"][len("Widget "):].split(" · ")[0] for n in widget_headers(nodes)]
@@ -1361,31 +1377,21 @@ def widgets():
     if heads:
         check("widgets: shown as the app draws them, no header of ours",
               not any("plegar" in n.get("content-desc", "").lower() for n in nodes), first_widget)
+        first_name = widget_titles(nodes)[0]
         open_box = heads[0]["box"]
         check("widgets: the widget is tall enough to read", open_box[3] - open_box[1] > H * 0.15, str(open_box))
-        # A tap goes to the widget itself: its app opens. On a fresh emulator Android freezes
-        # Calendar in the background before it has drawn anything but its placeholder; a tap on
-        # that one reaches Calendar, which wakes up and draws the widget, and opens nothing yet
-        spot = ((open_box[0] + open_box[2]) // 2, open_box[1] + max(30, (open_box[3] - open_box[1]) // 12))
-
-        def drawn(seconds):
-            until = time.time() + seconds
-            while True:
-                if any("homeWidgets" in n["anc"] and n.get("text") for n in dump()[0]):
-                    return True
-                if time.time() > until:
-                    return False
+        # On a fresh emulator Calendar has never run: it answers with a "loading" card, and the
+        # launcher asks it again (after 3, 12 and 40 s) until it has drawn the widget
+        began = time.time()
+        shown = False
+        while not shown and time.time() < began + 100:
+            shown = widget_drawn(dump()[0], first_name)
+            if not shown:
                 time.sleep(2)
-
-        if not drawn(10):
-            tap(spot)
-            check("widgets: a tap on the placeholder gets the widget drawn", focus() != PKG or drawn(90), focus())
-            home()
+        check("widgets: a widget whose app was not running gets drawn by itself", shown, f"{time.time() - began:.0f} s")
         shot("widget_drawn")
-        tap(spot)
-        time.sleep(4)
-        shot("widget_tapped")
-        check("widgets: a tap on the widget opens its app", focus() != PKG, focus())
+        # A tap goes to the widget itself: its app opens
+        tap_widget(first_name)
         home()
         time.sleep(1.5)
         nodes, _raw = dump()
@@ -1448,6 +1454,8 @@ def widgets():
             nodes, _raw = dump()
         check("widgets: moving them back and forth keeps the launcher up",
               focus() == PKG and len(widget_headers(nodes)) == 2, focus())
+        tap_widget(order[0], "with another one beside it")
+        home()
 
     # ------------------------------------------------------------ more favourites than room
     open_drawer()
