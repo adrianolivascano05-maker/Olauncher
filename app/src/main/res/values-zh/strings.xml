@@ -13,7 +13,6 @@
     <string name="long_press_to_enable">长按即可启用</string>
     <string name="no_hidden_apps">没有隐藏的应用程序</string>
     <string name="hidden_apps">隐藏的应用程序</string>
-    <string name="hidden_apps_message">注意：点击此设置页面顶部的“Olauncher”即可找到隐藏的应用程序。\n\n更多详细信息请参阅“关于”页面。</string>
     <string name="accessibility_permission">无障碍权限</string>
     <string name="accessibility_disclosure">Olauncher 仅将 Accessibility Service API 用于一项功能：“双击即可锁定”。它可让 Olauncher 在您双击主屏幕时锁定屏幕。\n\n该服务只能看到 Olauncher 内的点按操作，并且仅用于锁定屏幕。它不会查看其他应用或您输入的任何内容。\n\n不会收集、存储或共享任何数据。任何数据都不会离开您的设备。\n\n请点按“接受”，然后在设备的无障碍设置中开启 Olauncher。</string>
     <string name="accept">接受</string>
@@ -29,7 +28,6 @@
     <string name="text_size">字体大小</string>
     <string name="enabled">已启用</string>
     <string name="disabled">已禁用</string>
-    <string name="please_turn_on_double_tap_to_unlock">请开启双击锁定</string>
     <string name="launcher_failed_to_lock_device">Olauncher 无法锁定设备。\n请检查您的应用程序设置。</string>
     <string name="long_press_to_select_app">长按选择应用程序</string>
     <string name="unable_to_open_app">无法打开应用程序</string>
@@ -40,7 +38,6 @@
     <string name="adapter_hide">隐藏</string>
     <string name="app_text_color">文字颜色</string>
     <string name="double_tap_to_lock_screen">双击即可锁定</string>
-    <string name="admin_permission_message">Olauncher 承诺负责任地使用无障碍权限。Olauncher 不收集或共享任何数据。</string>
     <string name="about">关于</string>
     <string name="off">关</string>
     <string name="on">开</string>

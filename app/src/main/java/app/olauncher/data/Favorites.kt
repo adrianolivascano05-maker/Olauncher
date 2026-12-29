@@ -46,8 +46,17 @@ data class Favorite(
 
 object Favorites {
 
+    /** The last list read, with the text it came from: home asks on every return. */
+    @Volatile
+    private var lastRead: Pair<String, List<Favorite>>? = null
+
     fun load(prefs: Prefs): MutableList<Favorite> {
         val json = prefs.favoritesJson ?: return migrateHomeSlots(prefs)
+        lastRead?.let { (text, list) -> if (text == json) return list.toMutableList() }
+        return parse(json).also { lastRead = json to it.toList() }
+    }
+
+    private fun parse(json: String): MutableList<Favorite> {
         return try {
             val array = JSONArray(json)
             MutableList(array.length()) { i ->
@@ -104,12 +113,11 @@ object Favorites {
         save(prefs, list)
     }
 
-    fun move(prefs: Prefs, index: Int, by: Int) {
+    /** Puts back a favourite taken off, where it was. */
+    fun insert(prefs: Prefs, index: Int, favorite: Favorite) {
         val list = load(prefs)
-        val target = index + by
-        if (index !in list.indices || target !in list.indices) return
-        val item = list.removeAt(index)
-        list.add(target, item)
+        if (list.any { it.sameAs(favorite) }) return
+        list.add(index.coerceIn(0, list.size), favorite)
         save(prefs, list)
     }
 

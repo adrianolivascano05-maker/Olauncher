@@ -6,7 +6,6 @@
     <string name="set_as_default_launcher_first">Primero configure Olauncher como predeterminado</string>
     <string name="app_text_color">Color del texto</string>
     <string name="double_tap_to_lock_screen">Tocar dos veces para bloquear</string>
-    <string name="admin_permission_message">Olauncher promete usar el permiso de accesibilidad de manera responsable. Olauncher no recopila ni comparte ningún dato.</string>
     <string name="about">Acerca de</string>
     <string name="off">No</string>
     <string name="on">Sí</string>
@@ -81,7 +80,6 @@
     <string name="please_set_olauncher_as_default_first">Por favor, primero configure Olauncher como su lanzador principal</string>
     <string name="affiliate">Afiliado</string>
     <string name="tip_start_typing_for_rename">Consejo: Comience a escribir para poder RENOMBRAR la aplicación</string>
-    <string name="hidden_apps_message">Nota: Toque \'Olauncher\' en la parte superior de esta página de Configuración para encontrar sus aplicaciones ocultas.\n\nMás detalles disponibles en nuestra página Acerca de.</string>
     <string name="accessibility_permission">Permiso de accesibilidad</string>
     <string name="accessibility_disclosure">Olauncher usa la Accessibility Service API solo para una función: Tocar dos veces para bloquear. Permite que Olauncher bloquee su pantalla cuando toca dos veces la pantalla de inicio.\n\nEl servicio solo ve los toques dentro de Olauncher y solo los usa para bloquear su pantalla. No mira otras aplicaciones ni nada de lo que escribe.\n\nNo se recopila, almacena ni comparte ningún dato. Nada sale de su dispositivo.\n\nToque Aceptar y, luego, active Olauncher en la configuración de Accesibilidad de su dispositivo.</string>
     <string name="accept">Aceptar</string>
@@ -97,7 +95,6 @@
     <string name="text_size">Tamaño del texto</string>
     <string name="enabled">Activado</string>
     <string name="disabled">Desactivado</string>
-    <string name="please_turn_on_double_tap_to_unlock">Active el doble toque para bloquear</string>
     <string name="launcher_failed_to_lock_device">Olauncher no pudo bloquear el dispositivo.\nCompruebe la configuración de la aplicación.</string>
     <string name="long_press_to_select_app">Mantenga presionado para seleccionar la aplicación</string>
     <string name="unable_to_open_app">No se puede abrir la aplicación</string>

@@ -103,7 +103,7 @@ object HomeAppMenu {
     }
 
     /** A blurred sheet with a title and plain choices, for the home and widget menus. */
-    fun showActions(context: Context, title: String, actions: List<MenuAction>) {
+    fun showActions(context: Context, title: String, actions: List<MenuAction>, message: String? = null) {
         val dialog = OlDialog(context)
         val list = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -112,6 +112,12 @@ object HomeAppMenu {
         list.addView(TextView(context).apply {
             TextViewCompat.setTextAppearance(this, R.style.TextLarge)
             text = title
+            setPadding(0, 0, 0, 10.dpToPx())
+        })
+        if (message != null) list.addView(TextView(context).apply {
+            TextViewCompat.setTextAppearance(this, R.style.TextSmall)
+            text = message
+            alpha = 0.75f
             setPadding(0, 0, 0, 10.dpToPx())
         })
         actions.forEach { action ->

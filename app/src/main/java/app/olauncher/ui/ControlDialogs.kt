@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.icu.text.DateFormatSymbols
 import android.os.Handler
 import android.os.Looper
@@ -21,6 +22,8 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
+import androidx.annotation.DrawableRes
 import androidx.core.widget.TextViewCompat
 import app.olauncher.R
 import app.olauncher.data.AppControl
@@ -29,6 +32,7 @@ import app.olauncher.data.Prefs
 import app.olauncher.helper.AppGuard
 import app.olauncher.helper.DeviceAuth
 import app.olauncher.helper.OlDialog
+import app.olauncher.helper.createDialog
 import app.olauncher.helper.dpToPx
 import app.olauncher.helper.haptic
 import app.olauncher.helper.showToast
@@ -46,21 +50,25 @@ internal object ControlUi {
         private val footer = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            setPadding(0, 8.dpToPx(), 0, 0)
+            setPadding(16.dpToPx(), 2.dpToPx(), 16.dpToPx(), 8.dpToPx())
         }
-        private val list = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(24.dpToPx(), 22.dpToPx(), 20.dpToPx(), 14.dpToPx())
-            addView(ControlUi.text(context, R.style.TextLarge, title).apply { setPadding(0, 0, 0, 6.dpToPx()) })
-            addView(body)
-            addView(footer)
+        private val header = ControlUi.text(context, R.style.TextLarge, title).apply {
+            setPadding(24.dpToPx(), 22.dpToPx(), 20.dpToPx(), 6.dpToPx())
+        }
+
+        /** Run when the sheet is in front again: back from Android's settings or from a sheet over it. */
+        var onReturn: (() -> Unit)? = null
+
+        init {
+            body.setPadding(24.dpToPx(), 0, 20.dpToPx(), 0)
         }
 
         fun button(label: String, onClick: () -> Unit): TextView =
             ControlUi.text(context, R.style.TextSmallBold, label).apply {
                 minHeight = 48.dpToPx()
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(12.dpToPx(), 0, 8.dpToPx(), 0)
+                minWidth = 48.dpToPx()
+                gravity = Gravity.CENTER
+                setPadding(12.dpToPx(), 0, 12.dpToPx(), 0)
                 setOnClickListener {
                     it.haptic(HapticFeedbackConstants.VIRTUAL_KEY)
                     onClick()
@@ -68,14 +76,38 @@ internal object ControlUi {
                 footer.addView(this)
             }
 
-        fun show() {
-            dialog.setView(MaxHeightScrollView(context).apply {
-                maxHeight = (context.resources.displayMetrics.heightPixels * 0.8f).toInt()
-                isVerticalFadingEdgeEnabled = true
-                setFadingEdgeLength(24.dpToPx())
-                addView(list, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        /**
+         * For a sheet that holds something being made: a tap outside does not close it, and going
+         * back asks first when [changed] says there is something to lose.
+         */
+        fun keepUntilDone(changed: () -> Boolean) {
+            dialog.setCanceledOnTouchOutside(false)
+            dialog.holdsWork = changed
+            dialog.onBackPressedDispatcher.addCallback(object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    if (!changed()) {
+                        dialog.dismiss()
+                        return
+                    }
+                    context.createDialog(
+                        R.string.discard_title, R.string.discard, message = R.string.discard_message,
+                        neutral = R.string.keep_editing, onAction = { dialog.dismiss() },
+                    ).showRespectingStatusBar()
+                }
             })
+        }
+
+        fun show() {
+            val scroll = MaxHeightScrollView(context).apply {
+                addView(body, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            }
+            dialog.setView(pinnedSheet(context, header, scroll, footer))
             dialog.showRespectingStatusBar()
+            var away = false
+            scroll.viewTreeObserver.addOnWindowFocusChangeListener { focused ->
+                if (focused && away) onReturn?.invoke()
+                away = !focused
+            }
         }
     }
 
@@ -97,7 +129,12 @@ internal object ControlUi {
     }
 
     /** Label (and an optional line under it) on the left, value on the right. */
-    fun row(context: Context, label: String, value: String, sub: String? = null, tint: Int? = null, onTap: () -> Unit) =
+    fun row(
+        context: Context, label: String, value: String, sub: String? = null, tint: Int? = null,
+        /** A small icon in place of a value: an arrow, a plus. */
+        @DrawableRes icon: Int = 0,
+        onTap: () -> Unit,
+    ) =
         LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -119,8 +156,9 @@ internal object ControlUi {
             addView(text(context, R.style.TextSmallBold, value).apply {
                 setPadding(12.dpToPx(), 0, 4.dpToPx(), 0)
                 tint?.let { setTextColor(it) }
+                if (icon != 0) setIcons(end = Glyphs.icon(context, icon, tint ?: currentTextColor, 20), gapDp = 0)
             })
-            contentDescription = listOfNotNull(label, sub, value).joinToString(", ")
+            contentDescription = listOf(label, sub, value).filterNot { it.isNullOrBlank() }.joinToString(", ")
             setOnClickListener {
                 it.haptic(HapticFeedbackConstants.VIRTUAL_KEY)
                 onTap()
@@ -208,6 +246,8 @@ object ProtectWait {
             return
         }
         val sheet = ControlUi.Sheet(context, context.getString(R.string.protect_title))
+        // A minute half waited is not lost to a stray tap; back or Cancel leave
+        sheet.dialog.setCanceledOnTouchOutside(false)
         sheet.body.addView(ControlUi.hint(context, context.getString(R.string.protect_message, what, AppControl.PROTECT_SECONDS)))
         val count = CountView(context, ControlUi.text(context, R.style.TextLarge, ""), 44f).apply {
             setPadding(0, 18.dpToPx(), 0, 18.dpToPx())
@@ -217,7 +257,7 @@ object ProtectWait {
         sheet.button(context.getString(R.string.cancel)) { sheet.dialog.dismiss() }
         val ok = sheet.button(context.getString(R.string.protect_confirm)) {}
         ok.isEnabled = false
-        ok.alpha = 0.35f
+        ok.alpha = 0.6f
         ok.setOnClickListener {
             if (!ok.isEnabled) return@setOnClickListener
             it.haptic(HapticFeedbackConstants.VIRTUAL_KEY)
@@ -228,7 +268,7 @@ object ProtectWait {
         val tick = object : Runnable {
             override fun run() {
                 if (left <= 0) {
-                    count.value = context.getString(R.string.gate_ready_mark)
+                    count.ready = true
                     count.say(context.getString(R.string.protect_ready))
                     ok.isEnabled = true
                     ok.alpha = 1f
@@ -294,9 +334,17 @@ object AppRulesDialog {
                 else -> null
             }
             sheet.body.addView(ControlUi.row(context, context.getString(R.string.control_limit), ControlUi.limitLabel(context, rule.limit), usageLine) {
-                if (!AppGuard.hasUsageAccess(context)) {
+                // Without access a limit can still be taken off, but not set: nothing would count it
+                if (!AppGuard.hasUsageAccess(context) && rule.limit == 0) {
                     context.showToast(context.getString(R.string.control_limit_grant))
                     ControlUi.openUsageAccess(context)
+                    return@row
+                }
+                if (!AppGuard.hasUsageAccess(context)) {
+                    HomeAppMenu.showActions(context, context.getString(R.string.control_limits_off), listOf(
+                        MenuAction(context.getString(R.string.gate_give_access)) { ControlUi.openUsageAccess(context) },
+                        MenuAction(context.getString(R.string.control_limit_none)) { save(rule, rule.copy(limit = 0), refresh) },
+                    ))
                     return@row
                 }
                 OptionChooser.show(context, R.string.control_limit, AppControl.LIMITS.map { OptionChooser.Option(ControlUi.limitLabel(context, it)) },
@@ -335,16 +383,20 @@ object AppRulesDialog {
         sheet.button(context.getString(R.string.close)) { sheet.dialog.dismiss() }
         sheet.show()
 
-        if (control.rule(pkg).limit > 0 || AppGuard.hasUsageAccess(context)) {
-            val appContext = context.applicationContext
+        val appContext = context.applicationContext
+        val readUsed = {
             Thread {
                 val minutes = AppGuard.usedMinutesToday(appContext, pkg)
                 main.post {
+                    val changed = used != minutes
                     used = minutes
-                    if (sheet.dialog.isShowing) refresh()
+                    if (changed && sheet.dialog.isShowing) refresh()
                 }
             }.start()
-        } else used = -1
+        }
+        readUsed()
+        // Access may have just been given in Android's settings
+        sheet.onReturn = { if (used < 0) readUsed() }
     }
 }
 
@@ -360,6 +412,11 @@ object ControlDialog {
         refresh = {
             sheet.body.removeAllViews()
             sheet.body.addView(ControlUi.hint(context, context.getString(R.string.control_hint)))
+            val usage = AppGuard.hasUsageAccess(context)
+            if (!usage && control.rules().values.any { it.limit > 0 }) sheet.body.addView(ControlUi.row(
+                context, context.getString(R.string.control_limits_off), context.getString(R.string.gate_give_access),
+                context.getString(R.string.control_limits_off_sub), tint = accent,
+            ) { ControlUi.openUsageAccess(context) })
 
             // Focus
             sheet.body.addView(ControlUi.section(context, context.getString(R.string.focus_section)))
@@ -416,7 +473,7 @@ object ControlDialog {
                     }
                 })
             }
-            sheet.body.addView(ControlUi.row(context, context.getString(R.string.schedule_add), "+", tint = accent) {
+            sheet.body.addView(ControlUi.row(context, context.getString(R.string.schedule_add), "", tint = accent, icon = R.drawable.ic_plus) {
                 ScheduleEditor.show(context, null) {
                     onChanged()
                     refresh()
@@ -433,14 +490,14 @@ object ControlDialog {
                 .sortedBy { it.second.lowercase() }
             if (rules.isEmpty()) sheet.body.addView(ControlUi.hint(context, context.getString(R.string.control_apps_empty)))
             rules.forEach { (pkg, label, rule) ->
-                sheet.body.addView(ControlUi.row(context, label, "›", ControlUi.ruleSummary(context, rule)) {
+                sheet.body.addView(ControlUi.row(context, label, "", ControlUi.ruleSummary(context, rule), icon = R.drawable.ic_chevron_right) {
                     AppRulesDialog.show(context, label, pkg) {
                         onChanged()
                         refresh()
                     }
                 })
             }
-            sheet.body.addView(ControlUi.row(context, context.getString(R.string.control_add_app), "+", tint = accent) {
+            sheet.body.addView(ControlUi.row(context, context.getString(R.string.control_add_app), "", tint = accent, icon = R.drawable.ic_plus) {
                 AppPicker.showSingle(context, context.getString(R.string.control_add_app)) { pkg, label ->
                     AppRulesDialog.show(context, label, pkg) {
                         onChanged()
@@ -461,7 +518,6 @@ object ControlDialog {
                     refresh()
                 }
             })
-            val usage = AppGuard.hasUsageAccess(context)
             sheet.body.addView(ControlUi.row(context, context.getString(R.string.control_usage_access),
                 context.getString(if (usage) R.string.control_usage_granted else R.string.control_usage_grant),
                 context.getString(R.string.control_usage_sub), tint = if (usage) null else accent) {
@@ -470,6 +526,15 @@ object ControlDialog {
             sheet.body.addView(ControlUi.hint(context, context.getString(R.string.control_limits_note)))
         }
         refresh()
+        var access = AppGuard.hasUsageAccess(context)
+        sheet.onReturn = {
+            val now = AppGuard.hasUsageAccess(context)
+            if (now != access) {
+                access = now
+                refresh()
+                onChanged()
+            }
+        }
         sheet.button(context.getString(R.string.close)) { sheet.dialog.dismiss() }
         sheet.show()
     }
@@ -528,10 +593,11 @@ object ScheduleEditor {
                 dayRow.addView(ControlUi.text(context, R.style.TextSmallBold, narrow[i]).apply {
                     gravity = Gravity.CENTER
                     if (on) setTextColor(android.graphics.Color.rgb(0x20, 0x21, 0x24))
-                    background = GradientDrawable().apply {
+                    // A 40 dp circle in a 48 dp target
+                    background = InsetDrawable(GradientDrawable().apply {
                         shape = GradientDrawable.OVAL
                         if (on) setColor(accent) else setStroke(1.dpToPx(), currentTextColor and 0x00FFFFFF or 0x66000000)
-                    }
+                    }, 2.dpToPx(), 4.dpToPx(), 2.dpToPx(), 4.dpToPx())
                     contentDescription = full[i]
                     isSelected = on
                     setOnClickListener {
@@ -539,7 +605,7 @@ object ScheduleEditor {
                         days = days xor (1 shl i)
                         refresh()
                     }
-                }, LinearLayout.LayoutParams(0, 40.dpToPx(), 1f).apply { setMargins(2.dpToPx(), 0, 2.dpToPx(), 0) })
+                }, LinearLayout.LayoutParams(0, 48.dpToPx(), 1f))
             }
             rows.removeAllViews()
             rows.addView(ControlUi.row(context, context.getString(R.string.schedule_from), ControlUi.timeOfDay(context, start)) {
@@ -592,6 +658,8 @@ object ScheduleEditor {
                 ProtectWait.confirm(context, context.getString(R.string.protect_what_schedule), save)
             else save()
         }.setTextColor(accent)
+        val before = listOf(name.text.toString().trim(), days, start, end, strict, enabled)
+        sheet.keepUntilDone { listOf(name.text.toString().trim(), days, start, end, strict, enabled) != before }
         sheet.show()
     }
 
@@ -639,8 +707,6 @@ object AppPicker {
                     ellipsize = TextUtils.TruncateAt.END
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 tick = ControlUi.text(context, R.style.TextSmallBold, "").apply {
-                    setTextColor(accent)
-                    textSize = 18f
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 }
                 addView(tick)
@@ -648,7 +714,7 @@ object AppPicker {
             }
             fun paint() {
                 val on = app.pkg in picked
-                tick.text = if (on) "✓" else ""
+                tick.setIcons(end = if (on) Glyphs.icon(context, R.drawable.ic_check, accent, 22) else null, gapDp = 0)
                 row.isSelected = on
                 row.setAccessibilityDelegate(object : View.AccessibilityDelegate() {
                     override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
@@ -671,6 +737,7 @@ object AppPicker {
             sheet.dialog.dismiss()
             onDone(picked.toSet())
         }.setTextColor(accent)
+        sheet.keepUntilDone { picked != selected }
         sheet.show()
     }
 

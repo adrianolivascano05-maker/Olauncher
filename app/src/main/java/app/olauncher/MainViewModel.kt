@@ -296,6 +296,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun saveSwipeApp(appModel: AppModel, isLeft: Boolean) {
+        if (appModel is AppModel.PrivateSpaceHeader) return
+        // Chosen for the swipe: from now on the swipe opens it
+        if (isLeft) prefs.gestureLeft = Constants.Gesture.APP else prefs.gestureRight = Constants.Gesture.APP
         when (appModel) {
             is AppModel.PrivateSpaceHeader -> return
             is AppModel.App -> {
@@ -429,8 +432,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Asked on every return to home: the question goes to Android off the main thread. */
     fun isOlauncherDefault() {
-        isOlauncherDefault.value = isOlauncherDefault(appContext)
+        viewModelScope.launch {
+            isOlauncherDefault.value = withContext(Dispatchers.IO) { isOlauncherDefault(appContext) }
+        }
     }
 
     fun updateHomeAlignment(gravity: Int) {

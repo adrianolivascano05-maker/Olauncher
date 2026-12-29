@@ -60,6 +60,7 @@ object WallpaperChooser {
         list.addView(TextView(context).apply {
             TextViewCompat.setTextAppearance(this, R.style.TextMedium)
             text = context.getString(R.string.wallpaper_from_gallery)
+            setIcons(end = Glyphs.icon(context, R.drawable.ic_chevron_right, currentTextColor, 20))
             textSize = 16f
             gravity = Gravity.CENTER_VERTICAL
             minHeight = 52.dpToPx()

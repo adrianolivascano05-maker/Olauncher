@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.SystemClock
 import android.provider.AlarmClock
 import android.provider.MediaStore
 import app.olauncher.data.AppControl
@@ -25,6 +26,8 @@ object AppGuard {
         /** Minutes it may be used today (limit plus extras); 0 for no limit. */
         val allowedMinutes: Int,
         val opensToday: Int,
+        /** It has a daily limit that nothing is counting, because usage access is off. */
+        val limitUncounted: Boolean = false,
     ) {
         val limitReached: Boolean get() = allowedMinutes > 0 && usedMinutes >= allowedMinutes
     }
@@ -62,14 +65,29 @@ object AppGuard {
         val rule = control.rule(pkg)
         val used = if (withUsage) usedMinutesToday(context, pkg) else -1
         val allowed = if (rule.limit > 0) rule.limit + control.extraMinutes(pkg) else 0
-        return Check(pkg, rule, blockFor(context, control, pkg), used, allowed, control.opensToday(pkg))
+        val uncounted = rule.limit > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !hasUsageAccess(context)
+        return Check(pkg, rule, blockFor(context, control, pkg), used, allowed, control.opensToday(pkg), uncounted)
     }
 
     /** The apps that open during focus: the chosen ones, or phone, messages, clock, camera and maps. */
     fun focusAllowed(context: Context, control: AppControl = AppControl(context)): Set<String> =
         control.focusAllowed ?: defaultAllowed(context)
 
+    private var defaultsRead: Set<String> = emptySet()
+    private var defaultsReadAt = 0L
+
+    /** Five questions to Android, asked on every tap while focus is on: one answer serves for a while. */
+    @Synchronized
     private fun defaultAllowed(context: Context): Set<String> {
+        val now = SystemClock.elapsedRealtime()
+        if (defaultsRead.isEmpty() || now - defaultsReadAt > DEFAULTS_FRESH_MS) {
+            defaultsRead = readDefaults(context)
+            defaultsReadAt = now
+        }
+        return defaultsRead
+    }
+
+    private fun readDefaults(context: Context): Set<String> {
         val pm = context.packageManager
         val intents = listOf(
             Intent(Intent.ACTION_DIAL),
@@ -129,6 +147,7 @@ object AppGuard {
     }
 
     private const val USAGE_FRESH_MS = 30_000L
+    private const val DEFAULTS_FRESH_MS = 5 * 60_000L
 
     /** Minutes left today for each app with a limit, for the app list; empty without usage access. */
     fun minutesLeft(context: Context): Map<String, Int> {

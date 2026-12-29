@@ -44,6 +44,19 @@ class OlDialog(context: Context) : AlertDialog(context) {
 
     private var blur: WindowBlur? = null
 
+    /** True while closing it would lose something being made. */
+    var holdsWork: () -> Boolean = { false }
+
+    override fun onStart() {
+        super.onStart()
+        open.add(this)
+    }
+
+    override fun onStop() {
+        open.remove(this)
+        super.onStop()
+    }
+
     /** A dialog is a panel: its text is written without the shadow the wallpaper needs. */
     override fun setView(view: View?) {
         view?.flattenText()
@@ -67,6 +80,16 @@ class OlDialog(context: Context) : AlertDialog(context) {
         val blur = blur ?: return super.dismiss()
         this.blur = null
         blur.fadeOut { super.dismiss() }
+    }
+
+    companion object {
+        /** The ones on screen, the last on top. */
+        private val open = mutableListOf<OlDialog>()
+
+        /** The home button leads to a bare home screen, unless something half made would be lost. */
+        fun closeAll() {
+            if (open.none { it.holdsWork() }) open.toList().asReversed().forEach { it.dismiss() }
+        }
     }
 }
 

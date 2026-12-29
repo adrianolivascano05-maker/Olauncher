@@ -135,8 +135,8 @@ class AppDrawerFragment : BaseFragment() {
         if (flag != Constants.FLAG_LAUNCH_APP) showTitle(0)
         if (flag == Constants.FLAG_HIDDEN_APPS)
             binding.search.queryHint = getString(R.string.hidden_apps)
-        else if (flag in Constants.FLAG_SET_HOME_APP_1..Constants.FLAG_SET_CALENDAR_APP)
-            binding.search.queryHint = "Please select an app"
+        else if (flag != Constants.FLAG_LAUNCH_APP)
+            binding.search.queryHint = getString(R.string.choose_an_app)
         try {
             searchTextView = binding.search.findViewById(R.id.search_src_text)
             searchTextView?.gravity = prefs.appLabelAlignment
@@ -212,6 +212,8 @@ class AppDrawerFragment : BaseFragment() {
             flag,
             prefs.appLabelAlignment,
             appClickListener = { appModel ->
+                // Opening an app ends the visit to the settings the hidden list was opened from
+                if (flag == Constants.FLAG_HIDDEN_APPS) PersonalizeDialog.forgetPlace()
                 viewModel.selectedApp(appModel, flag)
                 if (flag == Constants.FLAG_LAUNCH_APP || flag == Constants.FLAG_HIDDEN_APPS)
                     findNavController().popBackStack(R.id.mainFragment, false)
@@ -277,12 +279,23 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     private fun toggleFavorite(appModel: AppModel) {
+        val before = Favorites.load(prefs)
         val added = Favorites.toggle(prefs, appModel)
-        requireContext().showToast(
-            getString(if (added) R.string.added_to_home else R.string.removed_from_home, appModel.appLabel)
-        )
         viewModel.refreshHome(true)
+        if (added) {
+            requireContext().showToast(getString(R.string.added_to_home, appModel.appLabel))
+            return
+        }
+        val after = Favorites.load(prefs)
+        val index = before.indexOfFirst { it !in after }
+        UndoBar.show(requireActivity(), getString(R.string.removed_from_home, appModel.appLabel), above = searchRow()) {
+            if (index >= 0) Favorites.insert(prefs, index, before[index])
+            viewModel.refreshHome(true)
+        }
     }
+
+    /** The search field at the bottom: the undo bar sits over it, not on it. */
+    private fun searchRow(): View? = _binding?.search?.parent as? View
 
     /** Long press on an app: the same blurred sheet as on the home screen. */
     private fun showAppMenu(appModel: AppModel): Boolean {
@@ -367,32 +380,32 @@ class AppDrawerFragment : BaseFragment() {
 
     private fun hideApp(appModel: AppModel, position: Int) {
         if (appModel is AppModel.PinnedShortcut) {
-            requireContext().showToast("Hiding pinned shortcuts is not supported")
-            return
+            return // Its menu does not offer it
         }
         if (position !in adapter.appFilteredList.indices) return
         adapter.appFilteredList.removeAt(position)
         adapter.notifyItemRemoved(position)
         adapter.appsList.remove(appModel)
+        // The list on screen is no longer the one last put together
+        combinedFrom = null
 
+        val key = appModel.appPackage + "|" + appModel.user.toString()
         val newSet = mutableSetOf<String>()
         newSet.addAll(prefs.hiddenApps)
-        if (flag == Constants.FLAG_HIDDEN_APPS)
-            newSet.remove(appModel.appPackage + "|" + appModel.user.toString())
-        else
-            newSet.add(appModel.appPackage + "|" + appModel.user.toString())
+        if (flag == Constants.FLAG_HIDDEN_APPS) newSet.remove(key) else newSet.add(key)
 
         prefs.hiddenApps = newSet
         if (newSet.isEmpty())
             closeDrawer()
-        if (prefs.firstHide) {
-            binding.search.hideKeyboard()
-            prefs.firstHide = false
-            viewModel.showDialog.postValue(Constants.Dialog.HIDDEN)
-            findNavController().navigate(R.id.action_appListFragment_to_settingsFragment2)
-        }
         viewModel.getAppList()
         viewModel.getHiddenApps()
+        if (flag != Constants.FLAG_HIDDEN_APPS)
+            UndoBar.show(requireActivity(), getString(R.string.app_hidden_undo, appModel.appLabel), above = searchRow()) {
+                prefs.hiddenApps = (prefs.hiddenApps - key).toMutableSet()
+                combinedFrom = null
+                viewModel.getAppList()
+                viewModel.getHiddenApps()
+            }
     }
 
     private fun initObservers() {
@@ -981,6 +994,7 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     override fun onDestroyView() {
+        UndoBar.dismiss(animate = false)
         settle?.cancel()
         velocity?.recycle()
         velocity = null

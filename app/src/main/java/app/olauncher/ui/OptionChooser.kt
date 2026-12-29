@@ -31,17 +31,19 @@ object OptionChooser {
         @StringRes title: Int,
         options: List<Option>,
         selected: Int,
+        /** An option that can be picked again while it is the current one (it asks for more). */
+        again: Int = -1,
         onPick: (Int) -> Unit,
     ) {
         val dialog = OlDialog(context)
         val accent = Constants.Accent.color(Prefs(context).accent)
         val list = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(24.dpToPx(), 22.dpToPx(), 20.dpToPx(), 14.dpToPx())
+            setPadding(24.dpToPx(), 0, 20.dpToPx(), 0)
         }
-        list.addView(text(context, R.style.TextLarge, context.getString(title)).apply {
-            setPadding(0, 0, 0, 10.dpToPx())
-        })
+        val header = text(context, R.style.TextLarge, context.getString(title)).apply {
+            setPadding(24.dpToPx(), 22.dpToPx(), 20.dpToPx(), 10.dpToPx())
+        }
         options.forEachIndexed { index, option ->
             val chosen = index == selected
             val name = text(context, R.style.TextSmall, option.label).apply {
@@ -50,9 +52,8 @@ object OptionChooser {
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
             }
-            val tick = text(context, R.style.TextSmallBold, if (chosen) "✓" else "").apply {
-                setTextColor(accent)
-                textSize = 18f
+            val tick = text(context, R.style.TextSmallBold, "").apply {
+                if (chosen) setIcons(end = Glyphs.icon(context, R.drawable.ic_check, accent, 22), gapDp = 0)
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
             list.addView(LinearLayout(context).apply {
@@ -76,22 +77,24 @@ object OptionChooser {
                 setOnClickListener {
                     it.haptic(HapticFeedbackConstants.VIRTUAL_KEY)
                     dialog.dismiss()
-                    if (!chosen) onPick(index)
+                    if (!chosen || index == again) onPick(index)
                 }
             })
         }
-        list.addView(text(context, R.style.TextSmallBold, context.getString(R.string.close)).apply {
+        val footer = LinearLayout(context).apply {
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            minHeight = 48.dpToPx()
-            setPadding(0, 8.dpToPx(), 8.dpToPx(), 0)
-            setOnClickListener { dialog.dismiss() }
-        })
-        dialog.setView(MaxHeightScrollView(context).apply {
-            maxHeight = (context.resources.displayMetrics.heightPixels * 0.8f).toInt()
-            isVerticalFadingEdgeEnabled = true
-            setFadingEdgeLength(24.dpToPx())
+            setPadding(24.dpToPx(), 2.dpToPx(), 16.dpToPx(), 8.dpToPx())
+            addView(text(context, R.style.TextSmallBold, context.getString(R.string.close)).apply {
+                gravity = Gravity.CENTER
+                minHeight = 48.dpToPx()
+                setPadding(12.dpToPx(), 0, 12.dpToPx(), 0)
+                setOnClickListener { dialog.dismiss() }
+            })
+        }
+        val scroll = MaxHeightScrollView(context).apply {
             addView(list, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        })
+        }
+        dialog.setView(pinnedSheet(context, header, scroll, footer))
         dialog.showRespectingStatusBar()
     }
 

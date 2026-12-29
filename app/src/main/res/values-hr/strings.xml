@@ -6,7 +6,6 @@
     <string name="set_as_default_launcher_first">Prvo postavite Olauncher kao zadani</string>
     <string name="app_text_color">Boja teksta</string>
     <string name="double_tap_to_lock_screen">Dvostruki dodir za zaključavanje</string>
-    <string name="admin_permission_message">Olauncher obećava da će odgovorno koristiti dozvolu pristupačnosti. Olauncher ne prikuplja niti dijeli nikakve podatke.</string>
     <string name="about">Informacije</string>
     <string name="off">Isklj.</string>
     <string name="on">Uklj.</string>
@@ -83,7 +82,6 @@
     <string name="please_set_olauncher_as_default_first">Prvo postavite Olauncher kao zadani pokretač</string>
     <string name="affiliate">Sponzorstvo</string>
     <string name="tip_start_typing_for_rename">Savjet: počni pisati za opciju preimenovanja aplikacija</string>
-    <string name="hidden_apps_message">Napomena: Dodirnite \'Olauncher\' na vrhu ove stranice postavki da biste pronašli svoje skrivene aplikacije.\n\nViše detalja dostupno je na našoj stranici Informacije.</string>
     <string name="learn_more">Saznajte više</string>
     <string name="did_you_know">Jeste li znali?</string>
     <string name="screen_time">Vrijeme na ekranu</string>
@@ -105,7 +103,6 @@
     <string name="text_size">Veličina teksta</string>
     <string name="enabled">Omogućeno</string>
     <string name="disabled">Onemogućeno</string>
-    <string name="please_turn_on_double_tap_to_unlock">Molimo uključite dvostruki dodir za zaključavanje</string>
     <string name="launcher_failed_to_lock_device">Olauncher nije uspio zaključati uređaj.\nMolimo provjerite postavke aplikacije.</string>
     <string name="long_press_to_select_app">Dugo pritisnite za odabir aplikacije</string>
     <string name="unable_to_open_app">Nije moguće otvoriti aplikaciju</string>

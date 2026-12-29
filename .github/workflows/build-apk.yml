@@ -127,14 +127,14 @@ jobs:
 
   # Installs the APK on an emulator, drives it with adb and keeps a screenshot of every
   # step on the "shots" branch, so the real screens can be looked at without a phone
-  # Two parts at once, each on its own emulator: every wallpaper, and everything else
+  # The parts do not depend on each other: each has its own emulator, all at once
   uitest:
     needs: build
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        part: [main, wallpapers]
+        part: [list, widgets, agenda, looks, settings, habits, control, wallpapers-1of3, wallpapers-2of3, wallpapers-3of3]
     steps:
       - uses: actions/checkout@v4
 
@@ -178,7 +178,7 @@ jobs:
             adb install -r extras/probe-widget.apk
             UITEST_PART=${{ matrix.part }} python3 .github/uitest/run.py shots > shots/run.txt 2>&1 || true
             cat shots/run.txt
-            if [ "${{ matrix.part }}" = main ] && [ -f extras/previous.apk ]; then adb uninstall app.olauncher.personal; adb install extras/previous.apk && PROBE_BEFORE=1 python3 .github/uitest/run.py shots > shots/before.txt 2>&1 || true; cat shots/before.txt 2>/dev/null || true; fi
+            if [ "${{ matrix.part }}" = widgets ] && [ -f extras/previous.apk ]; then adb uninstall app.olauncher.personal; adb install extras/previous.apk && PROBE_BEFORE=1 python3 .github/uitest/run.py shots > shots/before.txt 2>&1 || true; cat shots/before.txt 2>/dev/null || true; fi
 
       - name: Keep this part's screenshots
         if: always()
@@ -187,7 +187,7 @@ jobs:
           name: shots-${{ matrix.part }}
           path: shots
 
-  # Both parts on one branch: the main one at the top, the wallpapers in their own folder
+  # Every part on one branch, each in its own folder, with the outcome of all of them in summary.txt
   shots:
     needs: uitest
     if: ${{ !cancelled() }}
@@ -197,13 +197,15 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: shots-main
+          pattern: shots-*
           path: shots
 
-      - uses: actions/download-artifact@v4
-        with:
-          name: shots-wallpapers
-          path: shots/wallpapers
+      - name: Sum up the checks
+        run: |
+          cd shots
+          for d in shots-*; do mv "$d" "${d#shots-}"; done
+          grep -HE "^(CHECKS|FAIL|NOTE|TIME)" */run.txt > summary.txt || true
+          cat summary.txt
 
       - name: Publish screenshots to the shots branch
         env:

@@ -6,7 +6,6 @@
     <string name="app_text_color">Barva textu</string>
     <string name="double_tap_to_lock_screen">Dvojité klepnutí pro zamknutí</string>
     <string name="home_button_show_recents">Tlačítko domů pro nedávné aplikace</string>
-    <string name="admin_permission_message">Olauncher slibuje odpovědně používat oprávnění přístupnosti. Olauncher nesbírá ani nesdílí žádná data.</string>
     <string name="about">O aplikaci</string>
     <string name="off">Vypnuto</string>
     <string name="on">Zapnuto</string>
@@ -84,7 +83,6 @@
     <string name="please_set_olauncher_as_default_first">Nejprve prosím nastavte Olauncher jako výchozí</string>
     <string name="affiliate">Affiliate</string>
     <string name="tip_start_typing_for_rename">Tip: Začněte psát pro možnost přejmenování aplikace</string>
-    <string name="hidden_apps_message">Poznámka: Klepněte na \'Olauncher\' v horní části stránky Nastavení a najdete své skryté aplikace.\n\nVíce podrobností najdete na stránce O aplikaci.</string>
     <string name="accessibility_permission">Oprávnění přístupnosti</string>
     <string name="accessibility_disclosure">Olauncher používá Accessibility Service API jen pro jednu funkci: Dvojité klepnutí pro zamknutí. Díky ní může Olauncher zamknout obrazovku, když dvakrát klepnete na domovskou obrazovku.\n\nSlužba vidí pouze klepnutí uvnitř Olauncheru a používá je jen k zamknutí obrazovky. Nesleduje jiné aplikace ani nic, co píšete.\n\nŽádná data se neshromažďují, neukládají ani nesdílejí. Nic neopouští vaše zařízení.\n\nKlepněte na Přijmout a poté zapněte Olauncher v nastavení Přístupnosti v zařízení.</string>
     <string name="accept">Přijmout</string>
@@ -99,7 +97,6 @@
     <string name="text_size">Velikost textu</string>
     <string name="enabled">Povoleno</string>
     <string name="disabled">Zakázáno</string>
-    <string name="please_turn_on_double_tap_to_unlock">Zapněte prosím dvojité klepnutí pro zamknutí</string>
     <string name="launcher_failed_to_lock_device">Olauncheru se nepodařilo zamknout zařízení.\nZkontrolujte prosím nastavení aplikace.</string>
     <string name="long_press_to_select_app">Dlouhým podržením vyberte aplikaci</string>
     <string name="unable_to_open_app">Nelze otevřít aplikaci</string>

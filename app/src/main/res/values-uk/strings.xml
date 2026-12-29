@@ -6,7 +6,6 @@
     <string name="set_as_default_launcher_first">Спочатку зробіть Olauncher лаунчером за замовчуванням</string>
     <string name="app_text_color">Колір тексту</string>
     <string name="double_tap_to_lock_screen">Блокування подвійним тапом</string>
-    <string name="admin_permission_message">Olauncher обіцяє відповідально використовувати дозвіл спеціальних можливостей. Olauncher не збирає і не передає жодних даних.</string>
     <string name="about">Про додаток</string>
     <string name="off">Вимк.</string>
     <string name="on">Увімк.</string>
@@ -83,7 +82,6 @@
     <string name="please_set_olauncher_as_default_first">Спочатку встановіть Olauncher як стандартний лаунчер.</string>
     <string name="affiliate">Партнер</string>
     <string name="tip_start_typing_for_rename">Порада: почніть вводити текст, щоб перейменувати програму.</string>
-    <string name="hidden_apps_message">Примітка: натисніть «Olauncher» у верхній частині сторінки налаштувань, щоб знайти приховані додатки.\n\nДокладніша інформація доступна на нашій сторінці «Про додаток».</string>
     <string name="accessibility_permission">Дозвіл спеціальних можливостей</string>
     <string name="accessibility_disclosure">Olauncher використовує Accessibility Service API лише для однієї функції: «Блокування подвійним дотиком». Вона дозволяє Olauncher блокувати екран, коли ви двічі торкаєтеся головного екрана.\n\nСлужба бачить лише дотики всередині Olauncher і використовує їх лише для блокування екрана. Вона не стежить за іншими застосунками чи за тим, що ви вводите.\n\nЖодні дані не збираються, не зберігаються і не передаються. Ніщо не залишає ваш пристрій.\n\nТоркніться «Прийняти», а потім увімкніть Olauncher у налаштуваннях спеціальних можливостей пристрою.</string>
     <string name="accept">Прийняти</string>
@@ -99,7 +97,6 @@
     <string name="text_size">Розмір тексту</string>
     <string name="enabled">Увімкнено</string>
     <string name="disabled">Вимкнено</string>
-    <string name="please_turn_on_double_tap_to_unlock">Будь ласка, увімкніть подвійний дотик для блокування</string>
     <string name="launcher_failed_to_lock_device">Olauncher не вдалося заблокувати пристрій.\nБудь ласка, перевірте налаштування вашої програми.</string>
     <string name="long_press_to_select_app">Тривале натискання для вибору програми</string>
     <string name="unable_to_open_app">Неможливо відкрити додаток</string>

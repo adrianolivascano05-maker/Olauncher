@@ -284,6 +284,35 @@ object WidgetFlow {
         HomeWidgetHost.delete(context, id)
     }
 
+    /** Takes the widget off home but keeps it, size and all, until [settleTrash]. Returns where it was. */
+    fun takeOff(context: Context, id: Int): Int {
+        val prefs = Prefs(context)
+        val ids = prefs.homeWidgetIds
+        // One undone at a time: the one before goes for good
+        prefs.trashedWidget.takeIf { it != HomeWidgetHost.NO_WIDGET && it != id }?.let { settleTrash(context, it) }
+        prefs.trashedWidget = id
+        prefs.homeWidgetIds = ids - id
+        return ids.indexOf(id)
+    }
+
+    fun putBack(context: Context, id: Int, index: Int) {
+        val prefs = Prefs(context)
+        val ids = prefs.homeWidgetIds.toMutableList()
+        if (id !in ids) ids.add(index.coerceIn(0, ids.size), id)
+        prefs.homeWidgetIds = ids
+        if (prefs.trashedWidget == id) prefs.trashedWidget = HomeWidgetHost.NO_WIDGET
+    }
+
+    /** Deletes a widget taken off home: [id], or whichever was left when the launcher last closed. */
+    fun settleTrash(context: Context, id: Int = Prefs(context).trashedWidget) {
+        val prefs = Prefs(context)
+        if (id == HomeWidgetHost.NO_WIDGET || prefs.trashedWidget != id) return
+        prefs.trashedWidget = HomeWidgetHost.NO_WIDGET
+        if (id in prefs.homeWidgetIds) return
+        prefs.forgetWidget(id)
+        HomeWidgetHost.delete(context, id)
+    }
+
     fun move(context: Context, id: Int, by: Int) {
         val prefs = Prefs(context)
         val ids = prefs.homeWidgetIds.toMutableList()

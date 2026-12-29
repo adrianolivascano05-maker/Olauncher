@@ -27,6 +27,8 @@ import app.olauncher.databinding.ActivityMainBinding
 import app.olauncher.helper.DeviceAuth
 import app.olauncher.ui.HomeIntro
 import app.olauncher.ui.GateScreen
+import app.olauncher.ui.PersonalizeDialog
+import app.olauncher.ui.UndoBar
 import app.olauncher.helper.HomeWidgetHost
 import app.olauncher.helper.WidgetFlow
 import app.olauncher.helper.getColorFromAttr
@@ -112,6 +114,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         initObservers(viewModel)
+        // A widget taken off home just before the launcher closed
+        WidgetFlow.settleTrash(this)
         viewModel.getAppList()
         registerShortcutCallback()
         setupOrientation()
@@ -184,6 +188,9 @@ class MainActivity : AppCompatActivity() {
         // Screen off: coming back is an arrival, wherever in the launcher it was left
         if ((getSystemService(POWER_SERVICE) as? android.os.PowerManager)?.isInteractive == false) HomeIntro.due = true
         GateScreen.dismiss()
+        UndoBar.dismiss(animate = false)
+        // Built again for a new font or size, the settings sheet comes back; left for real, it does not
+        if (!isChangingConfigurations) PersonalizeDialog.forgetPlace()
         backToHomeScreen()
         try {
             HomeWidgetHost.get(this).stopListening()
@@ -194,6 +201,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onUserLeaveHint() {
+        PersonalizeDialog.forgetPlace()
         backToHomeScreen()
         super.onUserLeaveHint()
     }
@@ -202,6 +210,8 @@ class MainActivity : AppCompatActivity() {
         // Home button for recents feature disabled
         // val alreadyHome = navController.currentDestination?.id == R.id.mainFragment
         GateScreen.dismiss()
+        OlDialog.closeAll()
+        PersonalizeDialog.forgetPlace()
         backToHomeScreen()
         // if (alreadyHome && isResumed && prefs.homeButtonShowRecents)
         //     viewModel.showRecentApps.call()
@@ -265,11 +275,6 @@ class MainActivity : AppCompatActivity() {
                     showMessage(R.string.hey, R.string.share_message, R.string.share_now) {
                         showToast("😊❤️")
                         shareApp()
-                    }
-                }
-
-                Constants.Dialog.HIDDEN -> {
-                    showMessage(R.string.hidden_apps, R.string.hidden_apps_message, R.string.okay) {
                     }
                 }
 
@@ -381,6 +386,7 @@ class MainActivity : AppCompatActivity() {
             Constants.REQUEST_CODE_ENABLE_ADMIN -> {
                 if (resultCode == Activity.RESULT_OK)
                     prefs.lockModeOn = true
+                PersonalizeDialog.refresh()
             }
 
             Constants.REQUEST_CODE_LAUNCHER_SELECTOR -> {

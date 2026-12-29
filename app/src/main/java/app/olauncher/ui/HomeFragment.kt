@@ -13,6 +13,7 @@ import android.app.AlarmManager
 import android.app.admin.DevicePolicyManager
 import android.appwidget.AppWidgetHostView
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -44,6 +45,7 @@ import android.widget.Toast
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
@@ -68,6 +70,8 @@ import app.olauncher.data.Favorites
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.FragmentHomeBinding
 import app.olauncher.helper.AgendaEvent
+import app.olauncher.helper.CalendarInfo
+import app.olauncher.helper.DeviceAuth
 import app.olauncher.helper.HomeWidgetHost
 import app.olauncher.helper.WidgetFlow
 import app.olauncher.helper.appUsagePermissionGranted
@@ -87,13 +91,13 @@ import app.olauncher.helper.isSystemAnimationsDisabled
 import app.olauncher.helper.openAlarmApp
 import app.olauncher.helper.openCalendar
 import app.olauncher.helper.openCameraApp
-import app.olauncher.helper.openDialerApp
 import app.olauncher.helper.setWallpaperFromPhoto
 import app.olauncher.helper.showToast
 import app.olauncher.helper.visibleCalendars
 import app.olauncher.helper.upcomingEvents
 import app.olauncher.helper.julianDay
 import app.olauncher.helper.nameTypeface
+import app.olauncher.listener.DeviceAdmin
 import app.olauncher.listener.OnSwipeTouchListener
 import app.olauncher.listener.ViewSwipeTouchListener
 import java.text.SimpleDateFormat
@@ -117,6 +121,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     /** Favourite app labels on screen; each one's tag is its index in the favourites list. */
     private val homeAppViews = mutableListOf<TextView>()
+
+    /** The ones whose app is no longer there, drawn dimmed. */
+    private val ghostViews = HashSet<View>()
     private var favorites: List<Favorite> = emptyList()
 
     private var shownWidgetIds: List<Int> = emptyList()
@@ -154,7 +161,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             if (isNightNow() != nightShown) populateHomeScreen(true)
             else showNextEvent()
             binding.homeAgenda.refresh()
-            binding.homeInfo.text = homeInfoText()
+            updateHomeInfo()
             showFocusStatus()
             if (System.currentTimeMillis() - eventsLoadedAt > EVENTS_REFRESH_MS) loadEvents()
         }
@@ -165,7 +172,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         override fun onReceive(context: Context?, intent: Intent?) {
             if (_binding == null || intent == null) return
             showBattery(intent)
-            binding.homeInfo.text = homeInfoText()
+            updateHomeInfo()
         }
     }
 
@@ -178,10 +185,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val context = context ?: return@registerForActivityResult
         if (uri == null) return@registerForActivityResult
         try {
-            context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(Backup.toJson(prefs).toByteArray()) }
+            // No stream means nothing was written: a failure too, not a silent success
+            val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException("no stream")
+            out.use { it.write(Backup.toJson(prefs).toByteArray()) }
             context.showToast(getString(R.string.backup_saved))
         } catch (e: Exception) {
-            context.showToast(getString(R.string.backup_failed))
+            context.showToast(getString(R.string.backup_save_failed), Toast.LENGTH_LONG)
         }
     }
 
@@ -193,12 +202,25 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         } catch (e: Exception) {
             null
         }
-        if (text == null || !Backup.restore(prefs, text)) {
+        val values = text?.let { Backup.read(prefs, it) }
+        if (values == null) {
             context.showToast(getString(R.string.backup_failed))
             return@registerForActivityResult
         }
-        context.showToast(getString(R.string.backup_restored))
-        recreateSoon()
+        val restore = {
+            Backup.restore(prefs, values)
+            context.showToast(getString(R.string.backup_restored))
+            recreateSoon()
+        }
+        val control = AppControl(context)
+        // A backup is no way around the pauses and limits: changing them waits like anywhere else
+        if (control.hasAnything && Backup.changesRestrictions(prefs, values)) binding.root.post {
+            val activity = activity ?: return@post
+            val wait = { ProtectWait.confirm(activity, getString(R.string.protect_what_import), restore) }
+            if (control.rules().values.any { it.lock })
+                DeviceAuth.authenticate(activity, getString(R.string.backup_import)) { wait() }
+            else wait()
+        } else restore()
     }
 
     /** After the dialogs have gone: the font and the text size need the screens built again. */
@@ -214,8 +236,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             loadEvents()
         } else {
             prefs.ringEvents = false
-            context.showToast(R.string.calendar_permission_denied)
+            context.showToast(R.string.calendar_permission_denied, Toast.LENGTH_LONG)
         }
+        // The settings sheet is still open under the question: its rows say what was answered
+        PersonalizeDialog.refresh()
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -273,6 +297,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
         if (prefs.showStatusBar) showStatusBar()
         else hideStatusBar()
+        // Back from a screen opened from the settings sheet: the sheet again, where it was
+        val place = PersonalizeDialog.takePlace()
+        if (place != null) binding.root.post { if (_binding != null && isResumed) openPersonalize(place) }
+        else PersonalizeDialog.refresh()
     }
 
     override fun onPause() {
@@ -487,7 +515,16 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         } else {
             actions.add(MenuAction(getString(R.string.agenda_hide_event)) { hide(event.seriesKey) })
         }
-        val calendar = context.visibleCalendars().firstOrNull { it.id == event.calendarId }
+        // Which calendar it is on is read in the background; the menu opens with the answer
+        val appContext = context.applicationContext
+        background.execute {
+            val calendar = appContext.visibleCalendars().firstOrNull { it.id == event.calendarId }
+            mainHandler.post { if (_binding != null && isResumed) showEventMenu(event, title, actions, calendar) }
+        }
+    }
+
+    private fun showEventMenu(event: AgendaEvent, title: String, actions: MutableList<MenuAction>, calendar: CalendarInfo?) {
+        val context = requireContext()
         if (calendar != null) {
             actions.add(MenuAction(getString(R.string.agenda_hide_calendar, calendar.name.ifBlank { calendar.account })) {
                 prefs.agendaHiddenCalendars = prefs.agendaHiddenCalendars + calendar.id.toString()
@@ -581,7 +618,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             view.alpha = 0f
             view.translationY = rise
             view.animate()
-                .alpha(1f)
+                .alpha(restAlpha(view))
                 .translationY(0f)
                 .setStartDelay(index * 45L)
                 .setDuration(420)
@@ -631,7 +668,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     override fun onClick(view: View) {
         when (view.id) {
-            R.id.lock -> {}
             R.id.clock -> openClockApp()
             R.id.date, R.id.homeNext -> openCalendarApp()
             R.id.homeFocus -> openControl()
@@ -670,22 +706,19 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     override fun onLongClick(view: View): Boolean {
         when (view.id) {
-            R.id.clock -> {
-                showAppList(Constants.FLAG_SET_CLOCK_APP)
+            R.id.clock -> chooseAppFor(Constants.FLAG_SET_CLOCK_APP, R.string.clock_opens, prefs.clockAppPackage) {
                 prefs.clockAppPackage = ""
                 prefs.clockAppClassName = ""
                 prefs.clockAppUser = ""
             }
 
-            R.id.date -> {
-                showAppList(Constants.FLAG_SET_CALENDAR_APP)
+            R.id.date -> chooseAppFor(Constants.FLAG_SET_CALENDAR_APP, R.string.date_opens, prefs.calendarAppPackage) {
                 prefs.calendarAppPackage = ""
                 prefs.calendarAppClassName = ""
                 prefs.calendarAppUser = ""
             }
 
-            R.id.tvScreenTime -> {
-                showAppList(Constants.FLAG_SET_SCREEN_TIME_APP)
+            R.id.tvScreenTime -> chooseAppFor(Constants.FLAG_SET_SCREEN_TIME_APP, R.string.screen_time_opens, prefs.screenTimeAppPackage) {
                 prefs.screenTimeAppPackage = ""
                 prefs.screenTimeAppClassName = ""
                 prefs.screenTimeAppUser = ""
@@ -703,6 +736,24 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             else -> (view.tag as? Int)?.let { showFavoriteMenu(view, it) }
         }
         return true
+    }
+
+    /**
+     * The app the clock, the date or the screen time opens. The one there is stays until another
+     * is picked; going back to the phone's own ([forget]) is a choice of its own.
+     */
+    private fun chooseAppFor(flag: Int, @StringRes title: Int, current: String, forget: () -> Unit) {
+        if (current.isBlank()) {
+            showAppList(flag)
+            return
+        }
+        val context = requireContext()
+        HomeAppMenu.showActions(
+            context, getString(title, ControlUi.appLabel(context, current)), listOf(
+                MenuAction(getString(R.string.choose_an_app)) { showAppList(flag) },
+                MenuAction(getString(R.string.use_usual_app)) { forget() },
+            )
+        )
     }
 
     private fun initObservers() {
@@ -750,7 +801,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun initClickListeners() {
-        binding.lock.setOnClickListener(this)
         binding.clock.setOnClickListener(this)
         binding.date.setOnClickListener(this)
         binding.homeNext.setOnClickListener(this)
@@ -901,9 +951,16 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         if (index in 0 until ids.size - 1) actions.add(MenuAction(getString(R.string.move_down)) { moveWidget(id, 1) })
         actions.add(MenuAction(getString(R.string.add_widget)) { WidgetFlow.showPicker(requireActivity()) })
         actions.add(MenuAction(getString(R.string.remove_widget)) {
-            WidgetFlow.remove(requireContext(), id)
+            val activity = requireActivity()
+            val appContext = activity.applicationContext
+            val place = WidgetFlow.takeOff(activity, id)
             populateWidgets()
-            requireContext().showToast(R.string.widget_removed)
+            UndoBar.show(
+                activity, getString(R.string.widget_removed), onGone = { WidgetFlow.settleTrash(appContext, id) }
+            ) {
+                WidgetFlow.putBack(appContext, id, place)
+                if (_binding != null) populateWidgets()
+            }
         })
         HomeAppMenu.showActions(requireContext(), label.toString(), actions)
     }
@@ -929,7 +986,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val phrase = prefs.homePhrase.trim()
         binding.homePhrase.text = phrase
         binding.homePhrase.isVisible = phrase.isNotEmpty()
-        binding.homeInfo.text = homeInfoText()
+        updateHomeInfo()
         showFocusStatus()
         showNextEvent()
         applyCornerAction()
@@ -1063,18 +1120,37 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
      * Battery (and, on the charger, how long until it is full), then the next alarm if it rings
      * within a day; or the night-mode notice.
      */
-    private fun homeInfoText(): String {
+    private fun updateHomeInfo() {
+        val view = _binding?.homeInfo ?: return
+        // What was last known is there at once; Android is asked in the background
+        if (view.text.toString() != lastInfo) view.text = lastInfo
         val context = requireContext()
+        val percent = batteryPercent
+        val charging = batteryCharging
+        background.execute {
+            val text = try {
+                homeInfoText(context, percent, charging)
+            } catch (e: Exception) {
+                return@execute
+            }
+            mainHandler.post {
+                lastInfo = text
+                _binding?.homeInfo?.let { if (it.text.toString() != text) it.text = text }
+            }
+        }
+    }
+
+    private fun homeInfoText(context: Context, percent: Int, charging: Boolean): String {
         val manager = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
-        val battery = batteryPercent.takeIf { it >= 0 }
+        val battery = percent.takeIf { it >= 0 }
             ?: manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
         if (battery <= 0) return ""
-        val parts = mutableListOf(getString(R.string.home_info_battery, battery))
-        if (batteryCharging) parts.add(chargeText(manager, battery))
+        val parts = mutableListOf(context.getString(R.string.home_info_battery, battery))
+        if (charging) parts.add(chargeText(context, manager, battery))
         val next = (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).nextAlarmClock
         if (next != null && next.triggerTime - System.currentTimeMillis() < 24 * 60 * 60 * 1000L)
             parts.add(
-                getString(
+                context.getString(
                     R.string.home_info_alarm,
                     android.text.format.DateFormat.getTimeFormat(context).format(Date(next.triggerTime))
                 )
@@ -1083,17 +1159,17 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     /** "llena en 35 min" when Android knows, else "cargando"; "cargada" at 100 %. */
-    private fun chargeText(manager: BatteryManager, battery: Int): String {
-        if (battery >= 100) return getString(R.string.home_info_charged)
+    private fun chargeText(context: Context, manager: BatteryManager, battery: Int): String {
+        if (battery >= 100) return context.getString(R.string.home_info_charged)
         val remaining = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) manager.computeChargeTimeRemaining() else -1L
-        if (remaining <= 0) return getString(R.string.home_info_charging)
+        if (remaining <= 0) return context.getString(R.string.home_info_charging)
         val minutes = ((remaining + 59_999) / 60_000).toInt().coerceAtLeast(1)
         val duration = when {
-            minutes < 60 -> getString(R.string.duration_minutes, minutes)
-            minutes % 60 == 0 -> getString(R.string.duration_hours, minutes / 60)
-            else -> getString(R.string.duration_hours_minutes, minutes / 60, minutes % 60)
+            minutes < 60 -> context.getString(R.string.duration_minutes, minutes)
+            minutes % 60 == 0 -> context.getString(R.string.duration_hours, minutes / 60)
+            else -> context.getString(R.string.duration_hours_minutes, minutes / 60, minutes % 60)
         }
-        return getString(R.string.home_info_full_in, duration)
+        return context.getString(R.string.home_info_full_in, duration)
     }
 
     /** Asks for calendar access once, so the next event can show under the date. */
@@ -1191,20 +1267,26 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         // Asking Android whether each favourite is still installed is the slow part of coming
         // home: the answers are kept, and checked again in the background (recheckFavourites)
         // No answer (a shortcut while this is not the default launcher, a locked profile) counts
-        // as not there, as it always did, and is asked again next time
+        // as not there, as it always did, until the background check gets one
         val present = favorites.map { favorite ->
-            available[favorite] ?: (isAvailable(context, favorite)?.also { available[favorite] = it } ?: false)
+            if (favorite !in available && asked.add(favorite)) isAvailable(context, favorite)?.let { available[favorite] = it }
+            when {
+                available[favorite] == true -> PRESENT
+                isGhost(favorite) -> GHOST
+                else -> UNSEEN
+            }
         }
         val built = favouritesKey(present)
         if (built == favouritesShown) return
         favouritesShown = built
         layout.removeAllViews()
         homeAppViews.clear()
+        ghostViews.clear()
 
         if (favorites.isEmpty()) {
             layout.addView(TextView(context).apply {
                 TextViewCompat.setTextAppearance(this, R.style.TextSmall)
-                text = getString(R.string.favorites_empty_hint)
+                text = getString(R.string.favorites_empty_hint, getString(drawerGesture() ?: R.string.hold_home))
                 alpha = 0.75f
                 textSize = 14f
                 setShadowLayer(8f, 0f, 1f, SHADOW)
@@ -1215,7 +1297,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
         val padding = resources.getDimensionPixelSize(R.dimen.home_app_padding_vertical)
         favorites.withIndex()
-            .filter { present[it.index] }
+            .filter { present[it.index] != UNSEEN }
             .forEach { (index, favorite) ->
                 val view = TextView(context).apply {
                     TextViewCompat.setTextAppearance(this, R.style.TextLarge)
@@ -1232,6 +1314,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                     setOnClickListener(this@HomeFragment)
                     setOnLongClickListener(this@HomeFragment)
                 }
+                if (present[index] == GHOST) {
+                    // Uninstalled or turned off: it stays, dimmed, until its owner takes it away
+                    ghostViews.add(view)
+                    view.alpha = GHOST_ALPHA
+                    view.contentDescription = getString(R.string.favorite_gone_desc, favorite.label)
+                }
                 view.setOnTouchListener(favouriteTouchListener(context, view))
                 if (prefs.homeIcons) showFavouriteIcon(view, favorite)
                 layout.addView(
@@ -1245,10 +1333,29 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     /** Everything the favourites are drawn from: while it stays the same they are left as they are. */
-    private fun favouritesKey(present: List<Boolean>): String = listOf(
-        favorites, present, prefs.favSize, prefs.homeAlignment, prefs.homeIcons, prefs.monoIcons,
+    private fun favouritesKey(present: List<Int>): String = listOf(
+        favorites, present, if (favorites.isEmpty()) drawerGesture() else 0, prefs.favSize, prefs.homeAlignment, prefs.homeIcons, prefs.monoIcons,
         prefs.appFont, prefs.boldFont,
     ).joinToString("|")
+
+    /**
+     * True for a favourite of this profile whose app Android says is not there. One of another
+     * profile is only left out: the work apps may be paused, and a private space must not show
+     * the names it holds while it is locked.
+     */
+    private fun isGhost(favorite: Favorite): Boolean =
+        available[favorite] == false && favorite.user == android.os.Process.myUserHandle().toString()
+
+    private fun restAlpha(view: View) = if (view in ghostViews) GHOST_ALPHA else 1f
+
+    private fun showGhostMenu(index: Int) {
+        val favorite = favorites.getOrNull(index) ?: return
+        HomeAppMenu.showActions(
+            requireContext(), favorite.label,
+            listOf(MenuAction(getString(R.string.remove_from_home)) { removeFavorite(index) }),
+            message = getString(R.string.favorite_gone),
+        )
+    }
 
     /**
      * Asks again, off the main thread, which favourites are still installed, and builds the
@@ -1322,7 +1429,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED)
             }
             launcherApps.getShortcuts(query, getUserHandleFromString(context, favorite.user))
-                ?.any { it.id == favorite.shortcutId } == true
+                ?.any { it.id == favorite.shortcutId }
         }
     } catch (e: Exception) {
         e.printStackTrace()
@@ -1331,24 +1438,26 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun launchFavorite(index: Int) {
         val favorite = favorites.getOrNull(index) ?: return
-        if (favorite.isShortcut) launchShortcut(favorite.shortcutId!!, favorite.packageName, favorite.label, favorite.user)
+        if (isGhost(favorite)) showGhostMenu(index)
+        else if (favorite.isShortcut) launchShortcut(favorite.shortcutId!!, favorite.packageName, favorite.label, favorite.user)
         else launchApp(favorite.label, favorite.packageName, favorite.activityClassName, favorite.user)
     }
 
     private fun showFavoriteMenu(view: View, index: Int, haptic: Boolean = true) {
         val favorite = favorites.getOrNull(index) ?: return
         if (haptic) view.haptic(HapticFeedbackConstants.LONG_PRESS)
+        if (isGhost(favorite)) {
+            showGhostMenu(index)
+            return
+        }
         val actions = mutableListOf<MenuAction>()
-        if (index > 0) actions.add(MenuAction(getString(R.string.move_up)) { moveFavorite(index, -1) })
-        if (index < favorites.size - 1) actions.add(MenuAction(getString(R.string.move_down)) { moveFavorite(index, 1) })
+        // Up and down among the ones on screen: one left out in between is not a step
+        val visible = homeAppViews.mapNotNull { it.tag as? Int }
+        val at = visible.indexOf(index)
+        visible.getOrNull(at - 1)?.let { above -> actions.add(MenuAction(getString(R.string.move_up)) { moveFavorite(index, above) }) }
+        if (at >= 0) visible.getOrNull(at + 1)?.let { below -> actions.add(MenuAction(getString(R.string.move_down)) { moveFavorite(index, below) }) }
         actions.add(MenuAction(getString(R.string.rename)) { renameFavorite(index) })
-        actions.add(MenuAction(getString(R.string.remove_from_home)) {
-            Favorites.remove(prefs, index)
-            requireContext().showToast(getString(R.string.removed_from_home, favorite.label))
-            animateFavorites()
-            populateFavorites(isNightNow())
-            applyNightColors(isNightNow())
-        })
+        actions.add(MenuAction(getString(R.string.remove_from_home)) { removeFavorite(index) })
         HomeAppMenu.show(
             context = requireContext(),
             title = favorite.label,
@@ -1357,6 +1466,22 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             isShortcut = favorite.isShortcut,
             actions = actions,
         )
+    }
+
+    private fun removeFavorite(index: Int) {
+        val favorite = favorites.getOrNull(index) ?: return
+        Favorites.remove(prefs, index)
+        showFavouritesChange()
+        UndoBar.show(requireActivity(), getString(R.string.removed_from_home, favorite.label)) {
+            Favorites.insert(prefs, index, favorite)
+            if (_binding != null) showFavouritesChange()
+        }
+    }
+
+    private fun showFavouritesChange() {
+        animateFavorites()
+        populateFavorites(isNightNow())
+        applyNightColors(isNightNow())
     }
 
     /** A new name for a favourite on home only; the app keeps its name in the list. */
@@ -1404,11 +1529,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         dialog.showRespectingStatusBar()
     }
 
-    private fun moveFavorite(index: Int, by: Int) {
-        Favorites.move(prefs, index, by)
-        animateFavorites()
-        populateFavorites(isNightNow())
-        applyNightColors(isNightNow())
+    private fun moveFavorite(from: Int, to: Int) {
+        Favorites.moveTo(prefs, from, to)
+        showFavouritesChange()
     }
 
     private fun animateFavorites() {
@@ -1464,24 +1587,64 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     // ---------------------------------------------------------------- Gestures and menus
 
-    private fun runGesture(action: Int, side: Int = 0, doubleTap: Boolean = false) {
+    private fun runGesture(action: Int, side: Int = 0) {
         when (action) {
             Constants.Gesture.DRAWER -> showAppList(Constants.FLAG_LAUNCH_APP, sideways = side != 0)
             Constants.Gesture.GOOGLE -> openGoogleSearch()
             Constants.Gesture.NOTIFICATIONS -> expandNotificationDrawer(requireContext())
             Constants.Gesture.CAMERA -> openCameraApp(requireContext())
             Constants.Gesture.CALENDAR -> openCalendarApp()
-            Constants.Gesture.LOCK -> {
-                if (prefs.lockModeOn) lockPhone()
-                else if (!doubleTap)
-                    requireContext().showToast(getString(R.string.please_turn_on_double_tap_to_unlock))
-            }
-
+            Constants.Gesture.LOCK -> lockPhone()
             Constants.Gesture.APP -> when {
                 side < 0 -> openSwipeLeftApp()
                 side > 0 -> openSwipeRightApp()
             }
         }
+    }
+
+    /** The name of the gesture that opens the app list; null when none does. */
+    @StringRes
+    private fun drawerGesture(): Int? = listOf(
+        prefs.gestureUp to R.string.gesture_up,
+        prefs.gestureLeft to R.string.gesture_left,
+        prefs.gestureRight to R.string.gesture_right,
+        prefs.gestureDown to R.string.gesture_down,
+        prefs.gestureDoubleTap to R.string.gesture_double_tap,
+    ).firstOrNull { it.first == Constants.Gesture.DRAWER }?.second
+
+    private val lockAdmin by lazy { ComponentName(requireContext(), DeviceAdmin::class.java) }
+
+    /**
+     * Android only lets a device admin lock the screen, and asks the owner first: explain what it
+     * is for and open its question, or stop using the gesture.
+     */
+    private fun askToLock() {
+        requireContext().createDialog(
+            title = R.string.gesture_lock,
+            action = R.string.lock_allow,
+            message = R.string.lock_ask_message,
+            neutral = R.string.lock_dont_use,
+            onNeutral = {
+                val none = Constants.Gesture.NONE
+                if (prefs.gestureUp == Constants.Gesture.LOCK) prefs.gestureUp = none
+                if (prefs.gestureDown == Constants.Gesture.LOCK) prefs.gestureDown = none
+                if (prefs.gestureLeft == Constants.Gesture.LOCK) prefs.gestureLeft = none
+                if (prefs.gestureRight == Constants.Gesture.LOCK) prefs.gestureRight = none
+                if (prefs.gestureDoubleTap == Constants.Gesture.LOCK) prefs.gestureDoubleTap = none
+                PersonalizeDialog.refresh()
+            },
+            onAction = {
+                val ask = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+                    .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, lockAdmin)
+                    .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.admin_permission_message))
+                try {
+                    @Suppress("DEPRECATION")
+                    requireActivity().startActivityForResult(ask, Constants.REQUEST_CODE_ENABLE_ADMIN)
+                } catch (e: Exception) {
+                    requireContext().showToast(getString(R.string.launcher_failed_to_lock_device), Toast.LENGTH_LONG)
+                }
+            },
+        ).showRespectingStatusBar()
     }
 
     /** Google's own search screen, as when tapping the search bar; plain web search otherwise. */
@@ -1531,7 +1694,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val context = context ?: return
         binding.mainLayout.haptic(HapticFeedbackConstants.LONG_PRESS)
         HomeAppMenu.showActions(
-            context, getString(R.string.home_menu_title), listOf(
+            context, getString(R.string.home_menu_title), listOfNotNull(
+                // No gesture left for the app list: this is the way in
+                if (drawerGesture() == null) MenuAction(getString(R.string.all_apps)) { showAppList(Constants.FLAG_LAUNCH_APP) } else null,
                 MenuAction(getString(R.string.add_widget)) { WidgetFlow.showPicker(requireActivity()) },
                 MenuAction(getString(R.string.wallpaper)) { chooseWallpaper() },
                 if (AppControl(context).focusUntil > 0) MenuAction(getString(R.string.home_menu_control)) { openControl() }
@@ -1548,7 +1713,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
     }
 
-    private fun openPersonalize() {
+    private fun openPersonalize(startAt: Int = 0) {
         PersonalizeDialog.show(
             requireContext(),
             onPickPhoto = { chooseWallpaper() },
@@ -1580,6 +1745,15 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 }
             },
             onSystem = { openSettings() },
+            onSwipeApp = { left ->
+                showAppList(if (left) Constants.FLAG_SET_SWIPE_LEFT_APP else Constants.FLAG_SET_SWIPE_RIGHT_APP)
+            },
+            onLockChosen = { if (!deviceManager.isAdminActive(lockAdmin)) askToLock() },
+            onHiddenApps = {
+                viewModel.getHiddenApps()
+                showAppList(Constants.FLAG_HIDDEN_APPS)
+            },
+            startAt = startAt,
         )
     }
 
@@ -1593,7 +1767,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun openSwipeRightApp() {
-        if (!prefs.swipeRightEnabled) return
         launchAppOrShortcut(
             appName = prefs.appNameSwipeRight,
             packageName = prefs.appPackageSwipeRight,
@@ -1601,12 +1774,11 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             shortcutId = prefs.shortcutIdSwipeRight,
             isShortcut = prefs.isShortcutSwipeRight,
             userString = prefs.appUserSwipeRight,
-            fallback = { openDialerApp(requireContext()) }
+            fallback = { showAppList(Constants.FLAG_SET_SWIPE_RIGHT_APP) }
         )
     }
 
     private fun openSwipeLeftApp() {
-        if (!prefs.swipeLeftEnabled) return
         launchAppOrShortcut(
             appName = prefs.appNameSwipeLeft,
             packageName = prefs.appPackageSwipeLeft,
@@ -1614,7 +1786,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             shortcutId = prefs.shortcutIdSwipeLeft,
             isShortcut = prefs.isShortcutSwipeLeft,
             userString = prefs.appUserSwipeLeft,
-            fallback = { openCameraApp(requireContext()) }
+            fallback = { showAppList(Constants.FLAG_SET_SWIPE_LEFT_APP) }
         )
     }
 
@@ -1627,6 +1799,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     ) {
         val navController = findNavController()
         if (navController.currentDestination?.id != R.id.mainFragment) return
+        UndoBar.dismiss(animate = false)
         viewModel.getAppList(includeHiddenApps)
         val args = bundleOf(
             Constants.Key.FLAG to flag,
@@ -1649,16 +1822,16 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun lockPhone() {
-        requireActivity().runOnUiThread {
-            try {
-                deviceManager.lockNow()
-            } catch (e: SecurityException) {
-                requireContext().showToast(getString(R.string.please_turn_on_double_tap_to_unlock), Toast.LENGTH_LONG)
-                findNavController().navigate(R.id.action_mainFragment_to_settingsFragment)
-            } catch (e: Exception) {
-                requireContext().showToast(getString(R.string.launcher_failed_to_lock_device), Toast.LENGTH_LONG)
-                prefs.lockModeOn = false
-            }
+        if (!deviceManager.isAdminActive(lockAdmin)) {
+            askToLock()
+            return
+        }
+        try {
+            deviceManager.lockNow()
+        } catch (e: SecurityException) {
+            askToLock()
+        } catch (e: Exception) {
+            requireContext().showToast(getString(R.string.launcher_failed_to_lock_device), Toast.LENGTH_LONG)
         }
     }
 
@@ -1751,7 +1924,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             override fun onDoubleClick() {
                 super.onDoubleClick()
                 // Device admin lock on every version: no accessibility service in this build
-                runGesture(prefs.gestureDoubleTap, doubleTap = true)
+                runGesture(prefs.gestureDoubleTap)
             }
 
             override fun onClick() {
@@ -2004,6 +2177,21 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         /** Whether each favourite is still installed, as last asked. */
         val available = HashMap<Favorite, Boolean>()
 
+        /** Asked once on the main thread, whatever came back; from then on only in the background. */
+        val asked = HashSet<Favorite>()
+
+        const val PRESENT = 0
+        const val GHOST = 1
+        const val UNSEEN = 2
+        const val GHOST_ALPHA = 0.45f
+
+        /** Questions to Android that home does not wait for, one at a time and in order. */
+        val background: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor()
+        val mainHandler = Handler(Looper.getMainLooper())
+
+        /** The line under the date as last written. */
+        var lastInfo = ""
+
         /** Warm amber for night mode, easy on the eyes in the dark */
         val NIGHT_COLOR = Color.rgb(0xD9, 0xB0, 0x86)
         val SHADOW = Color.argb(0x66, 0, 0, 0)
@@ -2015,7 +2203,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         const val AGENDA_DAYS = 7
         const val HOUR_MS = 60 * 60 * 1000L
         /** Least room an unfolded day gets: one event and the row of actions */
-        const val UNFOLDED_MIN_DP = 72
+        const val UNFOLDED_MIN_DP = 96
         const val LIFT_SCALE = 1.08f
         const val LIFT_MS = 160L
         const val FAV_SHIFT_MS = 150L

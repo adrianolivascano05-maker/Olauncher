@@ -10,7 +10,6 @@
     <string name="app_text_color">رنگ متن</string>
     <string name="double_tap_to_lock_screen">دو ضربه برای قفل</string>
     <string name="home_button_show_recents">دکمهٔ خانه برای برنامه‌های اخیر</string>
-    <string name="admin_permission_message">برنامهٔ Olauncher متعهد می‌شود از مجوز دسترس‌پذیری مسئولانه استفاده کند. Olauncher هیچ داده‌ای را جمع‌آوری نمی‌کند یا به اشتراک نمی‌گذارد.</string>
     <string name="about">درباره</string>
     <string name="off">خاموش</string>
     <string name="on">روشن</string>
@@ -86,7 +85,6 @@
     <string name="please_set_olauncher_as_default_first">لطفاً ابتدا Olauncher را به عنوان پیش‌فرض تنظیم کنید</string>
     <string name="affiliate">همکاری در فروش</string>
     <string name="tip_start_typing_for_rename">نکته: برای گزینهٔ «تغییر نام» برنامه، شروع به تایپ کنید</string>
-    <string name="hidden_apps_message">نکته: برای یافتن برنامه‌های پنهان خود، روی «Olauncher» در بالای این صفحهٔ «تنظیمات» ضربه بزنید.\n\nجزئیات بیشتر در صفحهٔ «درباره» ما موجود است.</string>
     <string name="accessibility_permission">مجوز دسترس‌پذیری</string>
     <string name="accessibility_disclosure">برنامهٔ Olauncher از Accessibility Service API فقط برای یک قابلیت استفاده می‌کند: «دو ضربه برای قفل». این قابلیت به Olauncher اجازه می‌دهد وقتی روی صفحهٔ اصلی دو ضربه می‌زنید، صفحه را قفل کند.\n\nاین سرویس فقط ضربه‌های داخل Olauncher را می‌بیند و فقط برای قفل کردن صفحه از آن‌ها استفاده می‌کند. به برنامه‌های دیگر یا چیزهایی که تایپ می‌کنید نگاه نمی‌کند.\n\nهیچ داده‌ای جمع‌آوری، ذخیره یا به اشتراک گذاشته نمی‌شود. هیچ چیزی از دستگاه شما خارج نمی‌شود.\n\nروی «پذیرش» ضربه بزنید، سپس Olauncher را در تنظیمات «دسترس‌پذیری» دستگاه خود روشن کنید.</string>
     <string name="accept">پذیرش</string>
@@ -102,7 +100,6 @@
     <string name="bold_font">فونت پررنگ</string>
     <string name="enabled">فعال</string>
     <string name="disabled">غیرفعال</string>
-    <string name="please_turn_on_double_tap_to_unlock">لطفاً دو ضربه برای قفل را روشن کنید</string>
     <string name="launcher_failed_to_lock_device">برنامهٔ Olauncher موفق به قفل کردن دستگاه نشد.\nلطفاً تنظیمات برنامهٔ خود را بررسی کنید.</string>
     <string name="long_press_to_select_app">لمس طولانی برای انتخاب برنامه</string>
     <string name="unable_to_open_app">باز کردن برنامه امکان‌پذیر نیست</string>

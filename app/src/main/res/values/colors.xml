@@ -31,4 +31,5 @@
 
     <!-- Frosted drawer over the (blurred) wallpaper -->
     <color name="drawerGlass">#99FFFFFF</color>
+    <color name="gateBackground">#101114</color>
 </resources>

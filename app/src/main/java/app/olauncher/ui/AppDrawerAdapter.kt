@@ -379,7 +379,11 @@ class AppDrawerAdapter(
             // Show indicators in title based on app type and state
             appTitle.text = android.text.SpannableStringBuilder().apply {
                 append(appModel.appLabel)
-                if (appModel.isNew) append(" ✦")
+                if (appModel.isNew) {
+                    // Read as a star, drawn by us: each font has its own idea of the character
+                    append(" ✦")
+                    setSpan(SparkSpan(), length - 1, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
                 if (minutesLeft != null) {
                     val start = length
                     val context = root.context

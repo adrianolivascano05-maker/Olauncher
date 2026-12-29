@@ -7,12 +7,6 @@
     android:layout_height="match_parent"
     tools:context=".ui.HomeFragment">
 
-    <!-- Placeholder layout for locking screen-->
-    <FrameLayout
-        android:id="@+id/lock"
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:contentDescription="@string/lock_layout_description" />
 
     <app.olauncher.ui.SideSwipeLayout
         android:id="@+id/homeColumn"
@@ -51,6 +45,7 @@
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
                     android:fontFamily="@font/manrope_regular"
+                    android:fontFeatureSettings="tnum, case"
                     android:format12Hour="h:mm"
                     android:letterSpacing="-0.02"
                     android:padding="8dp"
@@ -118,7 +113,7 @@
                     style="@style/TextSmallBold"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:minHeight="32dp"
+                    android:minHeight="48dp"
                     android:gravity="center_vertical"
                     android:shadowColor="#66000000"
                     android:shadowRadius="8"

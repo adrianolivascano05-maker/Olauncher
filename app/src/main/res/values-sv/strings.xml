@@ -6,7 +6,6 @@
     <string name="set_as_default_launcher_first">Ange Olauncher som förvald först</string>
     <string name="app_text_color">Textfärg</string>
     <string name="double_tap_to_lock_screen">Dubbeltryck för att låsa</string>
-    <string name="admin_permission_message">Olauncher lovar att använda tillgänglighetsbehörigheten ansvarsfullt. Olauncher varken samlar in eller delar några data.</string>
     <string name="about">Om</string>
     <string name="off">Av</string>
     <string name="on">På</string>
@@ -84,7 +83,6 @@
     <string name="please_set_olauncher_as_default_first">Vänligen ange Olauncher som förvald först</string>
     <string name="affiliate">Affiliate</string>
     <string name="tip_start_typing_for_rename">Tips: Börja skriv för BYT NAMN-alternativ för appen</string>
-    <string name="hidden_apps_message">Observera: Tryck på \'Olauncher\' högst upp på denna Inställningar-sida för att hitta dina dolda appar.\n\nMer information finns på vår Om-sida.</string>
     <string name="accessibility_permission">Behörighet för tillgänglighet</string>
     <string name="accessibility_disclosure">Olauncher använder Accessibility Service API för endast en funktion: Dubbeltryck för att låsa. Den låter Olauncher låsa skärmen när du dubbeltrycker på startskärmen.\n\nTjänsten ser bara tryck inuti Olauncher och använder dem bara för att låsa skärmen. Den tittar inte på andra appar eller på något du skriver.\n\nIngen data samlas in, lagras eller delas. Inget lämnar din enhet.\n\nTryck på Godkänn och aktivera sedan Olauncher under Tillgänglighet i enhetens inställningar.</string>
     <string name="accept">Godkänn</string>
@@ -100,7 +98,6 @@
     <string name="text_size">Textstorlek</string>
     <string name="enabled">Aktiverad</string>
     <string name="disabled">Inaktiverad</string>
-    <string name="please_turn_on_double_tap_to_unlock">Vänligen sätt på dubbeltryck för att låsa</string>
     <string name="launcher_failed_to_lock_device">Olauncher lyckades inte låsa enheten.\nVänligen kontrollera dina appinställningar.</string>
     <string name="long_press_to_select_app">Långtryck för att välja app</string>
     <string name="unable_to_open_app">Kunde inte öppna appen</string>

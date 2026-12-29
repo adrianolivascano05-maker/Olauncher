@@ -22,7 +22,6 @@
     <string name="long_press_to_enable">Naciśnij długo, aby włączyć</string>
     <string name="no_hidden_apps">Brak ukrytych aplikacji</string>
     <string name="hidden_apps">Ukryte aplikacje</string>
-    <string name="hidden_apps_message">Uwaga: Stuknij w „Olauncher” u góry tej strony ustawień, aby znaleźć ukryte aplikacje.\n\nWięcej informacji znajdziesz na naszej stronie Informacje.</string>
     <string name="accessibility_permission">Uprawnienie ułatwień dostępu</string>
     <string name="accessibility_disclosure">Olauncher używa Accessibility Service API tylko do jednej funkcji: Dotknij dwukrotnie, aby zablokować. Pozwala ona Olauncherowi zablokować ekran, gdy dwukrotnie dotkniesz ekranu głównego.\n\nUsługa widzi tylko dotknięcia wewnątrz Olaunchera i używa ich wyłącznie do zablokowania ekranu. Nie patrzy na inne aplikacje ani na nic, co wpisujesz.\n\nŻadne dane nie są zbierane, przechowywane ani udostępniane. Nic nie opuszcza Twojego urządzenia.\n\nDotknij Akceptuj, a następnie włącz Olauncher w ustawieniach Ułatwień dostępu na urządzeniu.</string>
     <string name="accept">Akceptuj</string>
@@ -38,7 +37,6 @@
     <string name="text_size">Rozmiar czcionki</string>
     <string name="enabled">Włączono</string>
     <string name="disabled">Wyłączono</string>
-    <string name="please_turn_on_double_tap_to_unlock">Włącz podwójne dotknięcie, aby zablokować</string>
     <string name="launcher_failed_to_lock_device">Olauncherowi nie udało się zablokować urządzenia. Sprawdź ustawienia aplikacji.</string>
     <string name="long_press_to_select_app">Naciśnij długo, aby wybrać aplikację</string>
     <string name="unable_to_open_app">Nie można otworzyć aplikacji</string>
@@ -49,7 +47,6 @@
     <string name="adapter_hide">Ukryj</string>
     <string name="app_text_color">Kolor tekstu</string>
     <string name="double_tap_to_lock_screen">Dotknij dwukrotnie, aby zablokować</string>
-    <string name="admin_permission_message">Olauncher obiecuje odpowiedzialnie korzystać z uprawnienia ułatwień dostępu. Olauncher nie gromadzi ani nie udostępnia żadnych danych.</string>
     <string name="about">Informacje</string>
     <string name="off">Wył.</string>
     <string name="on">Wł.</string>

@@ -24,7 +24,6 @@
     <string name="hidden_apps">تطبيقات مخفية</string>
     <string name="swipe_left_app_disabled">التمرير لليسار معطّل</string>
     <string name="swipe_right_app_disabled">التمرير لليمين معطّل</string>
-    <string name="hidden_apps_message">ملاحظة: اضغط على \'Olauncher\' أعلى صفحة الإعدادات هذه للعثور على تطبيقاتك المخفية.\n\nالمزيد من التفاصيل متوفرة في صفحة \"حول\".</string>
     <string name="accessibility_permission">إذن إمكانية الوصول</string>
     <string name="accessibility_disclosure">يستخدم Olauncher واجهة Accessibility Service API لميزة واحدة فقط: النقر المزدوج للقفل. فهي تتيح لـ Olauncher قفل الشاشة عند النقر المزدوج على الشاشة الرئيسية.\n\nلا ترى الخدمة سوى النقرات داخل Olauncher، ولا تستخدمها إلا لقفل الشاشة. ولا تطّلع على التطبيقات الأخرى أو على أي شيء تكتبه.\n\nلا يتم جمع أي بيانات أو تخزينها أو مشاركتها. لا يغادر أي شيء جهازك.\n\nانقر على «قبول»، ثم شغّل Olauncher في إعدادات «إمكانية الوصول» على جهازك.</string>
     <string name="accept">قبول</string>
@@ -40,7 +39,6 @@
     <string name="text_size">حجم الخط</string>
     <string name="enabled">ممكّن</string>
     <string name="disabled">مُطفأ</string>
-    <string name="please_turn_on_double_tap_to_unlock">يرجى تشغيل النقر المزدوج للقفل</string>
     <string name="launcher_failed_to_lock_device">فشل Olauncher في قفل الجهاز.\nيرجى التحقق من إعدادات التطبيق.</string>
     <string name="long_press_to_select_app">اضغط مطوّلًا لاختيار التطبيق</string>
     <string name="unable_to_open_app">تعذر فتح التطبيق</string>
@@ -51,7 +49,6 @@
     <string name="adapter_hide">إخفاء</string>
     <string name="app_text_color">لون الخط</string>
     <string name="double_tap_to_lock_screen">انقر مرتين لقفل الشاشة</string>
-    <string name="admin_permission_message">يعد Olauncher باستخدام إذن إمكانية الوصول بشكل مسؤول. لا يقوم Olauncher بجمع أو مشاركة أي بيانات.</string>
     <string name="about">حول</string>
     <string name="off">إيقاف</string>
     <string name="on">تشغيل</string>

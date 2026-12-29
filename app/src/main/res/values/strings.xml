@@ -1,7 +1,6 @@
 <resources>
     <string name="app_name" translatable="false">Olauncher</string>
     <string name="github" translatable="false">Github</string>
-    <string name="lock_layout_description" translatable="false">lock layout description to be used a unique id to lock screen</string>
     <!-- Home button for recents feature disabled -->
     <!-- <string name="recents_layout_description" translatable="false">recents layout description to be used a unique id to show recent apps</string> -->
     <string name="olauncher_pro" translatable="false">Olauncher Pro</string>
@@ -31,7 +30,7 @@
     <string name="app_text_color">Text color</string>
     <string name="double_tap_to_lock_screen">Double tap to lock</string>
     <string name="home_button_show_recents">Home button for recents</string>
-    <string name="admin_permission_message">Olauncher promises to use the accessibility permission responsibly. Olauncher does not collect or share any data.</string>
+    <string name="admin_permission_message">Only used to lock the screen with your gesture. It gives access to nothing else, and you can take it away whenever you like.</string>
     <string name="about">About</string>
     <string name="off">Off</string>
     <string name="on">On</string>
@@ -116,7 +115,6 @@
     <string name="please_set_olauncher_as_default_first">Please set Olauncher as default first</string>
     <string name="affiliate">Affiliate</string>
     <string name="tip_start_typing_for_rename">Tip: Start typing for app RENAME option</string>
-    <string name="hidden_apps_message">Note: Tap on \'Olauncher\' at the top of this Settings page to find your hidden apps.\n\nMore details available in our About page.</string>
     <string name="accessibility_permission">Accessibility permission</string>
     <string name="accessibility_disclosure">Olauncher uses the Accessibility Service API for one feature only: Double tap to lock. It lets Olauncher lock your screen when you double tap on the home screen.
     \n\nThe service only sees taps inside Olauncher, and only uses them to lock your screen. It does not look at other apps or anything you type.
@@ -135,8 +133,7 @@
     <string name="bold_font">Bold font</string>
     <string name="enabled">Enabled</string>
     <string name="disabled">Disabled</string>
-    <string name="please_turn_on_double_tap_to_unlock">Please turn on double tap to lock</string>
-    <string name="launcher_failed_to_lock_device">Olauncher failed to lock device.\nPlease check your app settings.</string>
+    <string name="launcher_failed_to_lock_device">The screen could not be locked</string>
     <string name="long_press_to_select_app">Long press to select app</string>
     <string name="unable_to_open_app">Unable to open app</string>
     <string name="unable_to_open_app_info">Unable to open app info</string>
@@ -207,7 +204,6 @@
     <string name="gesture_left">Swipe left</string>
     <string name="gesture_right">Swipe right</string>
     <string name="gesture_double_tap">Double tap</string>
-    <string name="gesture_tap_to_change">Tap a row to change it</string>
     <string name="gesture_none">Nothing</string>
     <string name="gesture_drawer">All apps</string>
     <string name="gesture_google">Google</string>
@@ -215,8 +211,8 @@
     <string name="gesture_lock">Lock screen</string>
     <string name="gesture_camera">Camera</string>
     <string name="gesture_calendar">Calendar</string>
-    <string name="gesture_app">App chosen in settings</string>
-    <string name="favorites_empty_hint">Swipe left to see all your apps.\nHold one and choose “Add to home screen”.</string>
+    <string name="gesture_app">An app…</string>
+    <string name="favorites_empty_hint">%1$s: all your apps.\nLong press one and choose “Add to home screen”.</string>
     <string name="favorite_add">Favourite</string>
     <string name="favorite_remove">Unfavourite</string>
     <string name="added_to_home">%1$s is now on your home screen</string>
@@ -237,7 +233,7 @@
     <string name="ring_events">Agenda on home</string>
     <string name="all_apps">All apps</string>
     <string name="apps_count">%1$d apps</string>
-    <string name="calendar_permission_denied">Without calendar access the ring shows only the time</string>
+    <string name="calendar_permission_denied">No calendar access, no agenda. You can allow it in App info › Permissions</string>
     <string name="event_now">Now · %1$s</string>
     <string name="event_at">%1$s · %2$s</string>
     <string name="widget_failed_reason">Could not add the widget (%1$s)</string>
@@ -245,7 +241,7 @@
     <string name="widget_bind_denied">Allow Olauncher to create widgets to add one</string>
     <string name="wallpaper_choose_title">Choose your wallpaper</string>
     <string name="wallpaper_choose_hint">Tap one to set it. Nothing changes until you choose.</string>
-    <string name="wallpaper_from_gallery">Choose a photo from my gallery  ›</string>
+    <string name="wallpaper_from_gallery">Choose a photo from my gallery</string>
     <string name="wallpaper_design">Wallpaper %1$s</string>
     <string name="wallpaper_midnight">Midnight</string>
     <string name="wallpaper_aurora">Aurora</string>
@@ -511,7 +507,6 @@
     <string name="gate_breathe_in">Breathe in…</string>
     <string name="gate_breathe_out">Breathe out…</string>
     <string name="gate_ready">Ready</string>
-    <string name="gate_ready_mark">✓</string>
     <string name="gate_stats_used">Today: %1$d min · %2$s</string>
     <string name="gate_stats_opens">Today: %1$s</string>
     <string name="gate_limit_reached">You\'ve reached today\'s limit (%1$d min).</string>
@@ -535,4 +530,36 @@
     <string name="auth_change_title">Change %1$s</string>
     <string name="auth_subtitle">Confirm it\'s you</string>
     <string name="auth_failed">Could not ask for the phone\'s lock</string>
+
+    <!-- Second round: gestures, undo, warnings -->
+    <string name="gesture_app_named">Open %1$s</string>
+    <string name="gesture_app_unset">No app chosen</string>
+    <string name="gesture_keep_drawer">Leave at least one gesture for All apps, or you would not be able to reach them</string>
+    <string name="lock_ask_message">To lock the screen with a gesture, Android asks you to let Olauncher do it. It is only used for that.</string>
+    <string name="lock_allow">Allow</string>
+    <string name="lock_dont_use">Don\'t use it</string>
+    <string name="lock_permission_removed">Permission to lock the screen removed</string>
+    <string name="clock_opens">The clock opens %1$s</string>
+    <string name="date_opens">The date opens %1$s</string>
+    <string name="screen_time_opens">Screen time opens %1$s</string>
+    <string name="use_usual_app">Use the phone\'s own</string>
+    <string name="choose_an_app">Choose an app</string>
+    <string name="favorite_gone">It can no longer be opened: it was uninstalled or is turned off.</string>
+    <string name="favorite_gone_desc">%1$s, no longer available</string>
+    <string name="backup_save_failed">The settings could not be saved there</string>
+    <string name="protect_what_import">restore a backup that changes your restrictions</string>
+    <string name="control_limits_off">Your limits are not counting</string>
+    <string name="control_limits_off_sub">Usage access is missing</string>
+    <string name="gate_limit_unknown">It has a limit of %1$s a day, but usage access is missing and today\'s time cannot be counted.</string>
+    <string name="gate_give_access">Allow access</string>
+    <string name="discard_title">Discard the changes?</string>
+    <string name="discard_message">What you changed here has not been saved.</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
+    <string name="permission_missing">Permission missing</string>
+    <string name="hold_home">Hold an empty spot of home</string>
+    <string name="undo">Undo</string>
+    <string name="app_hidden_undo">%1$s hidden. Find it in Settings › Hidden apps</string>
+    <string name="hidden_apps_hint">No hidden apps. Long press one in the list and choose Hide.</string>
+    <string name="settings_none">None</string>
 </resources>

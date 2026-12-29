@@ -24,11 +24,15 @@ class MaxHeightScrollView @JvmOverloads constructor(
             requestLayout()
         }
 
+    /** Told of every new touch, whether it scrolls or lands on something inside. */
+    var onFingerDown: (() -> Unit)? = null
+
     /** True while the finger is on something inside that scrolls by itself (a widget's list). */
     private var innerScrolls = false
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            onFingerDown?.invoke()
             val x = ev.rawX.toInt()
             val y = ev.rawY.toInt()
             innerScrolls = (0 until childCount).any { scrollsUnder(getChildAt(it), x, y) }

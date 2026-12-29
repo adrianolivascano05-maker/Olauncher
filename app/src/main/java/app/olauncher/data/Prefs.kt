@@ -12,7 +12,6 @@ class Prefs(context: Context) {
     private val FIRST_OPEN = "FIRST_OPEN"
     private val FIRST_OPEN_TIME = "FIRST_OPEN_TIME"
     private val FIRST_SETTINGS_OPEN = "FIRST_SETTINGS_OPEN"
-    private val FIRST_HIDE = "FIRST_HIDE"
     private val USER_STATE = "USER_STATE"
     private val LOCK_MODE = "LOCK_MODE"
     private val HOME_APPS_NUM = "HOME_APPS_NUM"
@@ -30,6 +29,7 @@ class Prefs(context: Context) {
     private val NIGHT_MODE = "NIGHT_MODE"
     private val FAVORITES = "FAVORITES"
     private val HOME_WIDGET_IDS = "HOME_WIDGET_IDS"
+    private val WIDGET_TRASHED = "WIDGET_TRASHED"
     private val WIDGET_HEIGHT_PREFIX = "WIDGET_HEIGHT_"
     private val WIDGET_FOLDED_PREFIX = "WIDGET_FOLDED_"
     private val RING_EVENTS = "HOME_AGENDA"
@@ -170,10 +170,6 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean(FIRST_SETTINGS_OPEN, true)
         set(value) = prefs.edit { putBoolean(FIRST_SETTINGS_OPEN, value).apply() }
 
-    var firstHide: Boolean
-        get() = prefs.getBoolean(FIRST_HIDE, true)
-        set(value) = prefs.edit { putBoolean(FIRST_HIDE, value).apply() }
-
     var userState: String
         get() = prefs.getString(USER_STATE, Constants.UserState.START).toString()
         set(value) = prefs.edit { putString(USER_STATE, value).apply() }
@@ -266,6 +262,11 @@ class Prefs(context: Context) {
 
     fun isWidgetFolded(widgetId: Int): Boolean = prefs.getBoolean(WIDGET_FOLDED_PREFIX + widgetId, false)
     fun setWidgetFolded(widgetId: Int, folded: Boolean) = prefs.edit { putBoolean(WIDGET_FOLDED_PREFIX + widgetId, folded) }
+
+    /** A widget taken off home that can still be undone; -1 when there is none. */
+    var trashedWidget: Int
+        get() = prefs.getInt(WIDGET_TRASHED, -1)
+        set(value) = prefs.edit { putInt(WIDGET_TRASHED, value) }
 
     fun forgetWidget(widgetId: Int) = prefs.edit {
         remove(WIDGET_HEIGHT_PREFIX + widgetId)

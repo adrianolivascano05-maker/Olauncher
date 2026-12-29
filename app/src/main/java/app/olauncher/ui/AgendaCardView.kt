@@ -76,7 +76,7 @@ class AgendaCardView @JvmOverloads constructor(
         setPadding(dp(10), dp(PAD_DP), dp(12), dp(PAD_DP))
         background = GradientDrawable().apply {
             cornerRadius = 22 * density
-            setColor(Color.argb(0xB8, 0x20, 0x21, 0x24))
+            setColor(CARD_DARK)
             setStroke(dp(1).coerceAtLeast(1), Color.argb(0x1A, 0xFF, 0xFF, 0xFF))
         }
         addView(strip, LayoutParams(LayoutParams.MATCH_PARENT, dp(STRIP_DP)))
@@ -102,7 +102,7 @@ class AgendaCardView @JvmOverloads constructor(
         // Dark glass under light text; a light card when the theme writes in dark ink
         val lightCard = ColorUtils.calculateLuminance(ink) < 0.5
         (background as? GradientDrawable)?.apply {
-            setColor(if (lightCard) Color.argb(0xCC, 0xFF, 0xFF, 0xFF) else Color.argb(0xB8, 0x20, 0x21, 0x24))
+            setColor(if (lightCard) CARD_LIGHT else CARD_DARK)
             setStroke(dp(1).coerceAtLeast(1), if (lightCard) Color.argb(0x1A, 0, 0, 0) else Color.argb(0x1A, 0xFF, 0xFF, 0xFF))
         }
         rebuild()
@@ -118,7 +118,7 @@ class AgendaCardView @JvmOverloads constructor(
 
     /** Height the unfolded list may take before it scrolls. */
     fun setUnfoldedRoom(px: Int) {
-        rowsScroll.maxHeight = if (unfolded) maxOf(px, dp(ROW_DP)) else MaxHeightScrollView.NO_LIMIT
+        rowsScroll.maxHeight = if (unfolded) maxOf(px, dp(OPEN_ROW_DP)) else MaxHeightScrollView.NO_LIMIT
     }
 
     /** Folds the card back to the next few events. */
@@ -196,12 +196,10 @@ class AgendaCardView @JvmOverloads constructor(
         rowsScroll.visibility = if (count > 0) View.VISIBLE else View.GONE
         if (count == 0) return
         if (list.isEmpty()) {
-            rows.addView(row(null, context.getString(R.string.agenda_nothing), "", faded = true))
+            addNote(context.getString(R.string.agenda_nothing), ROW_DP)
             return
         }
-        list.take(count).forEach { event ->
-            rows.addView(row(event, whenLabel(event, today, now), event.title.ifBlank { "…" }, faded = false))
-        }
+        addLines(upcomingLines(list.take(count), today, now), ROW_DP)
     }
 
     /** Everything on [day], then a row to add an event or open the day in Calendar. */
@@ -209,27 +207,30 @@ class AgendaCardView @JvmOverloads constructor(
         val dayEvents = events.filter { day in it.startDay..it.endDay }
             .sortedWith(compareBy({ !it.allDay }, { it.begin }))
         if (dayEvents.isEmpty()) {
-            rows.addView(row(null, context.getString(R.string.agenda_nothing_day), "", faded = true))
+            addNote(context.getString(R.string.agenda_nothing_day), OPEN_ROW_DP)
         }
-        dayEvents.forEach { event ->
+        addLines(dayEvents.map { event ->
             val label = when {
                 event.allDay -> context.getString(R.string.agenda_all_day)
                 day == today && event.begin <= now && event.end > now -> context.getString(R.string.agenda_now)
                 else -> DateFormat.getTimeFormat(context).format(Date(event.begin))
             }
             val past = !event.allDay && event.end <= now
-            rows.addView(row(event, label, event.title.ifBlank { "…" }, faded = past))
-        }
+            Line(event, "", label, event.title.ifBlank { "…" }, label, faded = past)
+        }, OPEN_ROW_DP)
         val start = dayStartMillis(day)
         rows.addView(LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            addView(action("＋ " + context.getString(R.string.agenda_new_event)) { onNewEvent?.invoke(start) },
+            addView(action(context.getString(R.string.agenda_new_event)) { onNewEvent?.invoke(start) }.apply {
+                setIcons(start = Glyphs.icon(context, R.drawable.ic_plus, accent, 18))
+            },
                 LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
-            addView(action(context.getString(R.string.agenda_open_day) + "  ›") { onDay?.invoke(start) }.apply {
+            addView(action(context.getString(R.string.agenda_open_day)) { onDay?.invoke(start) }.apply {
+                setIcons(end = Glyphs.icon(context, R.drawable.ic_chevron_right, accent, 18), gapDp = 2)
                 gravity = Gravity.CENTER_VERTICAL or Gravity.END
             }, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
-        }, LayoutParams(LayoutParams.MATCH_PARENT, dp(ROW_DP + 6)))
+        }, LayoutParams(LayoutParams.MATCH_PARENT, dp(OPEN_ROW_DP)))
     }
 
     private fun action(text: String, onTap: () -> Unit) = TextView(context).apply {
@@ -280,6 +281,7 @@ class AgendaCardView @JvmOverloads constructor(
             cell.addView(FrameLayout(context).apply {
                 addView(TextView(context).apply {
                     text = DateFormat.format("d", Date(start))
+                    fontFeatureSettings = "tnum"
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                     gravity = Gravity.CENTER
                     includeFontPadding = false
@@ -311,7 +313,7 @@ class AgendaCardView @JvmOverloads constructor(
             cell.addView(View(context).apply {
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(busy[day]?.takeIf { it != 0 } ?: if (i == 0) accent else ink)
+                    setColor(busy[day]?.let { tone(it) } ?: accent)
                 }
                 alpha = if (day in busy) 1f else 0f
             }, LayoutParams(dp(4), dp(4)).apply { topMargin = dp(3) })
@@ -319,68 +321,134 @@ class AgendaCardView @JvmOverloads constructor(
         }
     }
 
-    private fun row(event: AgendaEvent?, whenText: String, title: String, faded: Boolean) =
-        LinearLayout(context).apply {
-            orientation = HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(6), 0, dp(4), 0)
-            background = ripple()
-            if (event != null) {
-                contentDescription = "$whenText, $title"
-                setOnClickListener { press(it); onEvent?.invoke(event) }
+    /** What one row says: the [day] when the list spans several, the [time], and the [title]. */
+    private class Line(
+        val event: AgendaEvent,
+        val day: String,
+        val time: String,
+        val title: String,
+        val spoken: String,
+        val faded: Boolean = false,
+    )
+
+    /** The rows with their days and times in columns, each as wide as its widest text. */
+    private fun addLines(lines: List<Line>, heightDp: Int) {
+        val dayWidth = lines.maxOfOrNull { columnWidth(it.day) } ?: 0
+        val timeWidth = lines.maxOfOrNull { columnWidth(it.time) } ?: 0
+        lines.forEach { line ->
+            val row = LinearLayout(context).apply {
+                orientation = HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(6), 0, dp(4), 0)
+                background = ripple()
+                contentDescription = "${line.spoken}, ${line.title}"
+                setOnClickListener { press(it); onEvent?.invoke(line.event) }
                 setOnLongClickListener {
                     it.haptic(HapticFeedbackConstants.LONG_PRESS)
-                    onEventHold?.invoke(event)
+                    onEventHold?.invoke(line.event)
                     true
                 }
-            } else {
-                setOnClickListener { press(it); onOpen?.invoke() }
-            }
-            val empty = event == null
-            if (event != null) {
                 addView(View(context).apply {
                     background = GradientDrawable().apply {
                         cornerRadius = 2 * density
-                        setColor(if (event.color != 0) event.color else accent)
+                        setColor(tone(line.event.color))
                     }
-                    alpha = if (faded) 0.5f else 1f
-                }, LayoutParams(dp(3), dp(16)).apply { marginEnd = dp(8) })
+                    alpha = if (line.faded) 0.5f else 1f
+                }, LayoutParams(dp(3), dp(16)).apply { marginEnd = dp(9) })
+                if (dayWidth > 0) addView(cell(line.day, ink, if (line.faded) 0.5f else 0.7f), LayoutParams(dayWidth, LayoutParams.WRAP_CONTENT))
+                if (timeWidth > 0) addView(cell(line.time, accent, if (line.faded) 0.6f else 1f), LayoutParams(timeWidth, LayoutParams.WRAP_CONTENT))
+                addView(TextView(context).apply {
+                    text = line.title
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                    setTextColor(ink)
+                    alpha = if (line.faded) 0.6f else 1f
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                    importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+                }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             }
-            addView(TextView(context).apply {
-                text = whenText
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                setTextColor(if (empty) ink else accent)
-                alpha = if (faded) 0.6f else 1f
-                maxLines = 1
-                minWidth = dp(if (empty) 0 else 52)
-                setPadding(0, 0, dp(10), 0)
-                importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
-            addView(TextView(context).apply {
-                text = title
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-                setTextColor(ink)
-                alpha = if (faded && !empty) 0.6f else 1f
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-                importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        }.also { it.layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, dp(ROW_DP)) }
+            rows.addView(row, LayoutParams(LayoutParams.MATCH_PARENT, dp(heightDp)))
+        }
+    }
 
-    /** "Ahora", "10:30", "Mañana 9:00", "jue 18:00", or the day alone for all-day events. */
-    private fun whenLabel(event: AgendaEvent, today: Int, now: Long): String {
-        val time = DateFormat.getTimeFormat(context).format(Date(event.begin))
+    /** One cell of the day or time column; its digits all have one width, so the hours line up. */
+    private fun cell(value: String, color: Int, opacity: Float) = TextView(context).apply {
+        text = value
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, CELL_SP)
+        fontFeatureSettings = "tnum"
+        setTextColor(color)
+        alpha = opacity
+        maxLines = 1
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
+    /** Built once: measuring a text needs the typeface and size a real cell has. */
+    private val ruler by lazy { cell("", Color.WHITE, 1f) }
+
+    private fun columnWidth(value: String): Int =
+        if (value.isEmpty()) 0 else kotlin.math.ceil(ruler.paint.measureText(value)).toInt() + dp(COLUMN_GAP_DP)
+
+    /** The row that says there is nothing. */
+    private fun addNote(text: String, heightDp: Int) {
+        rows.addView(TextView(context).apply {
+            this.text = text
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextColor(ink)
+            alpha = 0.6f
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(6), 0, dp(4), 0)
+            background = ripple()
+            setOnClickListener { press(it); onOpen?.invoke() }
+        }, LayoutParams(LayoutParams.MATCH_PARENT, dp(heightDp)))
+    }
+
+    /**
+     * A calendar's colour as the card draws it: the accent when it is nearly the same hue (two
+     * blues side by side look like a mistake), and at night, when everything is one amber.
+     */
+    private fun tone(color: Int): Int {
+        if (color == 0 || accent == ink) return accent
+        ColorUtils.colorToHSL(color, hsl)
+        val hue = hsl[0]
+        if (hsl[1] < 0.15f) return color
+        ColorUtils.colorToHSL(accent, hsl)
+        if (hsl[1] < 0.15f) return color
+        val apart = kotlin.math.abs(hue - hsl[0]).let { minOf(it, 360f - it) }
+        return if (apart < SAME_HUE) accent else color
+    }
+
+    private val hsl = FloatArray(3)
+
+    /** "Hoy", "Mañana" or "jue": the day an event shows under. */
+    private fun dayName(event: AgendaEvent, today: Int): String {
         val startDay = maxOf(event.startDay, today)
-        val dayName = when (startDay - today) {
+        return when (startDay - today) {
             0 -> context.getString(R.string.agenda_today)
             1 -> context.getString(R.string.agenda_tomorrow)
             else -> SimpleDateFormat("EEE", Locale.getDefault()).format(Date(dayStartMillis(startDay))).trimEnd('.')
         }
-        return when {
-            event.allDay -> dayName
-            event.begin <= now -> context.getString(R.string.agenda_now)
-            startDay == today -> time
-            else -> "$dayName $time"
+    }
+
+    /** The folded list. The day column is only there when something is not today. */
+    private fun upcomingLines(list: List<AgendaEvent>, today: Int, now: Long): List<Line> {
+        val days = list.any { maxOf(it.startDay, today) != today }
+        return list.map { event ->
+            val day = dayName(event, today)
+            val on = !event.allDay && event.begin <= now
+            val time = when {
+                on -> context.getString(R.string.agenda_now)
+                event.allDay -> if (days) "" else context.getString(R.string.agenda_all_day)
+                else -> DateFormat.getTimeFormat(context).format(Date(event.begin))
+            }
+            // Read out as one phrase: "Ahora", "10:30", "Mañana 9:00", or the day alone
+            val spoken = when {
+                event.allDay -> day
+                on || maxOf(event.startDay, today) == today -> time
+                else -> "$day $time"
+            }
+            Line(event, if (days) day else "", time, event.title.ifBlank { "…" }, spoken)
         }
     }
 
@@ -396,6 +464,14 @@ class AgendaCardView @JvmOverloads constructor(
         private const val PAD_DP = 8
         private const val STRIP_DP = 52
         private const val GAP_DP = 4
-        private const val ROW_DP = 30
+        private const val ROW_DP = 36
+        /** Unfolded there is room for rows of a full touch target. */
+        private const val OPEN_ROW_DP = 48
+        private const val COLUMN_GAP_DP = 12
+        private const val CELL_SP = 13f
+        /** Degrees of hue under which a calendar's colour is taken for the accent. */
+        private const val SAME_HUE = 28f
+        private val CARD_DARK = Color.argb(0xD2, 0x20, 0x21, 0x24)
+        private val CARD_LIGHT = Color.argb(0xE0, 0xFF, 0xFF, 0xFF)
     }
 }

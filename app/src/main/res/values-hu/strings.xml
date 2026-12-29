@@ -6,7 +6,6 @@
     <string name="set_as_default_launcher_first">Először állítsa be az Olauncher-t alapértelmezettként</string>
     <string name="app_text_color">Szövegszín</string>
     <string name="double_tap_to_lock_screen">Dupla koppintás a képernyő lezárásához</string>
-    <string name="admin_permission_message">Az Olauncher vállalja, hogy felelősségteljesen használja a kisegítő lehetőségek engedélyét. Az Olauncher nem gyűjt és nem oszt meg semmilyen adatot.</string>
     <string name="about">Névjegy</string>
     <string name="off">Ki</string>
     <string name="on">Be</string>
@@ -85,7 +84,6 @@
     <string name="please_set_olauncher_as_default_first">Kérjük, először állítsa be az Olauncher-t alapértelmezettként</string>
     <string name="affiliate">Affiliate</string>
     <string name="tip_start_typing_for_rename">Tipp: Kezdjen el gépelni az alkalmazás ÁTNEVEZÉSE opcióhoz</string>
-    <string name="hidden_apps_message">Megjegyzés: A rejtett alkalmazások megtalálásához érintse meg az \"Olauncher\" elemet ennek a beállítás oldalnak a tetején.\n\nTöbb részlet elérhető a Névjegy oldalon.</string>
     <string name="accessibility_permission">Kisegítő lehetőségek engedély</string>
     <string name="accessibility_disclosure">Az Olauncher csak egy funkcióhoz használja az Accessibility Service API-t: Dupla koppintás a lezáráshoz. Ennek segítségével az Olauncher lezárja a képernyőt, ha duplán koppint a kezdőképernyőn.\n\nA szolgáltatás csak az Olauncheren belüli koppintásokat látja, és csak a képernyő lezárására használja őket. Nem nézi a többi alkalmazást, sem azt, amit begépel.\n\nSemmilyen adatot nem gyűjtünk, tárolunk vagy osztunk meg. Semmi sem hagyja el az eszközét.\n\nKoppintson az Elfogad gombra, majd kapcsolja be az Olaunchert az eszköz Kisegítő lehetőségek beállításaiban.</string>
     <string name="accept">Elfogad</string>
@@ -101,7 +99,6 @@
     <string name="text_size">Szövegméret</string>
     <string name="enabled">Engedélyezve</string>
     <string name="disabled">Letiltva</string>
-    <string name="please_turn_on_double_tap_to_unlock">Kérjük, kapcsolja be a dupla koppintást a lezáráshoz</string>
     <string name="launcher_failed_to_lock_device">Az Olauncher nem tudta lezárni az eszközt.\nKérjük, ellenőrizze az alkalmazás beállításait.</string>
     <string name="long_press_to_select_app">Hosszan nyomva tartás az alkalmazás kiválasztásához</string>
     <string name="unable_to_open_app">Nem lehet megnyitni az alkalmazást</string>

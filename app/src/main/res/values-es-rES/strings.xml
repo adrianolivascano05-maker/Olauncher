@@ -6,7 +6,7 @@
     <string name="set_as_default_launcher_first">Establece Olauncher como predeterminado primero</string>
     <string name="app_text_color">Color del texto</string>
     <string name="double_tap_to_lock_screen">Tocar dos veces para bloquear</string>
-    <string name="admin_permission_message">Olauncher promete usar el permiso de accesibilidad de manera responsable. Olauncher no recopila ni comparte ningún dato.</string>
+    <string name="admin_permission_message">Solo sirve para bloquear la pantalla con tu gesto. No da acceso a nada más y puedes quitarlo cuando quieras.</string>
     <string name="about">Acerca de</string>
     <string name="off">No</string>
     <string name="on">Sí</string>
@@ -84,7 +84,6 @@
     <string name="please_set_olauncher_as_default_first">Primero seleccione Olauncher como su iniciador predeterminado</string>
     <string name="affiliate">Afiliado</string>
     <string name="tip_start_typing_for_rename">Sugerencia: Comienza a escribir para RENOMBRAR la aplicación</string>
-    <string name="hidden_apps_message">Nota: pulsa \'Olauncher\' en la parte superior de esta página de Configuración para encontrar las aplicaciones ocultas.\n\nMás detalles disponibles en nuestra página \'Acerca de\'.</string>
     <string name="accessibility_permission">Permiso de accesibilidad</string>
     <string name="accessibility_disclosure">Olauncher usa la Accessibility Service API solo para una función: Tocar dos veces para bloquear. Permite que Olauncher bloquee tu pantalla cuando tocas dos veces la pantalla de inicio.\n\nEl servicio solo ve los toques dentro de Olauncher y solo los usa para bloquear tu pantalla. No mira otras aplicaciones ni nada de lo que escribes.\n\nNo se recopila, almacena ni comparte ningún dato. Nada sale de tu dispositivo.\n\nToca Aceptar y, después, activa Olauncher en los ajustes de Accesibilidad de tu dispositivo.</string>
     <string name="accept">Aceptar</string>
@@ -100,8 +99,7 @@
     <string name="text_size">Tamaño del texto</string>
     <string name="enabled">Activado</string>
     <string name="disabled">Desactivado</string>
-    <string name="please_turn_on_double_tap_to_unlock">Active el bloqueo con doble toque</string>
-    <string name="launcher_failed_to_lock_device">Olauncher no pudo bloquear el dispositivo.\nVerifique la configuración de la aplicación.</string>
+    <string name="launcher_failed_to_lock_device">No se ha podido bloquear la pantalla</string>
     <string name="long_press_to_select_app">Mantenga pulsado para seleccionar una aplicación</string>
     <string name="unable_to_open_app">No se ha podido abrir la aplicación</string>
     <string name="copied">Copiado</string>
@@ -117,8 +115,8 @@
     <string name="your_wallpaper_will_update_shortly">Tu fondo de pantalla se actualizará en breve</string>
     <string name="olauncher_is_not_default_launcher">Olauncher no es tu lanzador predeterminado.\nLa actualización diaria del fondo de pantalla puede fallar.</string>
     <string name="long_press_to_enable">Mantenga presionado para habilitar</string>
-    <string name="no_hidden_apps">Sin aplicaciones ocultas</string>
-    <string name="hidden_apps">Aplicaciones ocultas</string>
+    <string name="no_hidden_apps">No hay apps ocultas</string>
+    <string name="hidden_apps">Apps ocultas</string>
     <string name="adapter_show">Mostrar</string>
     <string name="adapter_hide">Ocultar</string>
     <string name="are_you_using_your_phone_or_is_your_phone_using_you">¿Estás usando tu teléfono, o tu teléfono te está usando a ti?</string>
@@ -173,7 +171,6 @@
     <string name="gesture_left">Deslizar a la izquierda</string>
     <string name="gesture_right">Deslizar a la derecha</string>
     <string name="gesture_double_tap">Doble toque</string>
-    <string name="gesture_tap_to_change">Toca una fila para cambiarla</string>
     <string name="gesture_none">Nada</string>
     <string name="gesture_drawer">Todas las apps</string>
     <string name="gesture_google">Google</string>
@@ -181,8 +178,8 @@
     <string name="gesture_lock">Bloquear pantalla</string>
     <string name="gesture_camera">Cámara</string>
     <string name="gesture_calendar">Calendario</string>
-    <string name="gesture_app">App elegida en ajustes</string>
-    <string name="favorites_empty_hint">Desliza a la izquierda para ver todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».</string>
+    <string name="gesture_app">Una app…</string>
+    <string name="favorites_empty_hint">%1$s: todas tus apps.\nMantén pulsada una y elige «Añadir a la pantalla principal».</string>
     <string name="favorite_add">Favorita</string>
     <string name="favorite_remove">Quitar fav.</string>
     <string name="added_to_home">%1$s ya está en tu pantalla principal</string>
@@ -203,7 +200,7 @@
     <string name="ring_events">Agenda en inicio</string>
     <string name="all_apps">Todas las apps</string>
     <string name="apps_count">%1$d apps</string>
-    <string name="calendar_permission_denied">Sin acceso al calendario, el anillo solo muestra la hora</string>
+    <string name="calendar_permission_denied">Sin acceso al calendario no hay agenda. Puedes darlo en Información de la app › Permisos</string>
     <string name="event_now">Ahora · %1$s</string>
     <string name="event_at">%1$s · %2$s</string>
     <string name="widget_failed_reason">No se pudo añadir el widget (%1$s)</string>
@@ -211,7 +208,7 @@
     <string name="widget_bind_denied">Para añadir widgets tienes que permitir que Olauncher los cree</string>
     <string name="wallpaper_choose_title">Elige tu fondo</string>
     <string name="wallpaper_choose_hint">Toca uno para ponerlo. No cambia nada hasta que tú elijas.</string>
-    <string name="wallpaper_from_gallery">Elegir una foto de mi galería  ›</string>
+    <string name="wallpaper_from_gallery">Elegir una foto de mi galería</string>
     <string name="wallpaper_design">Fondo %1$s</string>
     <string name="wallpaper_midnight">Medianoche</string>
     <string name="wallpaper_aurora">Aurora</string>
@@ -479,7 +476,6 @@
     <string name="gate_breathe_in">Inspira…</string>
     <string name="gate_breathe_out">Espira…</string>
     <string name="gate_ready">Listo</string>
-    <string name="gate_ready_mark">✓</string>
     <string name="gate_stats_used">Hoy: %1$d min · %2$s</string>
     <string name="gate_stats_opens">Hoy: %1$s</string>
     <string name="gate_limit_reached">Has llegado a tu límite de hoy (%1$d min).</string>
@@ -505,4 +501,36 @@
     <string name="auth_change_title">Cambiar %1$s</string>
     <string name="auth_subtitle">Confirma que eres tú</string>
     <string name="auth_failed">No se ha podido pedir el bloqueo del móvil</string>
+
+    <!-- Second round: gestures, undo, warnings -->
+    <string name="gesture_app_named">Abrir %1$s</string>
+    <string name="gesture_app_unset">App sin elegir</string>
+    <string name="gesture_keep_drawer">Deja al menos un gesto en «Todas las apps»: si no, no podrías llegar a ellas</string>
+    <string name="lock_ask_message">Para bloquear la pantalla con un gesto, Android te pide que se lo permitas a Olauncher. Solo se usa para eso.</string>
+    <string name="lock_allow">Permitir</string>
+    <string name="lock_dont_use">No usarlo</string>
+    <string name="lock_permission_removed">Permiso para bloquear la pantalla retirado</string>
+    <string name="clock_opens">El reloj abre %1$s</string>
+    <string name="date_opens">La fecha abre %1$s</string>
+    <string name="screen_time_opens">El tiempo de pantalla abre %1$s</string>
+    <string name="use_usual_app">Usar la del móvil</string>
+    <string name="choose_an_app">Elige una app</string>
+    <string name="favorite_gone">Ya no se puede abrir: se desinstaló o está desactivada.</string>
+    <string name="favorite_gone_desc">%1$s, ya no está disponible</string>
+    <string name="backup_save_failed">No se han podido guardar los ajustes ahí</string>
+    <string name="protect_what_import">restaurar una copia que cambia tus restricciones</string>
+    <string name="control_limits_off">Tus límites no están contando</string>
+    <string name="control_limits_off_sub">Falta el acceso al uso</string>
+    <string name="gate_limit_unknown">Tiene un límite de %1$s al día, pero falta el acceso al uso y no se puede contar el tiempo de hoy.</string>
+    <string name="gate_give_access">Dar acceso</string>
+    <string name="discard_title">¿Descartar los cambios?</string>
+    <string name="discard_message">Lo que has cambiado aquí no se ha guardado.</string>
+    <string name="discard">Descartar</string>
+    <string name="keep_editing">Seguir editando</string>
+    <string name="permission_missing">Falta permiso</string>
+    <string name="hold_home">Mantener pulsado un hueco de inicio</string>
+    <string name="undo">Deshacer</string>
+    <string name="app_hidden_undo">%1$s, oculta. Está en Ajustes › Apps ocultas</string>
+    <string name="hidden_apps_hint">No hay apps ocultas. Mantén pulsada una en la lista y elige Ocultar.</string>
+    <string name="settings_none">Ninguna</string>
 </resources><!-- Spanish -->

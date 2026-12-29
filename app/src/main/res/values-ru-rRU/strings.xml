@@ -6,7 +6,6 @@
     <string name="set_as_default_launcher_first">Сначала сделайте Olauncher лаунчером по умолчанию</string>
     <string name="app_text_color">Цвет текста</string>
     <string name="double_tap_to_lock_screen">Блокировка двойным тапом</string>
-    <string name="admin_permission_message">Olauncher обещает ответственно использовать разрешение специальных возможностей. Olauncher не собирает и не передаёт какие-либо данные.</string>
     <string name="about">О приложении</string>
     <string name="off">Выкл</string>
     <string name="on">Вкл</string>
@@ -83,7 +82,6 @@
     <string name="please_set_olauncher_as_default_first">Сначала установите Olauncher в качестве лаунчера по умолчанию.</string>
     <string name="affiliate">Партнер</string>
     <string name="tip_start_typing_for_rename">Совет: начните вводить текст чтобы ПЕРЕИМЕНОВАТЬ приложение.</string>
-    <string name="hidden_apps_message">Примечание: для доступа к скрытым приложениям нажмите «Olauncher» в верхней части страницы настроек.\n\nБолее подробная информация доступна на нашей странице «О приложении».</string>
     <string name="accessibility_permission">Разрешение специальных возможностей</string>
     <string name="accessibility_disclosure">Olauncher использует Accessibility Service API только для одной функции: «Блокировка двойным касанием». Она позволяет Olauncher блокировать экран, когда вы дважды касаетесь главного экрана.\n\nСлужба видит только касания внутри Olauncher и использует их только для блокировки экрана. Она не следит за другими приложениями и за тем, что вы вводите.\n\nНикакие данные не собираются, не хранятся и не передаются. Ничто не покидает ваше устройство.\n\nНажмите «Принять», а затем включите Olauncher в настройках специальных возможностей устройства.</string>
     <string name="accept">Принять</string>
@@ -99,7 +97,6 @@
     <string name="text_size">Размер текста</string>
     <string name="enabled">Включено</string>
     <string name="disabled">Выключено</string>
-    <string name="please_turn_on_double_tap_to_unlock">Пожалуйста, включите двойное касание для блокировки</string>
     <string name="launcher_failed_to_lock_device">Olauncher не удалось заблокировать устройство.\nПожалуйста, проверьте настройки вашего приложения.</string>
     <string name="long_press_to_select_app">Длительное нажатие для выбора приложения</string>
     <string name="unable_to_open_app">Не удалось открыть приложение</string>

@@ -23,7 +23,6 @@
     <string name="long_press_to_enable">長押しして有効にします</string>
     <string name="no_hidden_apps">非表示のアプリはありません</string>
     <string name="hidden_apps">非表示のアプリ</string>
-    <string name="hidden_apps_message">注: この設定ページの上部にある「Olauncher」をタップすると、非表示のアプリを確認できます。\n\n詳細については「アプリについて」ページをご覧ください。</string>
     <string name="accessibility_permission">ユーザー補助の権限</string>
     <string name="accessibility_disclosure">Olauncher は Accessibility Service API を「ダブルタップでロック」機能にのみ使用します。ホーム画面をダブルタップしたときに、Olauncher が画面をロックできるようにするためのものです。\n\nこのサービスが認識するのは Olauncher 内でのタップのみで、画面のロックにのみ使用されます。他のアプリや、入力した内容を見ることはありません。\n\nデータの収集、保存、共有は一切行いません。データがデバイスの外に送信されることもありません。\n\n「同意する」をタップしてから、デバイスのユーザー補助設定で Olauncher をオンにしてください。</string>
     <string name="accept">同意する</string>
@@ -39,7 +38,6 @@
     <string name="text_size">文字サイズ</string>
     <string name="enabled">有効</string>
     <string name="disabled">無効</string>
-    <string name="please_turn_on_double_tap_to_unlock">ダブルタップでロックをオンにしてください</string>
     <string name="launcher_failed_to_lock_device">Olauncher がデバイスをロックできませんでした。\nアプリの設定を確認してください。</string>
     <string name="long_press_to_select_app">長押ししてアプリを選択します</string>
     <string name="unable_to_open_app">アプリを開けません</string>
@@ -50,7 +48,6 @@
     <string name="adapter_hide">非表示</string>
     <string name="app_text_color">テキストの色</string>
     <string name="double_tap_to_lock_screen">ダブルタップしてロックします</string>
-    <string name="admin_permission_message">Olauncher は、ユーザー補助の権限を責任を持って使用することを約束します。Olauncher はデータを収集したり共有したりしません。</string>
     <string name="about">アプリについて</string>
     <string name="off">オフ</string>
     <string name="on">オン</string>

@@ -96,7 +96,6 @@ object Constants {
         const val REVIEW = "REVIEW"
         const val RATE = "RATE"
         const val SHARE = "SHARE"
-        const val HIDDEN = "HIDDEN"
         const val KEYBOARD = "KEYBOARD"
         const val DIGITAL_WELLBEING = "DIGITAL_WELLBEING"
         const val PRO_MESSAGE = "PRO_MESSAGE"

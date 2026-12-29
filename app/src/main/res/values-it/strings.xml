@@ -6,7 +6,6 @@
     <string name="set_as_default_launcher_first">Imposta prima Olauncher come predefinito</string>
     <string name="app_text_color">Colore del testo</string>
     <string name="double_tap_to_lock_screen">Tocca due volte per bloccare</string>
-    <string name="admin_permission_message">Olauncher si impegna a usare l\'autorizzazione di accessibilità in modo responsabile. Olauncher non raccoglie né condivide alcun dato.</string>
     <string name="about">Info</string>
     <string name="off">Off</string>
     <string name="on">On</string>
@@ -82,7 +81,6 @@
     <string name="please_set_olauncher_as_default_first">Imposta prima Olauncher come launcher predefinito</string>
     <string name="affiliate">Affiliazione</string>
     <string name="tip_start_typing_for_rename">Suggerimento: inizia a digitare per RINOMINARE l\'app</string>
-    <string name="hidden_apps_message">Nota: tocca \'Olauncher\' nella parte superiore di questa pagina Impostazioni per trovare le tue app nascoste.\n\nUlteriori dettagli sono disponibili nella nostra pagina Informazioni.</string>
     <string name="accessibility_permission">Autorizzazione di accessibilità</string>
     <string name="accessibility_disclosure">Olauncher usa l\'API Accessibility Service per una sola funzionalità: Tocca due volte per bloccare. Permette a Olauncher di bloccare lo schermo quando tocchi due volte la schermata Home.\n\nIl servizio vede solo i tocchi all\'interno di Olauncher e li usa solo per bloccare lo schermo. Non guarda le altre app né ciò che digiti.\n\nNessun dato viene raccolto, memorizzato o condiviso. Nulla lascia il tuo dispositivo.\n\nTocca Accetta, poi attiva Olauncher nelle impostazioni di Accessibilità del dispositivo.</string>
     <string name="accept">Accetta</string>
@@ -98,7 +96,6 @@
     <string name="text_size">Dimensione del testo</string>
     <string name="enabled">Abilitato</string>
     <string name="disabled">Disabilitato</string>
-    <string name="please_turn_on_double_tap_to_unlock">Attiva il doppio tocco per bloccare</string>
     <string name="launcher_failed_to_lock_device">Olauncher non è riuscito a bloccare il dispositivo.\nControlla le impostazioni dell\'app.</string>
     <string name="long_press_to_select_app">Premere a lungo per selezionare l\'app</string>
     <string name="unable_to_open_app">Impossibile aprire l\'app</string>

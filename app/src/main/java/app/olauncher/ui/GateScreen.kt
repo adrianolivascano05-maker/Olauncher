@@ -7,7 +7,6 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
@@ -22,6 +21,9 @@ import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.TextViewCompat
 import app.olauncher.R
 import app.olauncher.data.AppControl
@@ -119,6 +121,7 @@ object GateScreen {
 
         private fun afterBlock() = when {
             check.limitReached -> limitStep()
+            check.limitUncounted && !control.limitWarned(check.pkg) -> uncountedStep()
             check.rule.pause > 0 && !waited -> pauseStep()
             else -> finish()
         }
@@ -135,6 +138,7 @@ object GateScreen {
             }
             if (block.strict) {
                 showStep(text, null, activity.getString(R.string.gate_back), 0) {}
+                count.ready = false
                 count.value = until
                 count.say(activity.getString(R.string.gate_blocked_until, until))
                 hint.text = activity.getString(R.string.gate_blocked_until, until)
@@ -143,7 +147,7 @@ object GateScreen {
             showStep(text, activity.getString(R.string.gate_open_anyway), activity.getString(R.string.gate_back),
                 AppControl.BLOCK_WAIT_SECONDS) {
                 waited = true
-                if (check.limitReached) limitStep() else finish()
+                afterBlock()
             }
         }
 
@@ -158,6 +162,30 @@ object GateScreen {
                 waited = true
                 finish()
             }
+        }
+
+        /** Its limit is not being counted: said once a day, with the way to fix it. No wait. */
+        private fun uncountedStep() {
+            val limit = ControlUi.minutesLabel(activity, check.rule.limit)
+            val go = {
+                control.countLimitWarning(check.pkg)
+                afterBlock()
+            }
+            showStep(
+                activity.getString(R.string.gate_limit_unknown, limit),
+                activity.getString(R.string.gate_open),
+                activity.getString(R.string.gate_give_access),
+                0,
+                onSecondary = {
+                    close()
+                    ControlUi.openUsageAccess(activity)
+                },
+                onPrimary = go,
+            )
+            count.ready = false
+            count.value = limit
+            count.say(limit)
+            hint.text = ""
         }
 
         private fun pauseStep() {
@@ -197,13 +225,17 @@ object GateScreen {
         // ------------------------------------------------------------ the screen
 
         /** One step on the screen; with no [primaryText] there is only the way back. */
-        private fun showStep(text: String, primaryText: String?, secondaryText: String, seconds: Int, onPrimary: () -> Unit) {
+        private fun showStep(
+            text: String, primaryText: String?, secondaryText: String, seconds: Int,
+            onSecondary: () -> Unit = { skip() },
+            onPrimary: () -> Unit,
+        ) {
             if (dialog == null) build()
             message.text = text
             primary.visibility = if (primaryText == null) View.GONE else View.VISIBLE
             primary.text = primaryText.orEmpty()
             secondary.text = secondaryText
-            secondary.setOnClickListener { it.haptic(HapticFeedbackConstants.VIRTUAL_KEY); skip() }
+            secondary.setOnClickListener { it.haptic(HapticFeedbackConstants.VIRTUAL_KEY); onSecondary() }
             primary.setOnClickListener {
                 if (!primary.isEnabled) return@setOnClickListener
                 it.haptic(HapticFeedbackConstants.VIRTUAL_KEY)
@@ -224,12 +256,13 @@ object GateScreen {
             val runnable = object : Runnable {
                 override fun run() {
                     if (left <= 0) {
-                        count.value = activity.getString(R.string.gate_ready_mark)
+                        count.ready = true
                         count.say(activity.getString(R.string.gate_ready))
                         hint.text = activity.getString(R.string.gate_ready)
                         setReady(true)
                         return
                     }
+                    count.ready = false
                     count.value = left.toString()
                     if (CountView.worthSaying(left, seconds))
                         count.say(activity.resources.getQuantityString(R.plurals.gate_seconds_left, left, left))
@@ -244,16 +277,29 @@ object GateScreen {
 
         private fun setReady(ready: Boolean) {
             primary.isEnabled = ready
-            primary.alpha = if (ready) 1f else 0.35f
+            // Waiting it is a quiet grey button that can still be read; ready it takes the accent
+            primary.setTextColor(if (ready) Color.rgb(0x20, 0x21, 0x24) else Color.argb(0xB3, 0xFF, 0xFF, 0xFF))
+            (primary.background as? GradientDrawable)?.setColor(if (ready) accent else Color.argb(0x24, 0xFF, 0xFF, 0xFF))
         }
 
         private fun build() {
-            val d = Dialog(activity)
+            val d = Dialog(activity, R.style.GateTheme)
             d.requestWindowFeature(Window.FEATURE_NO_TITLE)
+            // Sideways there is little height: the circle keeps what the margins give up
+            val short = activity.resources.configuration.screenHeightDp < 480
+            val side = 32.dpToPx()
+            val top = (if (short) 12 else 48).dpToPx()
+            val bottom = (if (short) 8 else 24).dpToPx()
             val root = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(32.dpToPx(), 72.dpToPx(), 32.dpToPx(), 40.dpToPx())
+                setPadding(side, top, side, bottom)
+            }
+            // The colour reaches every edge of the display; what is written keeps clear of the bars
+            ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                view.setPadding(side + bars.left, top + bars.top, side + bars.right, bottom + bars.bottom)
+                insets
             }
             root.addView(text(R.style.TextLarge, label).apply {
                 textSize = 30f
@@ -270,7 +316,7 @@ object GateScreen {
             val circle = FrameLayout(activity)
             breath = BreathView(activity, accent)
             circle.addView(breath, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            count = CountView(activity, text(R.style.TextLarge, ""), 44f)
+            count = CountView(activity, text(R.style.TextLarge, ""), 76f, room = 0.5f)
             circle.addView(count, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             root.addView(circle, LinearLayout.LayoutParams(0, 0, 1f).apply {
                 width = ViewGroup.LayoutParams.MATCH_PARENT
@@ -287,7 +333,7 @@ object GateScreen {
                 textSize = 13f
                 alpha = 0.55f
                 gravity = Gravity.CENTER
-                setPadding(0, 10.dpToPx(), 0, 28.dpToPx())
+                setPadding(0, 10.dpToPx(), 0, (if (short) 8 else 28).dpToPx())
             }
             root.addView(stats)
 
@@ -318,7 +364,7 @@ object GateScreen {
             d.setCancelable(true)
             d.setOnCancelListener { skip() }
             d.window?.apply {
-                setBackgroundDrawable(ColorDrawable(Color.rgb(0x10, 0x11, 0x14)))
+                WindowCompat.setDecorFitsSystemWindows(this, false)
                 setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             }
             d.show()
@@ -391,16 +437,29 @@ object GateScreen {
  * A big countdown number drawn by hand. A TextView whose text changed every second would send an accessibility
  * event every second, so the window would never be quiet: screen readers get flooded and UI tools that wait for
  * a quiet moment never get one. Here the number only redraws, and what is spoken ([say]) changes now and then.
+ * [room] is the part of the view's shorter side it may fill: anything longer is drawn smaller to fit.
  */
-internal class CountView(context: Context, like: TextView, sizeSp: Float) : View(context) {
+internal class CountView(context: Context, like: TextView, sizeSp: Float, private val room: Float = 1f) : View(context) {
+    private val fullSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sizeSp, context.resources.displayMetrics)
+    private val check by lazy { Glyphs.icon(context, R.drawable.ic_check, like.currentTextColor, 24) }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = like.currentTextColor
         typeface = like.typeface
         textAlign = Paint.Align.CENTER
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sizeSp, context.resources.displayMetrics)
+        textSize = fullSize
+        // Digits of one width: the number does not shift as it counts
+        fontFeatureSettings = "tnum"
     }
 
     var value: String = ""
+        set(v) {
+            if (field == v) return
+            field = v
+            invalidate()
+        }
+
+    /** The wait is over: a tick in place of the number. */
+    var ready = false
         set(v) {
             if (field == v) return
             field = v
@@ -423,8 +482,19 @@ internal class CountView(context: Context, like: TextView, sizeSp: Float) : View
     }
 
     override fun onDraw(canvas: Canvas) {
-        val fm = paint.fontMetrics
         val cy = paddingTop + (height - paddingTop - paddingBottom) / 2f
+        val most = if (room < 1f) minOf(width, height) * room else width.toFloat()
+        if (ready) {
+            val half = minOf(fullSize * 0.6f, most / 2f).toInt()
+            check?.setBounds(width / 2 - half, cy.toInt() - half, width / 2 + half, cy.toInt() + half)
+            check?.draw(canvas)
+            return
+        }
+        paint.textSize = fullSize
+        val wide = paint.measureText(value)
+        if (wide > most && wide > 0) paint.textSize = fullSize * most / wide
+        if (paint.textSize > most) paint.textSize = most
+        val fm = paint.fontMetrics
         canvas.drawText(value, width / 2f, cy - (fm.ascent + fm.descent) / 2f, paint)
     }
 

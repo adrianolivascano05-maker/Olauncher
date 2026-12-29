@@ -6,7 +6,6 @@
     <string name="app_text_color">Tekstfarge</string>
     <string name="double_tap_to_lock_screen">Dobbelttrykk for å låse</string>
     <string name="home_button_show_recents">Hjem-knapp for nylige apper</string>
-    <string name="admin_permission_message">Olauncher lover å bruke tilgjengelighetstillatelsen ansvarlig. Olauncher samler ikke inn eller deler noen data.</string>
     <string name="about">Om</string>
     <string name="off">Av</string>
     <string name="on">På</string>
@@ -84,7 +83,6 @@
     <string name="please_set_olauncher_as_default_first">Angi først Olauncher som standard</string>
     <string name="affiliate">Partner</string>
     <string name="tip_start_typing_for_rename">Tips: Begynn å skrive for å få opp alternativet for å endre navn på appen</string>
-    <string name="hidden_apps_message">Merk: Trykk på \'Olauncher\' øverst på denne innstillingssiden for å finne de skjulte appene dine.\n\nFlere detaljer finnes på vår Om-side.</string>
     <string name="accessibility_permission">Tillatelse for tilgjengelighet</string>
     <string name="accessibility_disclosure">Olauncher bruker Accessibility Service API til bare én funksjon: Dobbelttrykk for å låse. Den lar Olauncher låse skjermen når du dobbelttrykker på startskjermen.\n\nTjenesten ser bare trykk inne i Olauncher og bruker dem bare til å låse skjermen. Den ser ikke på andre apper eller noe du skriver.\n\nIngen data blir samlet inn, lagret eller delt. Ingenting forlater enheten din.\n\nTrykk på Godta, og slå deretter på Olauncher i Tilgjengelighet-innstillingene på enheten.</string>
     <string name="accept">Godta</string>
@@ -99,7 +97,6 @@
     <string name="text_size">Tekststørrelse</string>
     <string name="enabled">Aktivert</string>
     <string name="disabled">Deaktivert</string>
-    <string name="please_turn_on_double_tap_to_unlock">Slå på dobbelttrykk for å låse</string>
     <string name="launcher_failed_to_lock_device">Olauncher klarte ikke å låse enheten.\nSjekk appinnstillingene dine.</string>
     <string name="long_press_to_select_app">Langt trykk for å velge app</string>
     <string name="unable_to_open_app">Kan ikke åpne app</string>

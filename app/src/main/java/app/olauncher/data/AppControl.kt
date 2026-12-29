@@ -81,8 +81,15 @@ class AppControl(context: Context) {
 
     // ---------------------------------------------------------------- rules
 
-    fun rules(): Map<String, Rule> = try {
-        val o = JSONObject(prefs.getString(RULES, null) ?: "{}")
+    /** Asked for on every return to home and every minute: read again only when they changed. */
+    fun rules(): Map<String, Rule> {
+        val raw = prefs.getString(RULES, null) ?: return emptyMap()
+        rulesRead?.let { (text, value) -> if (text == raw) return value }
+        return parseRules(raw).also { rulesRead = raw to it }
+    }
+
+    private fun parseRules(raw: String): Map<String, Rule> = try {
+        val o = JSONObject(raw)
         o.keys().asSequence().associateWith { pkg ->
             val r = o.getJSONObject(pkg)
             Rule(r.optInt("p"), r.optInt("l"), r.optBoolean("b"), r.optBoolean("d"))
@@ -105,8 +112,14 @@ class AppControl(context: Context) {
 
     // ---------------------------------------------------------------- schedules
 
-    fun schedules(): List<Schedule> = try {
-        val a = JSONArray(prefs.getString(SCHEDULES, null) ?: "[]")
+    fun schedules(): List<Schedule> {
+        val raw = prefs.getString(SCHEDULES, null) ?: return emptyList()
+        schedulesRead?.let { (text, value) -> if (text == raw) return value }
+        return parseSchedules(raw).also { schedulesRead = raw to it }
+    }
+
+    private fun parseSchedules(raw: String): List<Schedule> = try {
+        val a = JSONArray(raw)
         (0 until a.length()).map { i ->
             val s = a.getJSONObject(i)
             Schedule(
@@ -210,13 +223,32 @@ class AppControl(context: Context) {
     fun extraMinutes(pkg: String) = read("x", pkg)
     fun addExtraMinutes(pkg: String, minutes: Int) = bump("x", pkg, minutes)
 
+    /** Said today that its limit cannot be counted: once a day is enough. */
+    fun limitWarned(pkg: String): Boolean = read("w", pkg) > 0
+    fun countLimitWarning(pkg: String) = bump("w", pkg, 1)
+
     companion object {
+        @Volatile
+        private var rulesRead: Pair<String, Map<String, Rule>>? = null
+
+        @Volatile
+        private var schedulesRead: Pair<String, List<Schedule>>? = null
+
+        /** Every setting of app control starts like this in the settings file. */
+        const val KEY_PREFIX = "CONTROL_"
+
+        /** Belongs to this moment on this phone: a backup neither carries nor touches it. */
+        const val FOCUS_UNTIL_KEY = "CONTROL_FOCUS_UNTIL"
+
+        /** What a backup could loosen. */
+        val RESTRICTION_KEYS = listOf("CONTROL_RULES", "CONTROL_SCHEDULES", "CONTROL_PROTECT", "CONTROL_FOCUS_ALLOWED")
+
         /** The launcher's own settings file, so a backup includes the rules. */
         private const val PREFS_FILENAME = "app.olauncher"
         private const val DAILY_FILENAME = "app.olauncher.today"
         private const val RULES = "CONTROL_RULES"
         private const val SCHEDULES = "CONTROL_SCHEDULES"
-        private const val FOCUS_UNTIL = "CONTROL_FOCUS_UNTIL"
+        private const val FOCUS_UNTIL = FOCUS_UNTIL_KEY
         private const val PROTECT = "CONTROL_PROTECT"
         private const val FOCUS_ALLOWED = "CONTROL_FOCUS_ALLOWED"
         private const val FOCUS_MINUTES_KEY = "CONTROL_FOCUS_MINUTES"
