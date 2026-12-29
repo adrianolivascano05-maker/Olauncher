@@ -63,6 +63,14 @@ class OlDialog(context: Context) : AlertDialog(context) {
         super.setView(view)
     }
 
+    /** For a dialog with a text field: the keyboard comes up with it and never covers its buttons. */
+    @Suppress("DEPRECATION")
+    fun keepAboveKeyboard() {
+        window?.setSoftInputMode(
+            WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        )
+    }
+
     fun showRespectingStatusBar() {
         val window = window
         if (window == null || Prefs(context).showStatusBar) {

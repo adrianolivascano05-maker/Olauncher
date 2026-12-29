@@ -80,7 +80,6 @@ import app.olauncher.helper.expandNotificationDrawer
 import app.olauncher.helper.getUserHandleFromString
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
-import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import app.olauncher.helper.AppIcons
@@ -1518,9 +1517,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             dialog.dismiss()
             true
         }
+        dialog.keepAboveKeyboard()
         dialog.setOnShowListener {
             field.requestFocus()
-            dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
             field.postDelayed({
                 (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
                     ?.showSoftInput(field, 0)

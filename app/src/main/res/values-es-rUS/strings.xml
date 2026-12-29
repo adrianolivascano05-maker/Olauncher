@@ -5,7 +5,7 @@
     <string name="set_as_default_launcher_u"><u>Establecer como lanzador principal</u></string>
     <string name="set_as_default_launcher_first">Primero configure Olauncher como predeterminado</string>
     <string name="app_text_color">Color del texto</string>
-    <string name="double_tap_to_lock_screen">Tocar dos veces para bloquear</string>
+    <string name="double_tap_to_lock_screen">Permiso para bloquear</string>
     <string name="about">Acerca de</string>
     <string name="off">No</string>
     <string name="on">Sí</string>

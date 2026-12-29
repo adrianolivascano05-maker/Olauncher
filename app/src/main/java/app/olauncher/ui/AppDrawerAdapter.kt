@@ -251,8 +251,10 @@ class AppDrawerAdapter(
     }
 
     private fun autoLaunch(query: String?) {
-        // App list refreshes re-run the current query, so launch only once until it changes
-        if (query == autoLaunchedQuery) return
+        // App list refreshes re-run the current query, and fast typing carries on past the letter
+        // that left one app: neither may open it a second time
+        val launched = autoLaunchedQuery
+        if (launched != null && query?.startsWith(launched) == true) return
         autoLaunchedQuery = null
         try {
             if (itemCount == 1

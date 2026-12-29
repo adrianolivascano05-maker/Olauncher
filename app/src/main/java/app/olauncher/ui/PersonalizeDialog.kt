@@ -2,7 +2,6 @@ package app.olauncher.ui
 
 import app.olauncher.helper.haptic
 import android.text.InputFilter
-import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
@@ -598,9 +597,9 @@ object PersonalizeDialog {
             dialog.dismiss()
             true
         }
+        dialog.keepAboveKeyboard()
         dialog.setOnShowListener {
             field.requestFocus()
-            dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
             field.postDelayed({
                 (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.showSoftInput(field, 0)
             }, 200)

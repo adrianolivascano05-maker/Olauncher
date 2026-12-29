@@ -516,9 +516,9 @@ def title_tops(nodes):
 
 
 def favourites(nodes):
-    """Favourite labels on the home screen, top to bottom."""
+    """Favourite labels on the home screen, top to bottom (the hint of an empty home is not one)."""
     return [n for n in nodes if "homeAppsLayout" in n["anc"] and "TextView" in n.get("class", "") and n.get("text")
-            and n["box"][3] > n["box"][1]]
+            and "todas tus apps" not in n["text"] and n["box"][3] > n["box"][1]]
 
 
 def widget_headers(nodes):
@@ -1239,8 +1239,10 @@ def settings_sheet():
     check("sheet: Cerrar closes it", find(nodes, rid="clock") and not find(nodes, text="Cerrar"))
 
 
-def double_tap(x, y):
-    sh(f"input tap {x} {y}; input tap {x} {y}")
+def double_tap(x, y, gap=0.15):
+    """Both taps are started at once, the second held back: one after the other, the time the
+    command takes to start would put them too far apart to be a double tap."""
+    sh(f"input tap {x} {y} & sleep {gap}; input tap {x} {y}; wait")
     time.sleep(1.5)
 
 
@@ -1290,8 +1292,8 @@ def gesture_settings():
     # Locking needs Android's permission: ask for it, or stop using the gesture
     x, y = empty_spot()
     asked = None
-    for _ in range(3):
-        double_tap(x, y)
+    for gap in (0.15, 0.1, 0.2, 0.25, 0.15):
+        double_tap(x, y, gap)
         nodes, _raw = dump()
         asked = find(nodes, text="No usarlo")
         if asked:
@@ -1344,7 +1346,13 @@ def widgets():
               not any("plegar" in n.get("content-desc", "").lower() for n in nodes), first_widget)
         open_box = heads[0]["box"]
         check("widgets: the widget is tall enough to read", open_box[3] - open_box[1] > H * 0.15, str(open_box))
-        # A tap goes to the widget itself: its app opens
+        # A tap goes to the widget itself: its app opens. Until the app has sent what it shows, the
+        # widget is Android's placeholder, which leads nowhere
+        for _ in range(15):
+            if any("homeWidgets" in n["anc"] and n.get("text") for n in nodes):
+                break
+            time.sleep(2)
+            nodes, _raw = dump()
         tap(((open_box[0] + open_box[2]) // 2, open_box[1] + max(30, (open_box[3] - open_box[1]) // 12)))
         time.sleep(2.5)
         shot("widget_tapped")

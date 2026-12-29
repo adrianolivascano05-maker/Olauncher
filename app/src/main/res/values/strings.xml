@@ -28,7 +28,7 @@
     <string name="set_as_default_launcher_u"><u>Set as default launcher</u></string>
     <string name="set_as_default_launcher_first">Set Olauncher default first</string>
     <string name="app_text_color">Text color</string>
-    <string name="double_tap_to_lock_screen">Double tap to lock</string>
+    <string name="double_tap_to_lock_screen">Permission to lock</string>
     <string name="home_button_show_recents">Home button for recents</string>
     <string name="admin_permission_message">Only used to lock the screen with your gesture. It gives access to nothing else, and you can take it away whenever you like.</string>
     <string name="about">About</string>
